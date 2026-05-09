@@ -1,16 +1,48 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
+import { toast } from '../../components/ui/Toast';
+import { useUserStore } from '../../stores/user';
 
 type LoginTab = 'phone' | 'password';
 
 const Login: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<LoginTab>('phone');
+  const [activeTab, setActiveTab] = useState<LoginTab>('password');
   const [rememberMe, setRememberMe] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const navigate = useNavigate();
+  const login = useUserStore((s) => s.login);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: implement login logic
+
+    if (activeTab === 'phone') {
+      toast.warning('手机验证码登录暂未开放');
+      return;
+    }
+
+    if (!phone.trim()) {
+      toast.error('请输入手机号');
+      return;
+    }
+    if (!password.trim()) {
+      toast.error('请输入密码');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await login({ phone: phone.trim(), password });
+      toast.success('登录成功');
+      navigate('/', { replace: true });
+    } catch (err: any) {
+      const message = err?.message || err?.msg || '登录失败，请重试';
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -90,35 +122,40 @@ const Login: React.FC = () => {
                     id="code"
                     name="code"
                     placeholder="6位验证码"
-                    required
                     type="text"
                   />
                   <button
-                    className="px-6 py-3 border border-surface-variant rounded-lg font-label-sm text-label-sm text-primary hover:bg-surface-container-low transition-colors whitespace-nowrap"
+                    className="px-6 py-3 border border-surface-variant rounded-lg font-label-sm text-label-sm text-on-surface-variant cursor-not-allowed opacity-60 whitespace-nowrap"
                     type="button"
+                    disabled
                   >
-                    获取验证码
+                    暂未开放
                   </button>
                 </div>
+                <p className="mt-1 font-caption text-caption text-on-surface-variant">
+                  短信验证码登录暂未开放，请使用密码登录
+                </p>
               </div>
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Email/Phone */}
+              {/* Phone */}
               <div>
                 <label
                   className="block font-label-sm text-label-sm text-on-surface mb-2"
                   htmlFor="account"
                 >
-                  邮箱 / 手机号
+                  手机号
                 </label>
                 <input
                   className="w-full px-4 py-3 bg-surface-bright border border-surface-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors placeholder:text-outline-variant"
                   id="account"
                   name="account"
-                  placeholder="请输入邮箱或手机号"
+                  placeholder="请输入手机号"
                   required
                   type="text"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
                 />
               </div>
               {/* Password */}
@@ -136,6 +173,8 @@ const Login: React.FC = () => {
                   placeholder="请输入密码"
                   required
                   type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
             </div>
@@ -168,11 +207,12 @@ const Login: React.FC = () => {
 
           {/* Submit */}
           <button
-            className="w-full py-4 bg-primary text-on-primary rounded-lg font-label-sm text-label-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+            className="w-full py-4 bg-primary text-on-primary rounded-lg font-label-sm text-label-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
             type="submit"
+            disabled={loading}
           >
-            登录
-            <Icon name="arrow_forward" size={18} />
+            {loading ? '登录中...' : '登录'}
+            {!loading && <Icon name="arrow_forward" size={18} />}
           </button>
         </form>
 

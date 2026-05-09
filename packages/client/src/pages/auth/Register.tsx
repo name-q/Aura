@@ -1,10 +1,67 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { toast } from '../../components/ui/Toast';
+import { useUserStore } from '../../stores/user';
 
 const Register: React.FC = () => {
-  const handleSubmit = (e: React.FormEvent) => {
+  const navigate = useNavigate();
+  const register = useUserStore((s) => s.register);
+  const [loading, setLoading] = useState(false);
+
+  const [form, setForm] = useState({
+    phone: '',
+    password: '',
+    confirmPassword: '',
+    enterpriseName: '',
+    contact: '',
+    email: '',
+  });
+
+  const updateField = (field: string, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: implement register logic
+
+    if (!form.phone.trim()) {
+      toast.error('请输入手机号码');
+      return;
+    }
+    if (!form.password.trim()) {
+      toast.error('请设置密码');
+      return;
+    }
+    if (form.password.length < 6) {
+      toast.error('密码长度不能少于6位');
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      toast.error('两次输入的密码不一致');
+      return;
+    }
+    if (!form.enterpriseName.trim()) {
+      toast.error('请输入企业名称');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await register({
+        phone: form.phone.trim(),
+        password: form.password,
+        enterpriseName: form.enterpriseName.trim(),
+        contact: form.contact.trim() || form.phone.trim(),
+        email: form.email.trim(),
+      });
+      toast.success('注册成功');
+      navigate('/', { replace: true });
+    } catch (err: any) {
+      const message = err?.message || err?.msg || '注册失败，请重试';
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -47,26 +104,22 @@ const Register: React.FC = () => {
                   id="phone"
                   placeholder="请输入手机号"
                   type="tel"
+                  value={form.phone}
+                  onChange={(e) => updateField('phone', e.target.value)}
                 />
               </div>
               <div>
-                <label className="block font-label-sm text-label-sm text-on-surface mb-2" htmlFor="code">
-                  验证码
+                <label className="block font-label-sm text-label-sm text-on-surface mb-2" htmlFor="email">
+                  邮箱（选填）
                 </label>
-                <div className="flex gap-2">
-                  <input
-                    className="flex-1 h-[48px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors placeholder:text-outline/60"
-                    id="code"
-                    placeholder="6位验证码"
-                    type="text"
-                  />
-                  <button
-                    className="h-[48px] px-6 bg-surface-container border border-outline-variant rounded-lg font-label-sm text-label-sm text-on-surface hover:bg-surface-dim transition-colors whitespace-nowrap"
-                    type="button"
-                  >
-                    发送验证码
-                  </button>
-                </div>
+                <input
+                  className="w-full h-[48px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors placeholder:text-outline/60"
+                  id="email"
+                  placeholder="请输入邮箱"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => updateField('email', e.target.value)}
+                />
               </div>
               <div>
                 <label className="block font-label-sm text-label-sm text-on-surface mb-2" htmlFor="password">
@@ -77,6 +130,8 @@ const Register: React.FC = () => {
                   id="password"
                   placeholder="创建一个强度高的密码"
                   type="password"
+                  value={form.password}
+                  onChange={(e) => updateField('password', e.target.value)}
                 />
               </div>
               <div>
@@ -88,6 +143,8 @@ const Register: React.FC = () => {
                   id="confirm_password"
                   placeholder="再次输入密码"
                   type="password"
+                  value={form.confirmPassword}
+                  onChange={(e) => updateField('confirmPassword', e.target.value)}
                 />
               </div>
             </div>
@@ -107,17 +164,21 @@ const Register: React.FC = () => {
                     id="enterprise_name"
                     placeholder="企业工商注册全称"
                     type="text"
+                    value={form.enterpriseName}
+                    onChange={(e) => updateField('enterpriseName', e.target.value)}
                   />
                 </div>
                 <div>
-                  <label className="block font-label-sm text-label-sm text-on-surface mb-2" htmlFor="credit_code">
-                    统一社会信用代码
+                  <label className="block font-label-sm text-label-sm text-on-surface mb-2" htmlFor="contact">
+                    联系人（选填）
                   </label>
                   <input
                     className="w-full h-[48px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors placeholder:text-outline/60"
-                    id="credit_code"
-                    placeholder="18位信用代码"
+                    id="contact"
+                    placeholder="联系人姓名"
                     type="text"
+                    value={form.contact}
+                    onChange={(e) => updateField('contact', e.target.value)}
                   />
                 </div>
               </div>
@@ -125,10 +186,11 @@ const Register: React.FC = () => {
 
             <div className="pt-4">
               <button
-                className="w-full h-[56px] bg-primary text-on-primary rounded-lg font-label-sm text-label-sm hover:opacity-90 transition-opacity active:scale-[0.98]"
+                className="w-full h-[56px] bg-primary text-on-primary rounded-lg font-label-sm text-label-sm hover:opacity-90 transition-opacity active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
                 type="submit"
+                disabled={loading}
               >
-                立即注册
+                {loading ? '注册中...' : '立即注册'}
               </button>
             </div>
 
@@ -142,6 +204,13 @@ const Register: React.FC = () => {
                 隐私政策
               </Link>
               。
+            </p>
+
+            <p className="font-caption text-caption text-on-surface-variant text-center">
+              已有账号？{' '}
+              <Link to="/login" className="text-primary font-medium hover:underline">
+                立即登录
+              </Link>
             </p>
           </form>
         </div>
