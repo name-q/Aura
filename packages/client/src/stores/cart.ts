@@ -1,58 +1,98 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { CartItem } from '@/types';
+import api from '@/services/api';
 
 interface CartState {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, 'id' | 'checked'>) => void;
-  removeItem: (id: string) => void;
-  updateQuantity: (id: string, quantity: number) => void;
+  loading: boolean;
+  addItem: (item: Omit<CartItem, 'id' | 'checked'>) => Promise<void>;
+  removeItem: (id: string) => Promise<void>;
+  updateQuantity: (id: string, quantity: number) => Promise<void>;
   toggleCheck: (id: string) => void;
   toggleCheckAll: (checked: boolean) => void;
-  clearCart: () => void;
+  clearCart: () => Promise<void>;
+  fetchCart: () => Promise<void>;
+  syncLocalToServer: () => Promise<void>;
   totalCount: () => number;
   totalPrice: () => number;
   checkedItems: () => CartItem[];
+}
+
+function isLoggedIn(): boolean {
+  return !!localStorage.getItem('aura_token');
 }
 
 export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
+      loading: false,
 
-      addItem: (item) => {
-        set((state) => {
-          const items = Array.isArray(state.items) ? state.items : [];
-          const existing = items.find(
-            (i) => i.productId === item.productId && i.skuId === item.skuId
-          );
-          if (existing) {
-            return {
-              items: items.map((i) =>
-                i.id === existing.id
-                  ? { ...i, quantity: Math.min(i.quantity + (item.quantity || 1), i.stock || 999) }
-                  : i
-              ),
-            };
+      addItem: async (item) => {
+        if (isLoggedIn()) {
+          try {
+            const res: any = await api.post('/client/cart', {
+              productId: item.productId,
+              skuId: item.skuId,
+              quantity: item.quantity || 1,
+            });
+            // 重新拉取购物车以保持同步
+            await get().fetchCart();
+            void res;
+          } catch {
+            // 如果后端失败，回退到本地
+            addItemLocal(set, get, item);
           }
-          return {
-            items: [...items, { ...item, id: `cart-${Date.now()}`, checked: true }],
-          };
-        });
+        } else {
+          addItemLocal(set, get, item);
+        }
       },
 
-      removeItem: (id) => {
-        set((state) => ({
-          items: (Array.isArray(state.items) ? state.items : []).filter((i) => i.id !== id),
-        }));
+      removeItem: async (id) => {
+        if (isLoggedIn()) {
+          try {
+            await api.delete(`/client/cart/${id}`);
+            set((state) => ({
+              items: state.items.filter((i) => i.id !== id),
+            }));
+          } catch {
+            // 本地移除
+            set((state) => ({
+              items: state.items.filter((i) => i.id !== id),
+            }));
+          }
+        } else {
+          set((state) => ({
+            items: (Array.isArray(state.items) ? state.items : []).filter((i) => i.id !== id),
+          }));
+        }
       },
 
-      updateQuantity: (id, quantity) => {
-        set((state) => ({
-          items: (Array.isArray(state.items) ? state.items : []).map((i) =>
-            i.id === id ? { ...i, quantity: Math.max(1, quantity) } : i
-          ),
-        }));
+      updateQuantity: async (id, quantity) => {
+        const safeQuantity = Math.max(1, quantity);
+        if (isLoggedIn()) {
+          try {
+            await api.put(`/client/cart/${id}`, { quantity: safeQuantity });
+            set((state) => ({
+              items: state.items.map((i) =>
+                i.id === id ? { ...i, quantity: safeQuantity } : i
+              ),
+            }));
+          } catch {
+            set((state) => ({
+              items: state.items.map((i) =>
+                i.id === id ? { ...i, quantity: safeQuantity } : i
+              ),
+            }));
+          }
+        } else {
+          set((state) => ({
+            items: (Array.isArray(state.items) ? state.items : []).map((i) =>
+              i.id === id ? { ...i, quantity: safeQuantity } : i
+            ),
+          }));
+        }
       },
 
       toggleCheck: (id) => {
@@ -69,7 +109,63 @@ export const useCartStore = create<CartState>()(
         }));
       },
 
-      clearCart: () => set({ items: [] }),
+      clearCart: async () => {
+        if (isLoggedIn()) {
+          try {
+            await api.delete('/client/cart/clear');
+          } catch {
+            // ignore
+          }
+        }
+        set({ items: [] });
+      },
+
+      fetchCart: async () => {
+        if (!isLoggedIn()) return;
+        set({ loading: true });
+        try {
+          const res: any = await api.get('/client/cart');
+          const list = Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : [];
+          const items: CartItem[] = list.map((item: any) => ({
+            id: item.id,
+            productId: item.productId,
+            skuId: item.skuId,
+            name: item.productName || item.name || '',
+            image: item.image || item.productImage || '',
+            specs: item.specs || item.specsSnapshot || {},
+            price: typeof item.price === 'string' ? parseFloat(item.price) : (item.price ?? 0),
+            quantity: item.quantity || 1,
+            stock: item.stock ?? 999,
+            checked: true,
+          }));
+          set({ items });
+        } catch {
+          // keep local items
+        } finally {
+          set({ loading: false });
+        }
+      },
+
+      syncLocalToServer: async () => {
+        if (!isLoggedIn()) return;
+        const localItems = get().items;
+        if (!localItems.length) return;
+
+        // 将本地购物车逐个同步到服务端
+        for (const item of localItems) {
+          try {
+            await api.post('/client/cart', {
+              productId: item.productId,
+              skuId: item.skuId,
+              quantity: item.quantity,
+            });
+          } catch {
+            // ignore individual failures
+          }
+        }
+        // 同步完成后拉取服务端数据
+        await get().fetchCart();
+      },
 
       totalCount: () => {
         const items = get().items;
@@ -90,7 +186,6 @@ export const useCartStore = create<CartState>()(
     }),
     {
       name: 'aura-cart',
-      // 从 localStorage 恢复时校验数据格式
       onRehydrateStorage: () => (state) => {
         if (state && !Array.isArray(state.items)) {
           state.items = [];
@@ -99,3 +194,30 @@ export const useCartStore = create<CartState>()(
     }
   )
 );
+
+/** 本地添加购物车项 */
+function addItemLocal(
+  set: (fn: (state: CartState) => Partial<CartState>) => void,
+  get: () => CartState,
+  item: Omit<CartItem, 'id' | 'checked'>
+) {
+  void get;
+  set((state) => {
+    const items = Array.isArray(state.items) ? state.items : [];
+    const existing = items.find(
+      (i) => i.productId === item.productId && i.skuId === item.skuId
+    );
+    if (existing) {
+      return {
+        items: items.map((i) =>
+          i.id === existing.id
+            ? { ...i, quantity: Math.min(i.quantity + (item.quantity || 1), i.stock || 999) }
+            : i
+        ),
+      };
+    }
+    return {
+      items: [...items, { ...item, id: `cart-${Date.now()}`, checked: true }],
+    };
+  });
+}
