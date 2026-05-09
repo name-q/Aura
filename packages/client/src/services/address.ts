@@ -7,6 +7,9 @@ export interface AddressParams {
   province: string;
   city: string;
   district: string;
+  provinceCode?: string;
+  cityCode?: string;
+  districtCode?: string;
   detail: string;
   isDefault?: boolean;
 }
