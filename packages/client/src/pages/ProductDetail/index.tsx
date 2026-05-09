@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
+import { toast } from '../../components/ui/Toast';
 import { productService } from '../../services/product';
 import { useCartStore } from '../../stores/cart';
 import type { Product } from '../../types';
@@ -12,6 +13,7 @@ const ProductDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [addingToCart, setAddingToCart] = useState(false);
   const addItem = useCartStore((s) => s.addItem);
 
   useEffect(() => {
@@ -53,17 +55,25 @@ const ProductDetailPage: React.FC = () => {
   const images = Array.isArray(product.images) ? product.images : [];
   const skus = Array.isArray(product.skus) ? product.skus : [];
 
-  const handleAddToCart = () => {
-    addItem({
-      productId: product.id,
-      skuId: skus[0]?.id || product.id,
-      name: product.name,
-      image: images[0] || '',
-      specs: skus[0]?.specs || {},
-      price: product.price,
-      quantity,
-      stock: product.stock ?? 0,
-    });
+  const handleAddToCart = async () => {
+    setAddingToCart(true);
+    try {
+      await addItem({
+        productId: product.id,
+        skuId: skus[0]?.id || product.id,
+        name: product.name,
+        image: images[0] || '',
+        specs: skus[0]?.specs || {},
+        price: product.price,
+        quantity,
+        stock: product.stock ?? 0,
+      });
+      toast.success('已加入购物车');
+    } catch {
+      toast.error('加入购物车失败');
+    } finally {
+      setAddingToCart(false);
+    }
   };
 
   return (
@@ -161,9 +171,9 @@ const ProductDetailPage: React.FC = () => {
 
           {/* Actions */}
           <div className="flex gap-4 pt-4">
-            <Button variant="primary" size="lg" onClick={handleAddToCart}>
+            <Button variant="primary" size="lg" onClick={handleAddToCart} disabled={addingToCart}>
               <Icon name="add_shopping_cart" size={20} className="mr-2" />
-              加入购物车
+              {addingToCart ? '添加中...' : '加入购物车'}
             </Button>
             <Button variant="outline" size="lg">
               立即购买
