@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import styles from './ForgotPassword.module.less';
+import { Icon } from '../../components/ui/Icon';
 
 type Step = 1 | 2 | 3;
 
@@ -10,156 +10,173 @@ const ForgotPassword: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (currentStep < 3) {
-      setCurrentStep((prev) => (prev + 1) as Step);
+      setCurrentStep((currentStep + 1) as Step);
     }
   };
 
-  const stepLabels = ['验证', '重置', '完成'];
+  const steps = [
+    { label: '验证', step: 1 },
+    { label: '重置', step: 2 },
+    { label: '完成', step: 3 },
+  ];
 
   return (
-    <div className={styles.container}>
-      <div className={styles.card}>
+    <main className="flex-grow flex items-center justify-center pt-[64px] px-gutter py-stack-lg">
+      <div className="w-full max-w-md bg-surface-container-lowest rounded-xl p-stack-md sm:p-stack-lg shadow-[0px_10px_30px_rgba(0,0,0,0.04)] border border-outline-variant/30">
         {/* Header */}
-        <div className={styles.header}>
-          <h1 className={styles.title}>忘记密码</h1>
-          <p className={styles.subtitle}>按照以下步骤恢复访问权限。</p>
+        <div className="text-center mb-stack-md">
+          <h1 className="font-h2 text-h2 text-primary mb-unit">忘记密码</h1>
+          <p className="font-body-md text-body-md text-on-surface-variant">
+            按照以下步骤恢复访问权限。
+          </p>
         </div>
 
         {/* Progress Indicator */}
-        <div className={styles.progress}>
-          <div className={styles.progressLine} />
-          {stepLabels.map((label, index) => {
-            const stepNum = (index + 1) as Step;
-            const isActive = stepNum <= currentStep;
-            return (
-              <div key={stepNum} className={styles.stepItem}>
-                <div
-                  className={`${styles.stepCircle} ${isActive ? styles.stepActive : ''}`}
-                >
-                  {stepNum}
-                </div>
-                <span
-                  className={`${styles.stepLabel} ${isActive ? styles.stepLabelActive : ''}`}
-                >
-                  {label}
-                </span>
+        <div className="flex items-center justify-between mb-stack-lg relative">
+          <div className="absolute left-0 top-1/2 transform -translate-y-1/2 w-full h-[1px] bg-outline-variant z-0" />
+          {steps.map((s) => (
+            <div key={s.step} className="relative z-10 flex flex-col items-center gap-2 bg-surface-container-lowest px-2">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center font-label-sm text-label-sm ${
+                  s.step <= currentStep
+                    ? 'bg-primary text-on-primary shadow-sm'
+                    : 'bg-surface-container-high text-on-surface-variant border border-outline-variant'
+                }`}
+              >
+                {s.step}
               </div>
-            );
-          })}
+              <span
+                className={`font-label-sm text-label-sm absolute -bottom-6 whitespace-nowrap ${
+                  s.step <= currentStep ? 'text-primary' : 'text-on-surface-variant'
+                }`}
+              >
+                {s.label}
+              </span>
+            </div>
+          ))}
         </div>
 
         {/* Form */}
-        <form className={styles.form} onSubmit={handleSubmit}>
+        <form className="flex flex-col gap-stack-sm" onSubmit={handleSubmit}>
           {currentStep === 1 && (
             <>
               {/* Phone Number */}
-              <div className={styles.field}>
-                <label htmlFor="fp-phone" className={styles.label}>手机号码</label>
-                <div className={styles.inputWithIcon}>
-                  <span className="material-symbols-outlined">phone_iphone</span>
+              <div className="flex flex-col gap-unit">
+                <label className="font-label-sm text-label-sm text-on-surface" htmlFor="phone">
+                  手机号码
+                </label>
+                <div className="relative flex items-center">
+                  <span className="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px]">
+                    phone_iphone
+                  </span>
                   <input
-                    id="fp-phone"
-                    type="tel"
+                    className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 pl-10 pr-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
+                    id="phone"
                     placeholder="+86 138 0000 0000"
-                    required
-                    className={styles.input}
+                    type="tel"
                   />
                 </div>
               </div>
-
               {/* Verification Code */}
-              <div className={styles.field}>
-                <label htmlFor="fp-code" className={styles.label}>验证码</label>
-                <div className={styles.codeRow}>
-                  <div className={styles.inputWithIcon}>
-                    <span className="material-symbols-outlined">pin</span>
+              <div className="flex flex-col gap-unit">
+                <label className="font-label-sm text-label-sm text-on-surface" htmlFor="code">
+                  验证码
+                </label>
+                <div className="flex gap-2">
+                  <div className="relative flex-grow flex items-center">
+                    <span className="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px]">
+                      pin
+                    </span>
                     <input
-                      id="fp-code"
-                      type="text"
+                      className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 pl-10 pr-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
+                      id="code"
                       placeholder="请输入6位验证码"
-                      required
-                      className={styles.input}
+                      type="text"
                     />
                   </div>
-                  <button type="button" className={styles.codeBtn}>
+                  <button
+                    className="bg-surface-bright border border-outline-variant text-primary font-label-sm text-label-sm px-4 rounded hover:bg-surface-container-low transition-colors whitespace-nowrap"
+                    type="button"
+                  >
                     发送验证码
                   </button>
                 </div>
               </div>
-
-              {/* Submit */}
-              <button type="submit" className={styles.submitBtn}>
-                验证并继续
-                <span className="material-symbols-outlined">arrow_forward</span>
-              </button>
             </>
           )}
 
           {currentStep === 2 && (
             <>
-              {/* New Password */}
-              <div className={styles.field}>
-                <label htmlFor="fp-new-password" className={styles.label}>新密码</label>
-                <div className={styles.inputWithIcon}>
-                  <span className="material-symbols-outlined">lock</span>
-                  <input
-                    id="fp-new-password"
-                    type="password"
-                    placeholder="请输入新密码"
-                    required
-                    className={styles.input}
-                  />
-                </div>
+              <div className="flex flex-col gap-unit">
+                <label className="font-label-sm text-label-sm text-on-surface" htmlFor="new_password">
+                  新密码
+                </label>
+                <input
+                  className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 px-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
+                  id="new_password"
+                  placeholder="请输入新密码"
+                  type="password"
+                />
               </div>
-
-              {/* Confirm Password */}
-              <div className={styles.field}>
-                <label htmlFor="fp-confirm-password" className={styles.label}>确认新密码</label>
-                <div className={styles.inputWithIcon}>
-                  <span className="material-symbols-outlined">lock</span>
-                  <input
-                    id="fp-confirm-password"
-                    type="password"
-                    placeholder="再次输入新密码"
-                    required
-                    className={styles.input}
-                  />
-                </div>
+              <div className="flex flex-col gap-unit">
+                <label className="font-label-sm text-label-sm text-on-surface" htmlFor="confirm_password">
+                  确认新密码
+                </label>
+                <input
+                  className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 px-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
+                  id="confirm_password"
+                  placeholder="再次输入新密码"
+                  type="password"
+                />
               </div>
-
-              {/* Submit */}
-              <button type="submit" className={styles.submitBtn}>
-                重置密码
-                <span className="material-symbols-outlined">arrow_forward</span>
-              </button>
             </>
           )}
 
           {currentStep === 3 && (
-            <div className={styles.successState}>
-              <div className={styles.successIcon}>
-                <span className="material-symbols-outlined">check_circle</span>
+            <div className="text-center py-8">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Icon name="check_circle" size={32} className="text-primary" />
               </div>
-              <h3 className={styles.successTitle}>密码重置成功</h3>
-              <p className={styles.successDesc}>您的密码已成功更新，请使用新密码登录。</p>
-              <Link to="/login" className={styles.submitBtn}>
+              <h3 className="font-h3 text-h3 text-primary mb-2">密码重置成功</h3>
+              <p className="font-body-md text-body-md text-on-surface-variant">
+                您的密码已成功重置，请使用新密码登录。
+              </p>
+            </div>
+          )}
+
+          {/* Action Button */}
+          {currentStep < 3 ? (
+            <button
+              className="w-full bg-primary text-on-primary font-label-sm text-label-sm py-4 rounded mt-stack-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+              type="submit"
+            >
+              {currentStep === 1 ? '验证并继续' : '重置密码'}
+              <Icon name="arrow_forward" size={18} />
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="w-full bg-primary text-on-primary font-label-sm text-label-sm py-4 rounded mt-stack-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+            >
+              返回登录
+            </Link>
+          )}
+
+          {/* Back to Login */}
+          {currentStep < 3 && (
+            <div className="text-center mt-stack-sm">
+              <Link
+                to="/login"
+                className="font-label-sm text-label-sm text-on-surface-variant hover:text-primary transition-colors inline-flex items-center justify-center gap-1"
+              >
+                <Icon name="arrow_back" size={16} />
                 返回登录
               </Link>
             </div>
           )}
         </form>
-
-        {/* Back to Login */}
-        {currentStep !== 3 && (
-          <div className={styles.backLink}>
-            <Link to="/login">
-              <span className="material-symbols-outlined">arrow_back</span>
-              返回登录
-            </Link>
-          </div>
-        )}
       </div>
-    </div>
+    </main>
   );
 };
 
