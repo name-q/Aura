@@ -4,7 +4,6 @@ import { Button, Tag, Steps, Modal, Form, Input, Upload, message, Timeline } fro
 import {
   ArrowLeftOutlined,
   CheckCircleOutlined,
-  ClockCircleOutlined,
   CarOutlined,
   InboxOutlined,
   FileTextOutlined,
@@ -88,7 +87,7 @@ const getStepIndex = (status: string) => {
 
 const OrderDetailPage: React.FC = () => {
   const navigate = useNavigate();
-  const { id } = useParams();
+  void useParams();
   const [refundModalOpen, setRefundModalOpen] = useState(false);
   const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [refundForm] = Form.useForm();
@@ -108,13 +107,13 @@ const OrderDetailPage: React.FC = () => {
     refunded: { label: '已退款', color: 'default' },
   };
 
-  const handleRefundSubmit = (values: Record<string, unknown>) => {
+  const handleRefundSubmit = (_values: Record<string, unknown>) => {
     message.success('退款申请已提交');
     setRefundModalOpen(false);
     refundForm.resetFields();
   };
 
-  const handleInvoiceSubmit = (values: Record<string, unknown>) => {
+  const handleInvoiceSubmit = (_values: Record<string, unknown>) => {
     message.success('开票申请已提交');
     setInvoiceModalOpen(false);
     invoiceForm.resetFields();

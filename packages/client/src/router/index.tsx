@@ -14,6 +14,12 @@ const Cart = lazy(() => import('../pages/Cart'));
 const Checkout = lazy(() => import('../pages/Checkout'));
 const Account = lazy(() => import('../pages/Account'));
 const AccountDashboard = lazy(() => import('../pages/Account/Dashboard'));
+const Profile = lazy(() => import('../pages/Account/Profile'));
+const Address = lazy(() => import('../pages/Account/Address'));
+const Fund = lazy(() => import('../pages/Account/Fund'));
+const Recharge = lazy(() => import('../pages/Account/Recharge'));
+const RechargeRecords = lazy(() => import('../pages/Account/RechargeRecords'));
+const OrderDetail = lazy(() => import('../pages/Order/Detail'));
 
 const Loading = () => (
   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
@@ -21,24 +27,21 @@ const Loading = () => (
   </div>
 );
 
+const withSuspense = (Component: React.LazyExoticComponent<React.ComponentType>) => (
+  <Suspense fallback={<Loading />}>
+    <Component />
+  </Suspense>
+);
+
 const router = createBrowserRouter([
-  // Auth pages with minimal layout (Stitch design)
+  // Auth pages with minimal layout
   {
     path: '/',
     element: <AuthLayout />,
     children: [
-      {
-        path: 'login',
-        element: <Login />,
-      },
-      {
-        path: 'register',
-        element: <Register />,
-      },
-      {
-        path: 'forgot-password',
-        element: <ForgotPassword />,
-      },
+      { path: 'login', element: <Login /> },
+      { path: 'register', element: <Register /> },
+      { path: 'forgot-password', element: <ForgotPassword /> },
     ],
   },
   // Main app pages with full layout
@@ -46,64 +49,27 @@ const router = createBrowserRouter([
     path: '/',
     element: <MainLayout />,
     children: [
-      {
-        index: true,
-        element: (
-          <Suspense fallback={<Loading />}>
-            <Home />
-          </Suspense>
-        ),
-      },
-      {
-        path: 'search',
-        element: (
-          <Suspense fallback={<Loading />}>
-            <Search />
-          </Suspense>
-        ),
-      },
-      {
-        path: 'product/:id',
-        element: (
-          <Suspense fallback={<Loading />}>
-            <ProductDetail />
-          </Suspense>
-        ),
-      },
-      {
-        path: 'cart',
-        element: (
-          <Suspense fallback={<Loading />}>
-            <Cart />
-          </Suspense>
-        ),
-      },
-      {
-        path: 'checkout',
-        element: (
-          <Suspense fallback={<Loading />}>
-            <Checkout />
-          </Suspense>
-        ),
-      },
+      { index: true, element: withSuspense(Home) },
+      { path: 'search', element: withSuspense(Search) },
+      { path: 'product/:id', element: withSuspense(ProductDetail) },
+      { path: 'cart', element: withSuspense(Cart) },
+      { path: 'checkout', element: withSuspense(Checkout) },
       {
         path: 'account',
-        element: (
-          <Suspense fallback={<Loading />}>
-            <Account />
-          </Suspense>
-        ),
+        element: withSuspense(Account),
         children: [
-          {
-            index: true,
-            element: (
-              <Suspense fallback={<Loading />}>
-                <AccountDashboard />
-              </Suspense>
-            ),
-          },
+          { index: true, element: withSuspense(AccountDashboard) },
+          { path: 'profile', element: withSuspense(Profile) },
+          { path: 'address', element: withSuspense(Address) },
+          { path: 'fund', element: withSuspense(Fund) },
+          { path: 'recharge', element: withSuspense(Recharge) },
+          { path: 'recharge-records', element: withSuspense(RechargeRecords) },
+          { path: 'orders', element: <div style={{ padding: 40 }}>订单列表开发中...</div> },
+          { path: 'invoice', element: <div style={{ padding: 40 }}>发票管理开发中...</div> },
+          { path: 'security', element: <div style={{ padding: 40 }}>账户安全开发中...</div> },
         ],
       },
+      { path: 'order/detail/:id', element: withSuspense(OrderDetail) },
     ],
   },
 ]);
