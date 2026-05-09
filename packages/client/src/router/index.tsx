@@ -18,10 +18,14 @@ const Address = lazy(() => import('../pages/Account/Address'));
 const Fund = lazy(() => import('../pages/Account/Fund'));
 const Recharge = lazy(() => import('../pages/Account/Recharge'));
 const RechargeRecords = lazy(() => import('../pages/Account/RechargeRecords'));
+const Orders = lazy(() => import('../pages/Account/Orders'));
+const Invoice = lazy(() => import('../pages/Account/Invoice'));
+const Security = lazy(() => import('../pages/Account/Security'));
+const Company = lazy(() => import('../pages/Account/Company'));
 const OrderDetail = lazy(() => import('../pages/Order/Detail'));
 const Purchase = lazy(() => import('../pages/Purchase'));
-const AIGuide = lazy(() => import('../pages/AIGuide'));
-const Orders = lazy(() => import('../pages/Account/Orders'));
+const AiGuide = lazy(() => import('../pages/AiGuide'));
+const StaticPage = lazy(() => import('../pages/Static'));
 
 const Loading = () => (
   <div className="flex justify-center items-center min-h-[60vh]">
@@ -57,7 +61,7 @@ const router = createBrowserRouter([
       { path: 'cart', element: withSuspense(Cart) },
       { path: 'checkout', element: withSuspense(Checkout) },
       { path: 'purchase', element: withSuspense(Purchase) },
-      { path: 'ai-guide', element: withSuspense(AIGuide) },
+      { path: 'ai-guide', element: withSuspense(AiGuide) },
       {
         path: 'account',
         element: withSuspense(Account),
@@ -69,11 +73,24 @@ const router = createBrowserRouter([
           { path: 'recharge', element: withSuspense(Recharge) },
           { path: 'recharge-records', element: withSuspense(RechargeRecords) },
           { path: 'orders', element: withSuspense(Orders) },
-          { path: 'invoice', element: <div className="p-10 text-on-surface-variant">发票管理开发中...</div> },
-          { path: 'security', element: <div className="p-10 text-on-surface-variant">账户安全开发中...</div> },
+          { path: 'invoice', element: withSuspense(Invoice) },
+          { path: 'security', element: withSuspense(Security) },
+          { path: 'company', element: withSuspense(Company) },
         ],
       },
       { path: 'order/detail/:id', element: withSuspense(OrderDetail) },
+      // Static pages (footer links)
+      { path: 'privacy', element: withSuspense(StaticPage) },
+      { path: 'terms', element: withSuspense(StaticPage) },
+      { path: 'about', element: withSuspense(StaticPage) },
+      { path: 'careers', element: withSuspense(StaticPage) },
+      { path: 'contact', element: withSuspense(StaticPage) },
+      { path: 'disclaimer', element: withSuspense(StaticPage) },
+      { path: 'support', element: withSuspense(StaticPage) },
+      { path: 'logistics', element: withSuspense(StaticPage) },
+      { path: 'help/returns', element: withSuspense(StaticPage) },
+      { path: 'help/faq', element: withSuspense(StaticPage) },
+      { path: 'help/guide', element: withSuspense(StaticPage) },
     ],
   },
 ]);
