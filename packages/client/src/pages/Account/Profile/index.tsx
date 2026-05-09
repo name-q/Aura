@@ -1,31 +1,79 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
+import { Loading } from '../../../components/ui/Loading';
+import { toast } from '../../../components/ui/Toast';
 import { useUserStore } from '../../../stores/user';
+import { profileService, type ProfileData } from '../../../services/profile';
 
 const ProfilePage: React.FC = () => {
   const { user, setUser } = useUserStore();
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [profile, setProfile] = useState<ProfileData | null>(null);
   const [formData, setFormData] = useState({
-    nickname: user?.nickname || '',
-    phone: user?.phone || '',
-    email: user?.email || '',
-    company: user?.company || '',
+    realName: '',
+    phone: '',
+    email: '',
   });
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      setLoading(true);
+      try {
+        const data = await profileService.getProfile();
+        if (data) {
+          setProfile(data);
+          setFormData({
+            realName: data.realName || '',
+            phone: data.phone || '',
+            email: data.email || '',
+          });
+        }
+      } catch {
+        toast.error('获取个人资料失败');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfile();
+  }, []);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    if (user) {
-      setUser({ ...user, ...formData });
+    try {
+      const updated = await profileService.updateProfile(formData);
+      if (updated) {
+        setProfile(updated);
+        // 同步更新 user store
+        if (user) {
+          setUser({
+            ...user,
+            nickname: updated.realName || user.nickname,
+            phone: updated.phone || user.phone,
+            email: updated.email || user.email,
+          });
+        }
+        toast.success('资料已保存');
+      }
+    } catch {
+      toast.error('保存失败');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
+
+  if (loading) {
+    return <Loading fullscreen />;
+  }
+
+  const displayName = profile?.realName || user?.nickname || '用户';
+  const displayPhone = profile?.phone || user?.phone || '未设置';
 
   return (
     <div className="flex flex-col gap-stack-md">
@@ -33,10 +81,10 @@ const ProfilePage: React.FC = () => {
       <section className="bg-surface-container-lowest p-8 border border-surface-variant rounded-lg flex items-center gap-6">
         <div className="relative">
           <div className="w-24 h-24 rounded-full bg-surface-container flex items-center justify-center text-3xl font-bold text-primary overflow-hidden border border-surface-variant">
-            {user?.avatar ? (
-              <img src={user.avatar} alt={user?.nickname} className="w-full h-full object-cover" />
+            {profile?.avatar ? (
+              <img src={profile.avatar} alt={displayName} className="w-full h-full object-cover" />
             ) : (
-              <span>{user?.nickname?.charAt(0) || 'U'}</span>
+              <span>{displayName.charAt(0)}</span>
             )}
           </div>
           <button className="absolute bottom-0 right-0 w-8 h-8 bg-primary text-on-primary rounded-full flex items-center justify-center shadow-sm">
@@ -44,11 +92,17 @@ const ProfilePage: React.FC = () => {
           </button>
         </div>
         <div>
-          <h1 className="font-h2 text-h2 text-primary mb-2">{user?.nickname || '用户'}</h1>
+          <h1 className="font-h2 text-h2 text-primary mb-2">{displayName}</h1>
           <p className="font-body-md text-body-md text-on-surface-variant flex items-center gap-2">
             <Icon name="smartphone" size={18} />
-            {user?.phone || '未设置'}
+            {displayPhone}
           </p>
+          {profile?.enterprise && (
+            <p className="font-caption text-caption text-on-surface-variant mt-1 flex items-center gap-2">
+              <Icon name="business" size={16} />
+              {profile.enterprise.name}
+            </p>
+          )}
         </div>
       </section>
 
@@ -57,11 +111,12 @@ const ProfilePage: React.FC = () => {
         <h2 className="font-h3 text-h3 text-primary mb-6">基本信息</h2>
         <form className="space-y-6 max-w-lg" onSubmit={handleSave}>
           <div className="flex flex-col gap-unit">
-            <label className="font-label-sm text-label-sm text-on-surface">昵称</label>
+            <label className="font-label-sm text-label-sm text-on-surface">真实姓名</label>
             <input
               className="w-full h-[48px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors"
-              value={formData.nickname}
-              onChange={(e) => handleChange('nickname', e.target.value)}
+              value={formData.realName}
+              onChange={(e) => handleChange('realName', e.target.value)}
+              placeholder="请输入真实姓名"
             />
           </div>
           <div className="flex flex-col gap-unit">
@@ -70,6 +125,7 @@ const ProfilePage: React.FC = () => {
               className="w-full h-[48px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors"
               value={formData.phone}
               onChange={(e) => handleChange('phone', e.target.value)}
+              placeholder="请输入手机号"
             />
           </div>
           <div className="flex flex-col gap-unit">
@@ -78,15 +134,17 @@ const ProfilePage: React.FC = () => {
               className="w-full h-[48px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors"
               value={formData.email}
               onChange={(e) => handleChange('email', e.target.value)}
+              placeholder="请输入邮箱"
             />
           </div>
           <div className="flex flex-col gap-unit">
-            <label className="font-label-sm text-label-sm text-on-surface">企业名称</label>
+            <label className="font-label-sm text-label-sm text-on-surface">所属企业</label>
             <input
-              className="w-full h-[48px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors"
-              value={formData.company}
-              onChange={(e) => handleChange('company', e.target.value)}
+              className="w-full h-[48px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface-variant cursor-not-allowed"
+              value={profile?.enterprise?.name || '未关联企业'}
+              disabled
             />
+            <span className="font-caption text-caption text-on-surface-variant">企业信息不可修改</span>
           </div>
           <div className="pt-4">
             <Button variant="primary" loading={saving} type="submit">
