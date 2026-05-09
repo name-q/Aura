@@ -1,0 +1,108 @@
+@import '../../styles/variables.less';
+
+.login-page {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: @color-surface;
+}
+
+.login-container {
+  display: flex;
+  width: 900px;
+  height: 560px;
+  background: @color-background;
+  border-radius: @radius-xl;
+  box-shadow: @shadow-modal;
+  overflow: hidden;
+}
+
+.login-left {
+  flex: 1;
+  background: @color-primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: @spacing-xl;
+
+  .brand-content {
+    color: white;
+  }
+
+  .brand-title {
+    font-family: @font-headline;
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: @spacing-xs;
+  }
+
+  .brand-subtitle {
+    font-family: @font-headline;
+    font-size: 20px;
+    font-weight: 600;
+    opacity: 0.9;
+    margin-bottom: @spacing-lg;
+  }
+
+  .brand-desc {
+    font-size: 15px;
+    line-height: 1.6;
+    opacity: 0.7;
+  }
+}
+
+.login-right {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: @spacing-xl;
+}
+
+.login-form-wrapper {
+  width: 100%;
+  max-width: 320px;
+
+  .login-header {
+    text-align: center;
+    margin-bottom: 32px;
+
+    .login-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: @radius-md;
+      margin-bottom: @spacing-md;
+    }
+
+    h2 {
+      font-family: @font-headline;
+      font-size: 24px;
+      font-weight: 600;
+      color: @color-text-primary;
+      margin-bottom: @spacing-xs;
+    }
+
+    p {
+      font-size: 14px;
+      color: @color-text-secondary;
+    }
+  }
+
+  .ant-input-affix-wrapper {
+    border-radius: @radius-default;
+    border-color: @color-border;
+    height: 44px;
+
+    &:hover, &:focus, &-focused {
+      border-color: @color-primary;
+    }
+  }
+
+  .ant-btn-primary {
+    height: 44px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+}

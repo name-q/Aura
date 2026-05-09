@@ -1,0 +1,49 @@
+@import '../../styles/variables.less';
+
+.dashboard-page {
+  .page-header {
+    margin-bottom: @spacing-lg;
+
+    h1 {
+      font-family: @font-headline;
+      font-size: 28px;
+      font-weight: 700;
+      color: @color-text-primary;
+      margin-bottom: @spacing-xs;
+    }
+
+    p {
+      font-size: 14px;
+      color: @color-text-secondary;
+    }
+  }
+
+  .stat-card {
+    .ant-card-body {
+      display: flex;
+      align-items: center;
+      gap: @spacing-md;
+    }
+
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: @radius-md;
+      background: @color-surface;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+  }
+
+  .chart-placeholder {
+    height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: @color-text-tertiary;
+    background: @color-surface;
+    border-radius: @radius-default;
+  }
+}

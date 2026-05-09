@@ -1,0 +1,58 @@
+@import './variables.less';
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  font-family: @font-body;
+  color: @color-text-primary;
+  background: @color-background;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// Ant Design 全局覆盖
+.ant-btn-primary {
+  background: @color-primary;
+  border-color: @color-primary;
+  border-radius: @radius-default;
+
+  &:hover {
+    background: @color-primary-hover !important;
+    border-color: @color-primary-hover !important;
+  }
+}
+
+.ant-table {
+  .ant-table-thead > tr > th {
+    background: @color-surface;
+    font-weight: 500;
+    font-size: 13px;
+    color: @color-text-secondary;
+  }
+}
+
+.ant-card {
+  border-radius: @radius-lg;
+  box-shadow: @shadow-card;
+  border: 1px solid @color-border;
+}
+
+// 滚动条美化
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: @color-border-light;
+  border-radius: @radius-full;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

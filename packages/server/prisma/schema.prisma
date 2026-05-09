@@ -1,0 +1,364 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== 用户与权限 ====================
+
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  passwordHash String    @map("password_hash")
+  realName     String?   @map("real_name")
+  phone        String?
+  email        String?
+  avatar       String?
+  roleId       String    @map("role_id")
+  enterpriseId String?   @map("enterprise_id")
+  status       UserStatus @default(ACTIVE)
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  role       Role        @relation(fields: [roleId], references: [id])
+  enterprise Enterprise? @relation(fields: [enterpriseId], references: [id])
+  addresses  Address[]
+  orders     Order[]
+
+  @@map("users")
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+  PENDING
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  permissions Json     @default("[]")
+  isSystem    Boolean  @default(false) @map("is_system")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  users User[]
+
+  @@map("roles")
+}
+
+// ==================== 企业 ====================
+
+model Enterprise {
+  id          String           @id @default(cuid())
+  name        String
+  licenseNo   String?          @map("license_no")
+  contact     String?
+  phone       String?
+  address     String?
+  balance     Decimal          @default(0) @db.Decimal(12, 2)
+  status      EnterpriseStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  users              User[]
+  orders             Order[]
+  balanceRecords     BalanceRecord[]
+  rechargeApplications RechargeApplication[]
+  invoices           Invoice[]
+
+  @@map("enterprises")
+}
+
+enum EnterpriseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  DISABLED
+}
+
+// ==================== 商品 ====================
+
+model Category {
+  id       String     @id @default(cuid())
+  name     String
+  parentId String?    @map("parent_id")
+  icon     String?
+  sort     Int        @default(0)
+  status   Boolean    @default(true)
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id          String        @id @default(cuid())
+  name        String
+  categoryId  String        @map("category_id")
+  brand       String?
+  description String?       @db.Text
+  detail      String?       @db.Text
+  status      ProductStatus @default(DRAFT)
+  sort        Int           @default(0)
+  salesCount  Int           @default(0) @map("sales_count")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  category Category       @relation(fields: [categoryId], references: [id])
+  skus     ProductSku[]
+  images   ProductImage[]
+
+  @@map("products")
+}
+
+enum ProductStatus {
+  DRAFT
+  ON_SALE
+  OFF_SALE
+}
+
+model ProductSku {
+  id        String  @id @default(cuid())
+  productId String  @map("product_id")
+  specs     Json    // e.g. {"颜色": "黑色", "尺寸": "L"}
+  price     Decimal @db.Decimal(10, 2)
+  stock     Int     @default(0)
+  image     String?
+  barcode   String?
+  status    Boolean @default(true)
+
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+
+  @@map("product_skus")
+}
+
+model ProductImage {
+  id        String @id @default(cuid())
+  productId String @map("product_id")
+  url       String
+  sort      Int    @default(0)
+  type      ImageType @default(MAIN)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_images")
+}
+
+enum ImageType {
+  MAIN
+  DETAIL
+  SKU
+}
+
+// ==================== 订单 ====================
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNo         String      @unique @map("order_no")
+  userId          String      @map("user_id")
+  enterpriseId    String      @map("enterprise_id")
+  totalAmount     Decimal     @map("total_amount") @db.Decimal(10, 2)
+  status          OrderStatus @default(PENDING_PAYMENT)
+  addressSnapshot Json        @map("address_snapshot")
+  remark          String?
+  paidAt          DateTime?   @map("paid_at")
+  shippedAt       DateTime?   @map("shipped_at")
+  completedAt     DateTime?   @map("completed_at")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id])
+  enterprise Enterprise  @relation(fields: [enterpriseId], references: [id])
+  items      OrderItem[]
+  shipment   Shipment?
+  refund     Refund?
+
+  @@map("orders")
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PENDING_SHIPMENT
+  SHIPPED
+  COMPLETED
+  REFUND_REQUESTED
+  REFUNDED
+  CANCELLED
+}
+
+model OrderItem {
+  id            String  @id @default(cuid())
+  orderId       String  @map("order_id")
+  skuId         String  @map("sku_id")
+  productName   String  @map("product_name")
+  specsSnapshot Json    @map("specs_snapshot")
+  price         Decimal @db.Decimal(10, 2)
+  quantity      Int
+  image         String?
+
+  order Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sku   ProductSku @relation(fields: [skuId], references: [id])
+
+  @@map("order_items")
+}
+
+model Shipment {
+  id        String   @id @default(cuid())
+  orderId   String   @unique @map("order_id")
+  company   String
+  trackingNo String  @map("tracking_no")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@map("shipments")
+}
+
+model Refund {
+  id        String       @id @default(cuid())
+  orderId   String       @unique @map("order_id")
+  amount    Decimal      @db.Decimal(10, 2)
+  reason    String
+  status    RefundStatus @default(PENDING)
+  remark    String?
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@map("refunds")
+}
+
+enum RefundStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ==================== 资金 ====================
+
+model BalanceRecord {
+  id           String          @id @default(cuid())
+  enterpriseId String          @map("enterprise_id")
+  type         BalanceType
+  amount       Decimal         @db.Decimal(10, 2)
+  balanceAfter Decimal         @map("balance_after") @db.Decimal(10, 2)
+  remark       String?
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  enterprise Enterprise @relation(fields: [enterpriseId], references: [id])
+
+  @@map("balance_records")
+}
+
+enum BalanceType {
+  RECHARGE
+  CONSUME
+  REFUND
+}
+
+model RechargeApplication {
+  id           String         @id @default(cuid())
+  enterpriseId String         @map("enterprise_id")
+  amount       Decimal        @db.Decimal(10, 2)
+  proofImage   String?        @map("proof_image")
+  status       RechargeStatus @default(PENDING)
+  remark       String?
+  reviewedBy   String?        @map("reviewed_by")
+  reviewedAt   DateTime?      @map("reviewed_at")
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  enterprise Enterprise @relation(fields: [enterpriseId], references: [id])
+
+  @@map("recharge_applications")
+}
+
+enum RechargeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ==================== 发票 ====================
+
+model Invoice {
+  id           String        @id @default(cuid())
+  enterpriseId String        @map("enterprise_id")
+  orderIds     Json          @map("order_ids")
+  amount       Decimal       @db.Decimal(10, 2)
+  type         InvoiceType   @default(NORMAL)
+  title        String
+  taxNo        String?       @map("tax_no")
+  status       InvoiceStatus @default(PENDING)
+  fileUrl      String?       @map("file_url")
+  remark       String?
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  enterprise Enterprise @relation(fields: [enterpriseId], references: [id])
+
+  @@map("invoices")
+}
+
+enum InvoiceType {
+  NORMAL
+  SPECIAL
+}
+
+enum InvoiceStatus {
+  PENDING
+  APPROVED
+  ISSUED
+  REJECTED
+}
+
+// ==================== 地址 ====================
+
+model Address {
+  id        String  @id @default(cuid())
+  userId    String  @map("user_id")
+  name      String
+  phone     String
+  province  String
+  city      String
+  district  String
+  detail    String
+  isDefault Boolean @default(false) @map("is_default")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("addresses")
+}
+
+// ==================== 系统 ====================
+
+model SystemConfig {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String @db.Text
+  group String @default("general")
+
+  @@map("system_configs")
+}
+
+model OperationLog {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  username  String
+  action    String
+  module    String
+  detail    String?  @db.Text
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("operation_logs")
+}
