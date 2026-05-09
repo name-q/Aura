@@ -259,12 +259,12 @@ router.post('/:id/cancel', async (req: Request, res: Response) => {
     await prisma.$transaction(async (tx) => {
       // 恢复库存
       for (const item of order.items) {
-        await tx.productSku.update({
+        const sku = await tx.productSku.update({
           where: { id: item.skuId },
           data: { stock: { increment: item.quantity } },
         });
         await tx.product.update({
-          where: { id: item.skuId },
+          where: { id: sku.productId },
           data: { salesCount: { decrement: item.quantity } },
         });
       }
