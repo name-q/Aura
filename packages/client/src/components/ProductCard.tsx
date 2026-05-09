@@ -1,40 +1,51 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Tag } from 'antd';
-import type { Product } from '@/types';
-import './ProductCard.less';
+import { Icon } from './ui/Icon';
+import type { Product } from '../types';
 
 interface ProductCardProps {
   product: Product;
+  className?: string;
 }
 
-const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const discount = product.originalPrice
-    ? Math.round((1 - product.price / product.originalPrice) * 100)
-    : 0;
-
+const ProductCard: React.FC<ProductCardProps> = ({ product, className = '' }) => {
   return (
-    <Link to={`/product/${product.id}`} className="product-card">
-      <div className="product-card-image">
-        <img src={product.images[0]} alt={product.name} loading="lazy" />
-        {product.tags.length > 0 && (
-          <div className="product-card-tags">
-            {product.tags.map((tag) => (
-              <Tag key={tag} className="product-tag">
-                {tag}
-              </Tag>
-            ))}
-          </div>
-        )}
-        {discount > 0 && <span className="product-discount">-{discount}%</span>}
+    <Link to={`/product/${product.id}`} className={`group flex flex-col cursor-pointer ${className}`}>
+      <div className="relative aspect-square bg-surface-container-low rounded overflow-hidden flex items-center justify-center p-6 mb-4">
+        <img
+          alt={product.name}
+          className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
+          src={product.images[0]}
+          loading="lazy"
+        />
+        <button
+          className="absolute bottom-4 right-4 bg-primary text-on-primary w-10 h-10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 shadow-[0px_10px_30px_rgba(0,0,0,0.1)] hover:scale-105"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            // TODO: add to cart
+          }}
+          aria-label="加入购物车"
+        >
+          <Icon name="add_shopping_cart" size={20} />
+        </button>
       </div>
-      <div className="product-card-info">
-        <h3 className="product-card-name">{product.name}</h3>
-        <p className="product-card-category">{product.category}</p>
-        <div className="product-card-price">
-          <span className="price-current">¥{product.price.toLocaleString()}</span>
+      <div className="flex flex-col gap-1">
+        <span className="font-caption text-caption text-on-surface-variant">
+          {product.category}
+          {product.tags?.[0] && ` • ${product.tags[0]}`}
+        </span>
+        <h3 className="font-label-sm text-label-sm text-primary line-clamp-2 leading-tight">
+          {product.name}
+        </h3>
+        <div className="mt-2 flex items-baseline gap-2">
+          <span className="font-body-md text-body-md font-semibold text-primary">
+            ¥ {product.price.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+          </span>
           {product.originalPrice && (
-            <span className="price-original">¥{product.originalPrice.toLocaleString()}</span>
+            <span className="font-caption text-caption text-on-surface-variant line-through">
+              ¥ {product.originalPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+            </span>
           )}
         </div>
       </div>
