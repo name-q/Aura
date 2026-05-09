@@ -1,0 +1,177 @@
+import { Router, Request, Response } from 'express';
+import { PrismaClient, Prisma } from '@prisma/client';
+import { success, fail, paginated } from '../../utils/response.js';
+import { qn } from '../../utils/query.js';
+
+const router = Router();
+const prisma = new PrismaClient();
+
+// GET /api/client/products/categories - 分类列表（树形）
+// 注意：放在 /:id 前面避免路由冲突
+router.get('/categories', async (_req: Request, res: Response) => {
+  try {
+    const categories = await prisma.category.findMany({
+      where: { status: true },
+      orderBy: { sort: 'desc' },
+    });
+
+    // 构建树形结构
+    const tree = buildCategoryTree(categories);
+    return success(res, tree);
+  } catch (e: any) {
+    return fail(res, e.message || '获取分类失败', 500);
+  }
+});
+
+// GET /api/client/products - 商品列表
+router.get('/', async (req: Request, res: Response) => {
+  try {
+    const page = qn(req.query.page, 1);
+    const pageSize = qn(req.query.pageSize, 20);
+    const keyword = req.query.keyword as string | undefined;
+    const categoryId = req.query.categoryId as string | undefined;
+    const sort = req.query.sort as string | undefined; // price_asc, price_desc, sales, newest
+
+    const where: Prisma.ProductWhereInput = {
+      status: 'ON_SALE',
+    };
+
+    // 关键词搜索
+    if (keyword) {
+      where.OR = [
+        { name: { contains: keyword, mode: 'insensitive' } },
+        { brand: { contains: keyword, mode: 'insensitive' } },
+        { description: { contains: keyword, mode: 'insensitive' } },
+      ];
+    }
+
+    // 分类筛选（支持父分类查询子分类下的商品）
+    if (categoryId) {
+      const childCategories = await prisma.category.findMany({
+        where: { parentId: categoryId, status: true },
+        select: { id: true },
+      });
+      const categoryIds = [categoryId, ...childCategories.map((c) => c.id)];
+      where.categoryId = { in: categoryIds };
+    }
+
+    // 排序
+    let orderBy: Prisma.ProductOrderByWithRelationInput[] = [{ sort: 'desc' }, { createdAt: 'desc' }];
+    if (sort === 'sales') {
+      orderBy = [{ salesCount: 'desc' }];
+    } else if (sort === 'newest') {
+      orderBy = [{ createdAt: 'desc' }];
+    }
+    // price_asc / price_desc 需要在应用层处理（因为价格在 SKU 表）
+
+    const [total, items] = await Promise.all([
+      prisma.product.count({ where }),
+      prisma.product.findMany({
+        where,
+        include: {
+          category: { select: { id: true, name: true } },
+          images: {
+            where: { type: 'MAIN' },
+            orderBy: { sort: 'asc' },
+            take: 1,
+          },
+          skus: {
+            where: { status: true },
+            orderBy: { price: 'asc' },
+          },
+        },
+        orderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
+    // 格式化列表数据
+    let list = items.map((p) => ({
+      id: p.id,
+      name: p.name,
+      brand: p.brand,
+      image: p.images[0]?.url || null,
+      price: p.skus[0]?.price?.toString() || '0',
+      maxPrice: p.skus.length > 1 ? p.skus[p.skus.length - 1]?.price?.toString() : undefined,
+      salesCount: p.salesCount,
+      category: p.category,
+    }));
+
+    // 价格排序（应用层）
+    if (sort === 'price_asc') {
+      list.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
+    } else if (sort === 'price_desc') {
+      list.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+    }
+
+    return paginated(res, list, total, page, pageSize);
+  } catch (e: any) {
+    return fail(res, e.message || '获取商品列表失败', 500);
+  }
+});
+
+// GET /api/client/products/:id - 商品详情
+router.get('/:id', async (req: Request, res: Response) => {
+  try {
+    const product = await prisma.product.findUnique({
+      where: { id: req.params.id, status: 'ON_SALE' },
+      include: {
+        category: { select: { id: true, name: true } },
+        skus: { where: { status: true }, orderBy: { price: 'asc' } },
+        images: { orderBy: { sort: 'asc' } },
+      },
+    });
+
+    if (!product) {
+      return fail(res, '商品不存在或已下架', 404, 404);
+    }
+
+    return success(res, {
+      id: product.id,
+      name: product.name,
+      brand: product.brand,
+      description: product.description,
+      detail: product.detail,
+      salesCount: product.salesCount,
+      category: product.category,
+      images: product.images.map((img) => ({
+        id: img.id,
+        url: img.url,
+        type: img.type,
+      })),
+      skus: product.skus.map((sku) => ({
+        id: sku.id,
+        specs: sku.specs,
+        price: sku.price.toString(),
+        stock: sku.stock,
+        image: sku.image,
+      })),
+    });
+  } catch (e: any) {
+    return fail(res, e.message || '获取商品详情失败', 500);
+  }
+});
+
+// 构建分类树
+function buildCategoryTree(categories: any[]) {
+  const map = new Map<string, any>();
+  const roots: any[] = [];
+
+  categories.forEach((cat) => {
+    map.set(cat.id, { ...cat, children: [] });
+  });
+
+  categories.forEach((cat) => {
+    const node = map.get(cat.id)!;
+    if (cat.parentId && map.has(cat.parentId)) {
+      map.get(cat.parentId)!.children.push(node);
+    } else {
+      roots.push(node);
+    }
+  });
+
+  return roots;
+}
+
+export default router;
