@@ -1,0 +1,385 @@
+import { Router, Request, Response } from 'express';
+import { PrismaClient, OrderStatus, Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { clientAuth } from '../../middlewares/clientAuth.js';
+import { success, fail, paginated } from '../../utils/response.js';
+import { qs, qn } from '../../utils/query.js';
+
+const router = Router();
+const prisma = new PrismaClient();
+
+router.use(clientAuth);
+
+// ==================== Schemas ====================
+
+const createOrderSchema = z.object({
+  addressId: z.string().min(1, '收货地址不能为空'),
+  cartItemIds: z.array(z.string()).min(1, '请选择要结算的商品'),
+  remark: z.string().optional(),
+});
+
+const refundSchema = z.object({
+  reason: z.string().min(1, '退款原因不能为空'),
+  amount: z.number().positive('退款金额必须大于 0').optional(),
+});
+
+// ==================== Helpers ====================
+
+function generateOrderNo(): string {
+  const now = new Date();
+  const pad = (n: number, len = 2) => String(n).padStart(len, '0');
+  const dateStr =
+    now.getFullYear().toString() +
+    pad(now.getMonth() + 1) +
+    pad(now.getDate()) +
+    pad(now.getHours()) +
+    pad(now.getMinutes()) +
+    pad(now.getSeconds());
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  return `ORD${dateStr}${rand}`;
+}
+
+// ==================== Routes ====================
+
+// POST /api/client/orders - 创建订单（从购物车结算）
+router.post('/', async (req: Request, res: Response) => {
+  try {
+    const parsed = createOrderSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const { addressId, cartItemIds, remark } = parsed.data;
+    const userId = req.client!.userId;
+    const enterpriseId = req.client!.enterpriseId;
+
+    const order = await prisma.$transaction(async (tx) => {
+      // 1. 校验地址存在且属于当前用户
+      const address = await tx.address.findUnique({ where: { id: addressId } });
+      if (!address || address.userId !== userId) {
+        throw new Error('收货地址不存在');
+      }
+
+      // 2. 获取购物车项（校验属于当前用户）
+      const cartItems = await tx.cart.findMany({
+        where: { id: { in: cartItemIds }, userId },
+        include: {
+          product: { select: { id: true, name: true, status: true } },
+          sku: true,
+        },
+      });
+
+      if (cartItems.length === 0) {
+        throw new Error('购物车项不存在');
+      }
+      if (cartItems.length !== cartItemIds.length) {
+        throw new Error('部分购物车项不存在或不属于当前用户');
+      }
+
+      // 3. 校验每个 SKU 库存充足
+      for (const item of cartItems) {
+        if (item.product.status !== 'ON_SALE') {
+          throw new Error(`商品「${item.product.name}」已下架`);
+        }
+        if (!item.sku.status) {
+          throw new Error(`商品「${item.product.name}」规格已失效`);
+        }
+        if (item.sku.stock < item.quantity) {
+          throw new Error(
+            `商品「${item.product.name}」库存不足，当前库存 ${item.sku.stock}`
+          );
+        }
+      }
+
+      // 4. 计算总金额
+      let totalAmount = new Prisma.Decimal(0);
+      for (const item of cartItems) {
+        const subtotal = new Prisma.Decimal(item.sku.price.toString()).mul(item.quantity);
+        totalAmount = totalAmount.add(subtotal);
+      }
+
+      // 5. 校验企业余额充足
+      const enterprise = await tx.enterprise.findUnique({
+        where: { id: enterpriseId },
+      });
+      if (!enterprise) {
+        throw new Error('企业信息不存在');
+      }
+      if (enterprise.balance.lessThan(totalAmount)) {
+        throw new Error('企业余额不足');
+      }
+
+      // 6. 扣减库存
+      for (const item of cartItems) {
+        await tx.productSku.update({
+          where: { id: item.skuId },
+          data: { stock: { decrement: item.quantity } },
+        });
+        // 增加销量
+        await tx.product.update({
+          where: { id: item.productId },
+          data: { salesCount: { increment: item.quantity } },
+        });
+      }
+
+      // 7. 扣减企业余额
+      await tx.enterprise.update({
+        where: { id: enterpriseId },
+        data: { balance: { decrement: totalAmount } },
+      });
+
+      // 8. 创建订单 + 订单项
+      const addressSnapshot = {
+        name: address.name,
+        phone: address.phone,
+        province: address.province,
+        city: address.city,
+        district: address.district,
+        detail: address.detail,
+      };
+
+      const newOrder = await tx.order.create({
+        data: {
+          orderNo: generateOrderNo(),
+          userId,
+          enterpriseId,
+          totalAmount,
+          status: 'PENDING_SHIPMENT',
+          addressSnapshot,
+          remark: remark || null,
+          items: {
+            create: cartItems.map((item) => ({
+              skuId: item.skuId,
+              productName: item.product.name,
+              specsSnapshot: item.sku.specs as Prisma.JsonObject,
+              price: item.sku.price,
+              quantity: item.quantity,
+              image: item.sku.image,
+            })),
+          },
+        },
+        include: { items: true },
+      });
+
+      // 9. 创建余额记录
+      const balanceAfter = enterprise.balance.sub(totalAmount);
+      await tx.balanceRecord.create({
+        data: {
+          enterpriseId,
+          type: 'CONSUME',
+          amount: totalAmount,
+          balanceAfter,
+          remark: `订单 ${newOrder.orderNo} 消费`,
+        },
+      });
+
+      // 10. 删除已结算的购物车项
+      await tx.cart.deleteMany({
+        where: { id: { in: cartItemIds } },
+      });
+
+      return newOrder;
+    });
+
+    success(res, order, '下单成功');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// GET /api/client/orders - 我的订单列表
+router.get('/', async (req: Request, res: Response) => {
+  try {
+    const userId = req.client!.userId;
+    const page = qn(req.query.page, 1);
+    const pageSize = qn(req.query.pageSize, 20);
+    const status = qs(req.query.status);
+
+    const where: Prisma.OrderWhereInput = { userId };
+    if (status) where.status = status as OrderStatus;
+
+    const [total, list] = await Promise.all([
+      prisma.order.count({ where }),
+      prisma.order.findMany({
+        where,
+        include: { items: true },
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
+    paginated(res, list, total, page, pageSize);
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// GET /api/client/orders/:id - 订单详情
+router.get('/:id', async (req: Request, res: Response) => {
+  try {
+    const userId = req.client!.userId;
+
+    const order = await prisma.order.findUnique({
+      where: { id: req.params.id },
+      include: {
+        items: true,
+        shipment: true,
+        refund: true,
+      },
+    });
+
+    if (!order || order.userId !== userId) {
+      return fail(res, '订单不存在', 404);
+    }
+
+    success(res, order);
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// POST /api/client/orders/:id/cancel - 取消订单
+router.post('/:id/cancel', async (req: Request, res: Response) => {
+  try {
+    const userId = req.client!.userId;
+
+    const order = await prisma.order.findUnique({
+      where: { id: req.params.id },
+      include: { items: true },
+    });
+
+    if (!order || order.userId !== userId) {
+      return fail(res, '订单不存在', 404);
+    }
+    if (order.status !== 'PENDING_SHIPMENT') {
+      return fail(res, '当前订单状态不允许取消');
+    }
+
+    await prisma.$transaction(async (tx) => {
+      // 恢复库存
+      for (const item of order.items) {
+        await tx.productSku.update({
+          where: { id: item.skuId },
+          data: { stock: { increment: item.quantity } },
+        });
+        await tx.product.update({
+          where: { id: item.skuId },
+          data: { salesCount: { decrement: item.quantity } },
+        });
+      }
+
+      // 退还余额
+      await tx.enterprise.update({
+        where: { id: order.enterpriseId },
+        data: { balance: { increment: order.totalAmount } },
+      });
+
+      // 更新订单状态
+      await tx.order.update({
+        where: { id: order.id },
+        data: { status: 'CANCELLED' },
+      });
+
+      // 创建余额记录
+      const enterprise = await tx.enterprise.findUnique({
+        where: { id: order.enterpriseId },
+      });
+      await tx.balanceRecord.create({
+        data: {
+          enterpriseId: order.enterpriseId,
+          type: 'REFUND',
+          amount: order.totalAmount,
+          balanceAfter: enterprise!.balance,
+          remark: `订单 ${order.orderNo} 取消退款`,
+        },
+      });
+    });
+
+    success(res, null, '订单已取消');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// POST /api/client/orders/:id/confirm - 确认收货
+router.post('/:id/confirm', async (req: Request, res: Response) => {
+  try {
+    const userId = req.client!.userId;
+
+    const order = await prisma.order.findUnique({
+      where: { id: req.params.id },
+    });
+
+    if (!order || order.userId !== userId) {
+      return fail(res, '订单不存在', 404);
+    }
+    if (order.status !== 'SHIPPED') {
+      return fail(res, '当前订单状态不允许确认收货');
+    }
+
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { status: 'COMPLETED', completedAt: new Date() },
+    });
+
+    success(res, null, '已确认收货');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// POST /api/client/orders/:id/refund - 申请退款
+router.post('/:id/refund', async (req: Request, res: Response) => {
+  try {
+    const parsed = refundSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const { reason, amount } = parsed.data;
+    const userId = req.client!.userId;
+
+    const order = await prisma.order.findUnique({
+      where: { id: req.params.id },
+    });
+
+    if (!order || order.userId !== userId) {
+      return fail(res, '订单不存在', 404);
+    }
+    if (order.status !== 'PENDING_SHIPMENT' && order.status !== 'SHIPPED') {
+      return fail(res, '当前订单状态不允许申请退款');
+    }
+
+    // 退款金额默认为订单总金额，不能超过订单总金额
+    const refundAmount = amount
+      ? new Prisma.Decimal(amount)
+      : order.totalAmount;
+
+    if (refundAmount.greaterThan(order.totalAmount)) {
+      return fail(res, '退款金额不能超过订单总金额');
+    }
+
+    // 创建退款记录
+    await prisma.$transaction([
+      prisma.refund.create({
+        data: {
+          orderId: order.id,
+          amount: refundAmount,
+          reason,
+          status: 'PENDING',
+        },
+      }),
+      prisma.order.update({
+        where: { id: order.id },
+        data: { status: 'REFUND_REQUESTED' },
+      }),
+    ]);
+
+    success(res, null, '退款申请已提交');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+export default router;

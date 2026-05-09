@@ -28,6 +28,7 @@ model User {
   enterprise Enterprise? @relation(fields: [enterpriseId], references: [id])
   addresses  Address[]
   orders     Order[]
+  carts      Cart[]
 
   @@map("users")
 }
@@ -115,6 +116,7 @@ model Product {
   category Category       @relation(fields: [categoryId], references: [id])
   skus     ProductSku[]
   images   ProductImage[]
+  carts    Cart[]
 
   @@map("products")
 }
@@ -137,6 +139,7 @@ model ProductSku {
 
   product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems OrderItem[]
+  carts      Cart[]
 
   @@map("product_skus")
 }
@@ -361,4 +364,23 @@ model OperationLog {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("operation_logs")
+}
+
+// ==================== 购物车 ====================
+
+model Cart {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+  skuId     String   @map("sku_id")
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User       @relation(fields: [userId], references: [id])
+  product Product    @relation(fields: [productId], references: [id])
+  sku     ProductSku @relation(fields: [skuId], references: [id])
+
+  @@unique([userId, skuId])
+  @@map("carts")
 }

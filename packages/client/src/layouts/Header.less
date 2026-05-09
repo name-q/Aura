@@ -1,0 +1,131 @@
+@import '../styles/variables.less';
+
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: @header-height;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid @color-border-light;
+  z-index: 1000;
+  transition: all @transition-normal;
+}
+
+.header-inner {
+  max-width: @max-width;
+  margin: 0 auto;
+  padding: 0 @spacing-xl;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: @spacing-xl;
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: @spacing-sm;
+  text-decoration: none;
+  flex-shrink: 0;
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: @color-primary;
+    color: #fff;
+    border-radius: @radius-md;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: @font-heading;
+    font-weight: 800;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-family: @font-heading;
+    font-size: 22px;
+    font-weight: 800;
+    color: @color-primary;
+    letter-spacing: -0.5px;
+  }
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: @spacing-lg;
+
+  .nav-link {
+    font-size: 14px;
+    font-weight: 500;
+    color: @color-text-secondary;
+    cursor: pointer;
+    transition: color @transition-fast;
+    white-space: nowrap;
+
+    &:hover {
+      color: @color-primary;
+    }
+  }
+}
+
+.header-search {
+  flex: 1;
+  max-width: 400px;
+
+  .ant-input-affix-wrapper {
+    border-radius: @radius-full !important;
+    border: 1px solid @color-border !important;
+    background: @color-bg-secondary;
+    height: 40px;
+    padding: 0 16px;
+
+    &:hover, &:focus-within {
+      border-color: @color-primary !important;
+      background: #fff;
+      box-shadow: none !important;
+    }
+
+    .ant-input {
+      background: transparent;
+      height: auto;
+      font-size: 14px;
+    }
+  }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: @spacing-md;
+
+  .action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: @radius-full;
+    color: @color-text;
+    font-size: 18px;
+    transition: all @transition-fast;
+
+    &:hover {
+      background: @color-bg-secondary;
+      color: @color-primary;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .header-nav {
+    display: none;
+  }
+
+  .header-search {
+    max-width: none;
+  }
+}
