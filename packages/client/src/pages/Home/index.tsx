@@ -18,10 +18,12 @@ const Home: React.FC = () => {
           productService.getHotProducts(),
           productService.getNewProducts(),
         ]);
-        setHotProducts(hotData);
-        setNewProducts(newData);
+        // 防御性处理：确保设置的值是数组
+        setHotProducts(Array.isArray(hotData) ? hotData : []);
+        setNewProducts(Array.isArray(newData) ? newData : []);
       } catch {
-        // silently fail for now
+        setHotProducts([]);
+        setNewProducts([]);
       } finally {
         setLoading(false);
       }

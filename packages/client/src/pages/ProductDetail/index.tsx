@@ -20,6 +20,8 @@ const ProductDetailPage: React.FC = () => {
       try {
         const data = await productService.getProductById(id);
         setProduct(data);
+      } catch {
+        setProduct(null);
       } finally {
         setLoading(false);
       }
@@ -47,18 +49,23 @@ const ProductDetailPage: React.FC = () => {
     );
   }
 
+  // 安全访问数组属性
+  const images = Array.isArray(product.images) ? product.images : [];
+  const skus = Array.isArray(product.skus) ? product.skus : [];
+
   const handleAddToCart = () => {
     addItem({
       productId: product.id,
-      skuId: product.skus?.[0]?.id || product.id,
+      skuId: skus[0]?.id || product.id,
       name: product.name,
-      image: product.images[0],
-      specs: product.skus?.[0]?.specs || {},
+      image: images[0] || '',
+      specs: skus[0]?.specs || {},
       price: product.price,
       quantity,
-      stock: product.stock,
+      stock: product.stock ?? 0,
     });
   };
+
   return (
     <main className="max-w-[1280px] mx-auto px-6 py-stack-lg">
       {/* Breadcrumb */}
@@ -74,15 +81,19 @@ const ProductDetailPage: React.FC = () => {
         {/* Image Gallery */}
         <div className="lg:w-1/2">
           <div className="aspect-square bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-8 mb-4">
-            <img
-              src={product.images[selectedImage]}
-              alt={product.name}
-              className="w-full h-full object-contain mix-blend-multiply"
-            />
+            {images.length > 0 ? (
+              <img
+                src={images[selectedImage] || images[0]}
+                alt={product.name}
+                className="w-full h-full object-contain mix-blend-multiply"
+              />
+            ) : (
+              <Icon name="image" size={64} className="text-on-surface-variant/30" />
+            )}
           </div>
-          {product.images.length > 1 && (
+          {images.length > 1 && (
             <div className="flex gap-3">
-              {product.images.map((img, i) => (
+              {images.map((img, i) => (
                 <button
                   key={i}
                   className={`w-16 h-16 rounded border p-1 transition-colors ${
@@ -103,18 +114,18 @@ const ProductDetailPage: React.FC = () => {
         <div className="lg:w-1/2 flex flex-col gap-6">
           <div>
             <span className="font-caption text-caption text-on-surface-variant mb-2 block">
-              {product.category}
+              {product.category || ''}
             </span>
             <h1 className="font-h2 text-h2 text-primary mb-4">{product.name}</h1>
             <p className="font-body-md text-body-md text-on-surface-variant">
-              {product.description}
+              {product.description || ''}
             </p>
           </div>
 
           {/* Price */}
           <div className="flex items-baseline gap-3">
             <span className="font-h2 text-h2 text-primary">
-              ¥ {product.price.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+              ¥ {(product.price ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
             </span>
             {product.originalPrice && (
               <span className="font-body-md text-body-md text-on-surface-variant line-through">

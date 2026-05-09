@@ -30,10 +30,12 @@ const Search: React.FC = () => {
         page,
         pageSize,
       });
-      setProducts(result.items);
-      setTotal(result.total);
+      // 防御性处理：确保 items 是数组，total 是数字
+      setProducts(Array.isArray(result?.items) ? result.items : []);
+      setTotal(typeof result?.total === 'number' ? result.total : 0);
     } catch {
-      // silently fail
+      setProducts([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
