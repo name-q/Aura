@@ -37,7 +37,10 @@
     "@types/multer": "^1.4.12",
     "@types/node": "^22.15.3",
     "prisma": "^6.8.2",
-    "tsx": "^4.19.4",
+    "tsx": "^4.21.0",
     "typescript": "^5.8.3"
+  },
+  "prisma": {
+    "seed": "npx tsx prisma/seed.ts"
   }
 }

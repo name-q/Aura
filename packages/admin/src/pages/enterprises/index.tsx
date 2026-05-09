@@ -1,0 +1,205 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Table, Button, Space, Input, Select, Tag, Card, message, Modal, Form, Descriptions,
+} from 'antd';
+import { SearchOutlined, PlusOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons';
+import { getEnterprises, createEnterprise, updateEnterprise, auditEnterprise, type Enterprise } from '@/services/enterprise';
+import type { ColumnsType } from 'antd/es/table';
+import dayjs from 'dayjs';
+
+const statusMap: Record<string, { text: string; color: string }> = {
+  PENDING: { text: '待审核', color: 'processing' },
+  APPROVED: { text: '已通过', color: 'success' },
+  REJECTED: { text: '已拒绝', color: 'error' },
+  DISABLED: { text: '已禁用', color: 'default' },
+};
+
+const EnterpriseList: React.FC = () => {
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<Enterprise[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [keyword, setKeyword] = useState('');
+  const [status, setStatus] = useState<string | undefined>();
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form] = Form.useForm();
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const res: any = await getEnterprises({ page, pageSize, keyword, status });
+      setData(res.data.list);
+      setTotal(res.data.total);
+    } catch (e: any) {
+      message.error(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { fetchData(); }, [page, pageSize, status]);
+
+  const handleSubmit = async () => {
+    try {
+      const values = await form.validateFields();
+      if (editingId) {
+        await updateEnterprise(editingId, values);
+        message.success('更新成功');
+      } else {
+        await createEnterprise(values);
+        message.success('创建成功');
+      }
+      setModalVisible(false);
+      form.resetFields();
+      setEditingId(null);
+      fetchData();
+    } catch (e: any) {
+      if (!e.errorFields) message.error(e.message);
+    }
+  };
+
+  const handleAudit = async (id: string, action: 'approve' | 'reject') => {
+    try {
+      await auditEnterprise(id, action);
+      message.success(action === 'approve' ? '审核通过' : '已拒绝');
+      fetchData();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
+  const openEdit = (record: Enterprise) => {
+    setEditingId(record.id);
+    form.setFieldsValue(record);
+    setModalVisible(true);
+  };
+
+  const columns: ColumnsType<Enterprise> = [
+    { title: '企业名称', dataIndex: 'name', ellipsis: true },
+    { title: '联系人', dataIndex: 'contact', width: 100 },
+    { title: '电话', dataIndex: 'phone', width: 130 },
+    {
+      title: '余额',
+      dataIndex: 'balance',
+      width: 120,
+      render: (v) => `¥${Number(v).toFixed(2)}`,
+    },
+    {
+      title: '用户数',
+      dataIndex: ['_count', 'users'],
+      width: 80,
+    },
+    {
+      title: '订单数',
+      dataIndex: ['_count', 'orders'],
+      width: 80,
+    },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      width: 100,
+      render: (s) => {
+        const item = statusMap[s];
+        return <Tag color={item?.color}>{item?.text || s}</Tag>;
+      },
+    },
+    {
+      title: '创建时间',
+      dataIndex: 'createdAt',
+      width: 120,
+      render: (v) => dayjs(v).format('YYYY-MM-DD'),
+    },
+    {
+      title: '操作',
+      width: 200,
+      render: (_, record) => (
+        <Space size="small">
+          <Button type="link" size="small" onClick={() => openEdit(record)}>编辑</Button>
+          {record.status === 'PENDING' && (
+            <>
+              <Button type="link" size="small" icon={<CheckOutlined />} onClick={() => handleAudit(record.id, 'approve')}>
+                通过
+              </Button>
+              <Button type="link" size="small" danger icon={<CloseOutlined />} onClick={() => handleAudit(record.id, 'reject')}>
+                拒绝
+              </Button>
+            </>
+          )}
+        </Space>
+      ),
+    },
+  ];
+
+  return (
+    <div>
+      <Card bordered={false}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
+          <Space wrap>
+            <Input
+              placeholder="搜索企业名/联系人"
+              prefix={<SearchOutlined />}
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              onPressEnter={() => { setPage(1); fetchData(); }}
+              style={{ width: 240 }}
+              allowClear
+            />
+            <Select
+              placeholder="状态"
+              value={status}
+              onChange={setStatus}
+              allowClear
+              style={{ width: 120 }}
+              options={Object.entries(statusMap).map(([k, v]) => ({ value: k, label: v.text }))}
+            />
+            <Button type="primary" icon={<SearchOutlined />} onClick={() => { setPage(1); fetchData(); }}>搜索</Button>
+          </Space>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setModalVisible(true); }}>
+            新增企业
+          </Button>
+        </div>
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={data}
+          loading={loading}
+          pagination={{
+            current: page, pageSize, total,
+            showSizeChanger: true,
+            showTotal: (t) => `共 ${t} 条`,
+            onChange: (p, ps) => { setPage(p); setPageSize(ps); },
+          }}
+        />
+      </Card>
+
+      <Modal
+        title={editingId ? '编辑企业' : '新增企业'}
+        open={modalVisible}
+        onOk={handleSubmit}
+        onCancel={() => { setModalVisible(false); form.resetFields(); setEditingId(null); }}
+      >
+        <Form form={form} layout="vertical">
+          <Form.Item name="name" label="企业名称" rules={[{ required: true, message: '请输入企业名称' }]}>
+            <Input placeholder="企业全称" />
+          </Form.Item>
+          <Form.Item name="licenseNo" label="营业执照号">
+            <Input placeholder="统一社会信用代码" />
+          </Form.Item>
+          <Form.Item name="contact" label="联系人">
+            <Input placeholder="联系人姓名" />
+          </Form.Item>
+          <Form.Item name="phone" label="联系电话">
+            <Input placeholder="手机号" />
+          </Form.Item>
+          <Form.Item name="address" label="地址">
+            <Input.TextArea rows={2} placeholder="企业地址" />
+          </Form.Item>
+        </Form>
+      </Modal>
+    </div>
+  );
+};
+
+export default EnterpriseList;

@@ -1,0 +1,164 @@
+import { PrismaClient, ProductStatus, Prisma } from '@prisma/client';
+
+const prisma = new PrismaClient();
+
+export interface ProductListQuery {
+  page?: number;
+  pageSize?: number;
+  keyword?: string;
+  categoryId?: string;
+  status?: ProductStatus;
+}
+
+export interface CreateProductDto {
+  name: string;
+  categoryId: string;
+  brand?: string;
+  description?: string;
+  detail?: string;
+  status?: ProductStatus;
+  sort?: number;
+  skus: {
+    specs: Record<string, string>;
+    price: number;
+    stock: number;
+    image?: string;
+    barcode?: string;
+  }[];
+  images?: {
+    url: string;
+    sort?: number;
+    type?: 'MAIN' | 'DETAIL' | 'SKU';
+  }[];
+}
+
+export interface UpdateProductDto extends Partial<CreateProductDto> {}
+
+export const productService = {
+  async list(query: ProductListQuery) {
+    const { page = 1, pageSize = 20, keyword, categoryId, status } = query;
+    const where: Prisma.ProductWhereInput = {};
+
+    if (keyword) {
+      where.OR = [
+        { name: { contains: keyword, mode: 'insensitive' } },
+        { brand: { contains: keyword, mode: 'insensitive' } },
+      ];
+    }
+    if (categoryId) where.categoryId = categoryId;
+    if (status) where.status = status;
+
+    const [total, items] = await Promise.all([
+      prisma.product.count({ where }),
+      prisma.product.findMany({
+        where,
+        include: {
+          category: { select: { id: true, name: true } },
+          skus: true,
+          images: { orderBy: { sort: 'asc' } },
+        },
+        orderBy: [{ sort: 'desc' }, { createdAt: 'desc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+    ]);
+
+    return { items, total, page, pageSize };
+  },
+
+  async getById(id: string) {
+    return prisma.product.findUnique({
+      where: { id },
+      include: {
+        category: { select: { id: true, name: true } },
+        skus: true,
+        images: { orderBy: { sort: 'asc' } },
+      },
+    });
+  },
+
+  async create(data: CreateProductDto) {
+    const { skus, images, ...productData } = data;
+
+    return prisma.product.create({
+      data: {
+        ...productData,
+        status: productData.status || 'DRAFT',
+        skus: {
+          create: skus.map((sku) => ({
+            specs: sku.specs,
+            price: sku.price,
+            stock: sku.stock,
+            image: sku.image,
+            barcode: sku.barcode,
+          })),
+        },
+        images: images
+          ? {
+              create: images.map((img, idx) => ({
+                url: img.url,
+                sort: img.sort ?? idx,
+                type: img.type || 'MAIN',
+              })),
+            }
+          : undefined,
+      },
+      include: {
+        category: { select: { id: true, name: true } },
+        skus: true,
+        images: true,
+      },
+    });
+  },
+
+  async update(id: string, data: UpdateProductDto) {
+    const { skus, images, ...productData } = data;
+
+    // 更新商品基本信息
+    const product = await prisma.product.update({
+      where: { id },
+      data: productData,
+    });
+
+    // 如果传了 skus，先删后建
+    if (skus) {
+      await prisma.productSku.deleteMany({ where: { productId: id } });
+      await prisma.productSku.createMany({
+        data: skus.map((sku) => ({
+          productId: id,
+          specs: sku.specs,
+          price: sku.price,
+          stock: sku.stock,
+          image: sku.image,
+          barcode: sku.barcode,
+        })),
+      });
+    }
+
+    // 如果传了 images，先删后建
+    if (images) {
+      await prisma.productImage.deleteMany({ where: { productId: id } });
+      await prisma.productImage.createMany({
+        data: images.map((img, idx) => ({
+          productId: id,
+          url: img.url,
+          sort: img.sort ?? idx,
+          type: img.type || 'MAIN',
+        })),
+      });
+    }
+
+    return this.getById(id);
+  },
+
+  async delete(id: string) {
+    return prisma.product.delete({ where: { id } });
+  },
+
+  async batchUpdateStatus(ids: string[], status: ProductStatus) {
+    return prisma.product.updateMany({
+      where: { id: { in: ids } },
+      data: { status },
+    });
+  },
+};
