@@ -1,239 +1,89 @@
 import React, { useState } from 'react';
-import { Button, Modal, Form, Input, Select, message, Tag } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, EnvironmentOutlined } from '@ant-design/icons';
-import type { Address } from '@/types';
-import './index.less';
+import { Icon } from '../../../components/ui/Icon';
+import { Button } from '../../../components/ui/Button';
 
-const initialAddresses: Address[] = [
+interface Address {
+  id: string;
+  name: string;
+  phone: string;
+  province: string;
+  city: string;
+  district: string;
+  detail: string;
+  isDefault: boolean;
+}
+
+const mockAddresses: Address[] = [
   {
     id: '1',
-    name: '张三',
-    phone: '13888888888',
-    province: '广东省',
-    city: '深圳市',
-    district: '南山区',
-    detail: '科技园南区A栋1001室',
-    isDefault: true,
-    tag: '公司',
-  },
-  {
-    id: '2',
-    name: '张三',
-    phone: '13888888888',
-    province: '广东省',
-    city: '深圳市',
-    district: '福田区',
-    detail: '华强北路1号赛格大厦15楼',
-    isDefault: false,
-    tag: '家',
-  },
-  {
-    id: '3',
-    name: '李四',
-    phone: '13999999999',
+    name: '陈伟',
+    phone: '138 0000 0000',
     province: '上海市',
     city: '上海市',
     district: '浦东新区',
     detail: '张江高科技园区博云路2号',
+    isDefault: true,
+  },
+  {
+    id: '2',
+    name: '陈伟',
+    phone: '138 0000 0000',
+    province: '北京市',
+    city: '北京市',
+    district: '朝阳区',
+    detail: '望京SOHO T3 1201',
     isDefault: false,
-    tag: '仓库',
   },
 ];
 
 const AddressPage: React.FC = () => {
-  const [addresses, setAddresses] = useState<Address[]>(initialAddresses);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingAddress, setEditingAddress] = useState<Address | null>(null);
-  const [form] = Form.useForm();
-
-  const handleAdd = () => {
-    setEditingAddress(null);
-    form.resetFields();
-    setModalOpen(true);
-  };
-
-  const handleEdit = (address: Address) => {
-    setEditingAddress(address);
-    form.setFieldsValue(address);
-    setModalOpen(true);
-  };
-
-  const handleDelete = (id: string) => {
-    Modal.confirm({
-      title: '确认删除',
-      content: '确定要删除这个地址吗？',
-      okText: '删除',
-      cancelText: '取消',
-      onOk: () => {
-        setAddresses((prev) => prev.filter((a) => a.id !== id));
-        message.success('地址已删除');
-      },
-    });
-  };
-
-  const handleSetDefault = (id: string) => {
-    setAddresses((prev) =>
-      prev.map((a) => ({ ...a, isDefault: a.id === id }))
-    );
-    message.success('已设为默认地址');
-  };
-
-  const handleSave = (values: Record<string, unknown>) => {
-    if (editingAddress) {
-      setAddresses((prev) =>
-        prev.map((a) => (a.id === editingAddress.id ? { ...a, ...values } as Address : a))
-      );
-      message.success('地址已更新');
-    } else {
-      const newAddress: Address = {
-        ...values,
-        id: `addr-${Date.now()}`,
-        isDefault: false,
-      } as Address;
-      setAddresses((prev) => [...prev, newAddress]);
-      message.success('地址已添加');
-    }
-    setModalOpen(false);
-  };
+  const [addresses] = useState<Address[]>(mockAddresses);
 
   return (
-    <div className="address-page">
-      <div className="address-header">
-        <h2 className="address-title">地址管理</h2>
-        <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+    <div className="flex flex-col gap-stack-md">
+      <div className="flex justify-between items-center">
+        <h2 className="font-h3 text-h3 text-primary">收货地址</h2>
+        <Button variant="primary">
+          <Icon name="add" size={18} className="mr-1" />
           新增地址
         </Button>
       </div>
 
-      <div className="address-list">
-        {addresses.map((address) => (
-          <div key={address.id} className={`address-card ${address.isDefault ? 'is-default' : ''}`}>
-            <div className="address-card-main">
-              <div className="address-card-icon">
-                <EnvironmentOutlined />
+      <div className="flex flex-col gap-4">
+        {addresses.map((addr) => (
+          <div
+            key={addr.id}
+            className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg flex flex-col md:flex-row justify-between gap-4"
+          >
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-3">
+                <span className="font-label-sm text-label-sm text-primary font-medium">
+                  {addr.name}
+                </span>
+                <span className="font-caption text-caption text-on-surface-variant">
+                  {addr.phone}
+                </span>
+                {addr.isDefault && (
+                  <span className="font-caption text-caption bg-primary text-on-primary px-2 py-0.5 rounded">
+                    默认
+                  </span>
+                )}
               </div>
-              <div className="address-card-info">
-                <div className="address-card-top">
-                  <span className="address-name">{address.name}</span>
-                  <span className="address-phone">{address.phone}</span>
-                  {address.tag && <Tag className="address-tag">{address.tag}</Tag>}
-                  {address.isDefault && <Tag color="black" className="default-tag">默认</Tag>}
-                </div>
-                <p className="address-full">
-                  {address.province}{address.city}{address.district}{address.detail}
-                </p>
-              </div>
+              <p className="font-body-md text-body-md text-on-surface-variant">
+                {addr.province} {addr.city} {addr.district} {addr.detail}
+              </p>
             </div>
-            <div className="address-card-actions">
-              {!address.isDefault && (
-                <button
-                  className="action-link"
-                  onClick={() => handleSetDefault(address.id)}
-                >
-                  设为默认
-                </button>
-              )}
-              <button className="action-link" onClick={() => handleEdit(address)}>
-                <EditOutlined /> 编辑
+            <div className="flex items-center gap-4">
+              <button className="font-label-sm text-label-sm text-primary hover:underline flex items-center gap-1">
+                <Icon name="edit" size={16} /> 编辑
               </button>
-              <button
-                className="action-link danger"
-                onClick={() => handleDelete(address.id)}
-              >
-                <DeleteOutlined /> 删除
+              <button className="font-label-sm text-label-sm text-error hover:underline flex items-center gap-1">
+                <Icon name="delete" size={16} /> 删除
               </button>
             </div>
           </div>
         ))}
       </div>
-
-      {/* Add/Edit Modal */}
-      <Modal
-        title={editingAddress ? '编辑地址' : '新增地址'}
-        open={modalOpen}
-        onCancel={() => setModalOpen(false)}
-        footer={null}
-        width={520}
-        destroyOnClose
-      >
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={handleSave}
-          className="address-form"
-        >
-          <div className="form-row">
-            <Form.Item
-              label="收货人"
-              name="name"
-              rules={[{ required: true, message: '请输入收货人姓名' }]}
-            >
-              <Input placeholder="请输入收货人姓名" />
-            </Form.Item>
-            <Form.Item
-              label="手机号"
-              name="phone"
-              rules={[{ required: true, message: '请输入手机号' }]}
-            >
-              <Input placeholder="请输入手机号" />
-            </Form.Item>
-          </div>
-          <div className="form-row-3">
-            <Form.Item
-              label="省份"
-              name="province"
-              rules={[{ required: true, message: '请选择' }]}
-            >
-              <Select placeholder="省份">
-                <Select.Option value="广东省">广东省</Select.Option>
-                <Select.Option value="上海市">上海市</Select.Option>
-                <Select.Option value="北京市">北京市</Select.Option>
-                <Select.Option value="浙江省">浙江省</Select.Option>
-              </Select>
-            </Form.Item>
-            <Form.Item
-              label="城市"
-              name="city"
-              rules={[{ required: true, message: '请选择' }]}
-            >
-              <Select placeholder="城市">
-                <Select.Option value="深圳市">深圳市</Select.Option>
-                <Select.Option value="广州市">广州市</Select.Option>
-                <Select.Option value="上海市">上海市</Select.Option>
-              </Select>
-            </Form.Item>
-            <Form.Item
-              label="区/县"
-              name="district"
-              rules={[{ required: true, message: '请选择' }]}
-            >
-              <Select placeholder="区/县">
-                <Select.Option value="南山区">南山区</Select.Option>
-                <Select.Option value="福田区">福田区</Select.Option>
-                <Select.Option value="浦东新区">浦东新区</Select.Option>
-              </Select>
-            </Form.Item>
-          </div>
-          <Form.Item
-            label="详细地址"
-            name="detail"
-            rules={[{ required: true, message: '请输入详细地址' }]}
-          >
-            <Input.TextArea placeholder="请输入详细地址（街道、门牌号等）" rows={2} />
-          </Form.Item>
-          <Form.Item label="标签" name="tag">
-            <Select placeholder="选择标签（可选）" allowClear>
-              <Select.Option value="家">家</Select.Option>
-              <Select.Option value="公司">公司</Select.Option>
-              <Select.Option value="仓库">仓库</Select.Option>
-            </Select>
-          </Form.Item>
-          <div className="modal-actions">
-            <Button onClick={() => setModalOpen(false)}>取消</Button>
-            <Button type="primary" htmlType="submit">保存</Button>
-          </div>
-        </Form>
-      </Modal>
     </div>
   );
 };
