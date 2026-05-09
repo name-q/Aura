@@ -1,17 +1,48 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { useUserStore } from '../../stores/user';
-
-const orderStatusItems = [
-  { key: 'pending', label: '待付款', icon: 'schedule', count: 2 },
-  { key: 'shipped', label: '待发货', icon: 'local_shipping', count: 1 },
-  { key: 'delivered', label: '待收货', icon: 'inventory_2', count: 3 },
-  { key: 'refunding', label: '退款/售后', icon: 'undo', count: 0 },
-];
+import { orderService } from '../../services/order';
+import { profileService, type ProfileData } from '../../services/profile';
 
 const Dashboard: React.FC = () => {
   const { user } = useUserStore();
+  const [orderStats, setOrderStats] = useState<Record<string, number>>({});
+  const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [balance, setBalance] = useState<string>('0.00');
+
+  useEffect(() => {
+    // 获取订单统计
+    orderService.getOrderStats().then(setOrderStats).catch(() => {});
+
+    // 获取 profile 信息（含余额）
+    profileService.getProfile().then((data) => {
+      if (data) {
+        setProfile(data);
+        if (data.enterprise?.balance) {
+          setBalance(data.enterprise.balance);
+        }
+      }
+    }).catch(() => {});
+  }, []);
+
+  const orderStatusItems = [
+    { key: 'PENDING_PAYMENT', label: '待付款', icon: 'schedule', statusParam: 'PENDING_PAYMENT' },
+    { key: 'PENDING_SHIPMENT', label: '待发货', icon: 'local_shipping', statusParam: 'PENDING_SHIPMENT' },
+    { key: 'SHIPPED', label: '待收货', icon: 'inventory_2', statusParam: 'SHIPPED' },
+    { key: 'REFUND_REQUESTED', label: '退款/售后', icon: 'undo', statusParam: 'REFUNDING' },
+  ];
+
+  const displayName = profile?.realName || user?.nickname || '用户';
+  const displayCompany = profile?.enterprise?.name || user?.company || '';
+  const displayPhone = profile?.phone || user?.phone || '';
+  const displayEmail = profile?.email || user?.email || '';
+
+  const formatBalance = (val: string) => {
+    const num = parseFloat(val);
+    if (isNaN(num)) return '0.00';
+    return num.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+  };
 
   return (
     <div className="flex flex-col gap-stack-md">
@@ -19,19 +50,19 @@ const Dashboard: React.FC = () => {
       <section className="bg-surface-container-lowest p-8 border border-surface-variant rounded-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-6">
           <div className="w-20 h-20 rounded-full bg-surface-container flex items-center justify-center text-2xl font-bold text-primary overflow-hidden border border-surface-variant">
-            {user?.avatar ? (
-              <img src={user.avatar} alt={user?.nickname || ''} className="w-full h-full object-cover" />
+            {profile?.avatar || user?.avatar ? (
+              <img src={profile?.avatar || user?.avatar} alt={displayName} className="w-full h-full object-cover" />
             ) : (
-              <span>{user?.nickname?.charAt(0) || 'U'}</span>
+              <span>{displayName.charAt(0)}</span>
             )}
           </div>
           <div>
-            <h2 className="font-h3 text-h3 text-primary mb-1">{user?.nickname || '用户'}</h2>
+            <h2 className="font-h3 text-h3 text-primary mb-1">{displayName}</h2>
             <p className="font-body-md text-body-md text-on-surface-variant">
-              {user?.company || ''}
+              {displayCompany}
             </p>
             <p className="font-caption text-caption text-on-surface-variant mt-1">
-              {user?.phone || ''} {user?.email ? `· ${user.email}` : ''}
+              {displayPhone} {displayEmail ? `· ${displayEmail}` : ''}
             </p>
           </div>
         </div>
@@ -55,23 +86,26 @@ const Dashboard: React.FC = () => {
           </Link>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {orderStatusItems.map((item) => (
-            <Link
-              key={item.key}
-              to={`/account/orders?status=${item.key}`}
-              className="flex flex-col items-center gap-2 py-6 rounded hover:bg-surface-container-low transition-colors relative"
-            >
-              <Icon name={item.icon} size={28} className="text-on-surface-variant" />
-              <span className="font-label-sm text-label-sm text-on-surface-variant">
-                {item.label}
-              </span>
-              {item.count > 0 && (
-                <span className="absolute top-4 right-1/4 bg-error text-on-error text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full px-1">
-                  {item.count}
+          {orderStatusItems.map((item) => {
+            const count = orderStats[item.key] || 0;
+            return (
+              <Link
+                key={item.key}
+                to={`/account/orders?status=${item.statusParam}`}
+                className="flex flex-col items-center gap-2 py-6 rounded hover:bg-surface-container-low transition-colors relative"
+              >
+                <Icon name={item.icon} size={28} className="text-on-surface-variant" />
+                <span className="font-label-sm text-label-sm text-on-surface-variant">
+                  {item.label}
                 </span>
-              )}
-            </Link>
-          ))}
+                {count > 0 && (
+                  <span className="absolute top-4 right-1/4 bg-error text-on-error text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full px-1">
+                    {count}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -89,7 +123,7 @@ const Dashboard: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <span className="font-caption text-caption text-on-surface-variant block mb-1">可用余额</span>
-            <span className="font-h2 text-h2 text-primary">¥12,580.00</span>
+            <span className="font-h2 text-h2 text-primary">¥{formatBalance(balance)}</span>
           </div>
           <Link
             to="/account/recharge"
