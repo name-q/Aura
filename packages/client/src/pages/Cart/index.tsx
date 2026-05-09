@@ -7,7 +7,10 @@ import { useCartStore } from '../../stores/cart';
 const CartPage: React.FC = () => {
   const { items, removeItem, updateQuantity, totalCount, totalPrice } = useCartStore();
 
-  if (items.length === 0) {
+  // 防御性处理：确保 items 是数组
+  const safeItems = Array.isArray(items) ? items : [];
+
+  if (safeItems.length === 0) {
     return (
       <main className="flex-grow max-w-[1280px] mx-auto px-6 w-full py-stack-lg">
         <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4">
@@ -55,56 +58,56 @@ const CartPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
+                {safeItems.map((item) => (
                   <tr key={item.id} className="hover:bg-surface transition-colors border-b border-surface-variant last:border-b-0">
                     <td className="py-6 px-2">
                       <div className="flex items-center gap-4">
                         <div className="w-20 h-20 bg-surface-container-low flex-shrink-0 rounded">
                           <img
-                            alt={item.name}
+                            alt={item.name || ''}
                             className="w-full h-full object-cover mix-blend-multiply p-1"
-                            src={item.image}
+                            src={item.image || ''}
                           />
                         </div>
                         <div>
                           <h3 className="font-label-sm text-label-sm text-primary mb-1">
-                            {item.name}
+                            {item.name || ''}
                           </h3>
                           {Object.keys(item.specs || {}).length > 0 && (
                             <p className="font-caption text-caption text-on-surface-variant">
-                              {Object.values(item.specs).join(" | ")}
+                              {Object.values(item.specs || {}).join(" | ")}
                             </p>
                           )}
                         </div>
                       </div>
                     </td>
                     <td className="py-6 px-2 align-middle font-body-md text-body-md text-primary">
-                      ¥ {item.price.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                      ¥ {(item.price ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
                     </td>
                     <td className="py-6 px-2 align-middle">
                       <div className="flex items-center justify-center border border-surface-variant rounded h-10 w-28 mx-auto">
                         <button
                           className="w-8 h-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
-                          onClick={() => updateQuantity(item.id, Math.max(1, item.quantity - 1))}
+                          onClick={() => updateQuantity(item.id, Math.max(1, (item.quantity || 1) - 1))}
                         >
                           <Icon name="remove" size={18} />
                         </button>
                         <input
                           className="w-10 h-full text-center font-body-md text-body-md border-none focus:ring-0 p-0 text-primary bg-transparent"
                           type="text"
-                          value={item.quantity}
+                          value={item.quantity || 1}
                           readOnly
                         />
                         <button
                           className="w-8 h-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
-                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                          onClick={() => updateQuantity(item.id, (item.quantity || 1) + 1)}
                         >
                           <Icon name="add" size={18} />
                         </button>
                       </div>
                     </td>
                     <td className="py-6 px-2 align-middle font-body-md text-body-md text-primary font-medium text-right">
-                      ¥ {(item.price * item.quantity).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                      ¥ {((item.price ?? 0) * (item.quantity || 1)).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
                     </td>
                     <td className="py-6 px-2 align-middle text-center">
                       <button

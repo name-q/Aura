@@ -8,6 +8,9 @@ const CheckoutPage: React.FC = () => {
   const { items, totalPrice } = useCartStore();
   const [paymentMethod, setPaymentMethod] = useState('balance');
 
+  // 防御性处理：确保 items 是数组
+  const safeItems = Array.isArray(items) ? items : [];
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // TODO: submit order
@@ -47,17 +50,17 @@ const CheckoutPage: React.FC = () => {
           <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
             <h3 className="font-h3 text-h3 text-primary mb-4">商品清单</h3>
             <div className="flex flex-col gap-4">
-              {items.map((item) => (
+              {safeItems.map((item) => (
                 <div key={item.id} className="flex items-center gap-4 py-3 border-b border-surface-variant last:border-b-0">
                   <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0">
-                    <img src={item.image} alt={item.name} className="w-full h-full object-cover mix-blend-multiply p-1" />
+                    <img src={item.image || ''} alt={item.name || ''} className="w-full h-full object-cover mix-blend-multiply p-1" />
                   </div>
                   <div className="flex-grow">
-                    <h4 className="font-label-sm text-label-sm text-primary">{item.name}</h4>
-                    <p className="font-caption text-caption text-on-surface-variant">x{item.quantity}</p>
+                    <h4 className="font-label-sm text-label-sm text-primary">{item.name || ''}</h4>
+                    <p className="font-caption text-caption text-on-surface-variant">x{item.quantity || 1}</p>
                   </div>
                   <span className="font-body-md text-body-md text-primary font-medium">
-                    ¥ {(item.price * item.quantity).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                    ¥ {((item.price ?? 0) * (item.quantity || 1)).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
               ))}

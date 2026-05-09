@@ -20,7 +20,7 @@ const Dashboard: React.FC = () => {
         <div className="flex items-center gap-6">
           <div className="w-20 h-20 rounded-full bg-surface-container flex items-center justify-center text-2xl font-bold text-primary overflow-hidden border border-surface-variant">
             {user?.avatar ? (
-              <img src={user.avatar} alt={user?.nickname} className="w-full h-full object-cover" />
+              <img src={user.avatar} alt={user?.nickname || ''} className="w-full h-full object-cover" />
             ) : (
               <span>{user?.nickname?.charAt(0) || 'U'}</span>
             )}
@@ -31,7 +31,7 @@ const Dashboard: React.FC = () => {
               {user?.company || ''}
             </p>
             <p className="font-caption text-caption text-on-surface-variant mt-1">
-              {user?.phone} {user?.email && `· ${user.email}`}
+              {user?.phone || ''} {user?.email ? `· ${user.email}` : ''}
             </p>
           </div>
         </div>
