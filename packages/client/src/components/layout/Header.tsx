@@ -31,8 +31,12 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
     >
       <div className="max-w-[1280px] mx-auto px-6 h-16 flex justify-between items-center w-full">
         {/* Logo */}
-        <Link to="/" className="text-xl font-bold tracking-tighter text-black">
-          Aura (灵光)
+        <Link to="/" className="flex items-center">
+          <img
+            src="/logo_218x218.png"
+            alt="Aura 灵光"
+            className="h-9 w-auto object-contain"
+          />
         </Link>
 
         {/* Navigation Links */}
