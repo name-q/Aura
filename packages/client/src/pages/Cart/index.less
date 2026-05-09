@@ -1,0 +1,235 @@
+@import '../../styles/variables.less';
+
+.cart-page {
+  padding: 40px 0 80px;
+  background: @color-surface-container-lowest;
+  min-height: calc(100vh - @header-height);
+}
+
+.cart-container {
+  max-width: @container-max;
+  margin: 0 auto;
+  padding: 0 @spacing-gutter;
+}
+
+.cart-title {
+  font-family: @font-headline;
+  font-size: @font-size-h2;
+  font-weight: 700;
+  color: @color-on-surface;
+  margin-bottom: 32px;
+}
+
+.cart-content {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.cart-main {
+  background: @color-surface-container-lowest;
+  border: 1px solid @color-outline-variant;
+  border-radius: @radius-lg;
+  overflow: hidden;
+}
+
+.cart-header {
+  display: grid;
+  grid-template-columns: 60px 1fr 120px 120px 120px 60px;
+  align-items: center;
+  padding: 16px 24px;
+  background: @color-surface-container-low;
+  border-bottom: 1px solid @color-outline-variant;
+  font-size: @font-size-label-sm;
+  color: @color-on-surface-variant;
+  font-weight: 500;
+
+  &-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &-price,
+  &-quantity,
+  &-subtotal,
+  &-action {
+    text-align: center;
+  }
+}
+
+.cart-items {
+  .cart-item {
+    display: grid;
+    grid-template-columns: 60px 1fr 120px 120px 120px 60px;
+    align-items: center;
+    padding: 20px 24px;
+    border-bottom: 1px solid @color-surface-container;
+    transition: background 0.15s;
+
+    &:hover {
+      background: @color-surface-container-low;
+    }
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &-check {
+      display: flex;
+      align-items: center;
+    }
+
+    &-product {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    &-image {
+      width: 72px;
+      height: 72px;
+      border-radius: @radius-lg;
+      object-fit: cover;
+      background: @color-surface-container;
+    }
+
+    &-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    &-name {
+      font-size: @font-size-body-md;
+      font-weight: 500;
+      color: @color-on-surface;
+      margin-bottom: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &-specs {
+      font-size: @font-size-caption;
+      color: @color-on-surface-variant;
+    }
+
+    &-price {
+      text-align: center;
+      font-size: @font-size-body-md;
+      color: @color-on-surface;
+      font-weight: 500;
+    }
+
+    &-quantity {
+      display: flex;
+      justify-content: center;
+
+      .ant-input-number {
+        width: 80px;
+      }
+    }
+
+    &-subtotal {
+      text-align: center;
+      font-size: @font-size-body-md;
+      font-weight: 600;
+      color: @color-on-surface;
+    }
+
+    &-action {
+      display: flex;
+      justify-content: center;
+    }
+
+    &-delete {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: @color-on-surface-variant;
+      font-size: 16px;
+      padding: 8px;
+      border-radius: @radius-default;
+      transition: @transition-default;
+
+      &:hover {
+        color: @color-error;
+        background: @color-error-container;
+      }
+    }
+  }
+}
+
+.cart-summary {
+  position: sticky;
+  top: calc(@header-height + 24px);
+}
+
+.cart-summary-card {
+  background: @color-surface-container-lowest;
+  border: 1px solid @color-outline-variant;
+  border-radius: @radius-lg;
+  padding: 24px;
+}
+
+.cart-summary-title {
+  font-family: @font-headline;
+  font-size: @font-size-body-lg;
+  font-weight: 600;
+  color: @color-on-surface;
+  margin-bottom: 20px;
+}
+
+.cart-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  font-size: @font-size-label-sm;
+  color: @color-on-surface-variant;
+
+  .free-shipping {
+    color: #16a34a;
+    font-weight: 500;
+  }
+}
+
+.cart-summary-divider {
+  height: 1px;
+  background: @color-outline-variant;
+  margin: 16px 0;
+}
+
+.cart-summary-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0 20px;
+  font-size: @font-size-body-md;
+  font-weight: 500;
+
+  .total-price {
+    font-size: 24px;
+    font-weight: 700;
+    color: @color-on-surface;
+    font-family: @font-headline;
+  }
+}
+
+.cart-checkout-btn {
+  height: 48px;
+  font-size: @font-size-body-md;
+  font-weight: 600;
+  border-radius: @radius-lg;
+  background: @color-primary;
+  border-color: @color-primary;
+
+  &:hover:not(:disabled) {
+    background: #333 !important;
+    border-color: #333 !important;
+  }
+}
+
+// Variables supplement
+@header-height: 72px;
