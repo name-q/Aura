@@ -16,8 +16,9 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
     return (
       <footer className={`w-full border-t border-surface-variant bg-surface-container-lowest mt-auto ${className}`}>
         <div className="max-w-[1280px] mx-auto px-6 py-12 flex flex-col md:flex-row justify-between items-center gap-4">
-          <Link to="/" className="flex items-center">
-            <img src="/logo_218x218.png" alt="Aura 灵光" className="h-8 w-auto object-contain" />
+          <Link to="/" className="flex items-center gap-2">
+            <img src="/logo_218x218.png" alt="Aura 灵光" className="h-7 w-auto object-contain" />
+            <span className="text-lg font-bold text-primary font-h3">Aura (灵光)</span>
           </Link>
           <div className="flex flex-wrap justify-center gap-6">
             <Link
@@ -58,8 +59,9 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
       <div className="max-w-[1280px] mx-auto px-6 grid grid-cols-1 md:grid-cols-4 gap-8">
         {/* Brand */}
         <div className="flex flex-col gap-4">
-          <Link to="/" className="flex items-center">
+          <Link to="/" className="flex items-center gap-2">
             <img src="/logo_218x218.png" alt="Aura 灵光" className="h-8 w-auto object-contain" />
+            <span className="font-h3 text-h3 tracking-tighter text-primary font-bold">Aura (灵光)</span>
           </Link>
           <p className="font-body-md text-on-surface-variant">
             为您提供高品质、极简的办公设备与数字体验。
