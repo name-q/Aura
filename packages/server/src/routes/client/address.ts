@@ -14,12 +14,61 @@ router.use(clientAuth);
 const addressSchema = z.object({
   name: z.string().min(1, '收货人姓名不能为空'),
   phone: z.string().regex(/^1[3-9]\d{9}$/, '手机号格式不正确'),
-  province: z.string().min(1, '省份不能为空'),
-  city: z.string().min(1, '城市不能为空'),
-  district: z.string().min(1, '区县不能为空'),
+  province: z.string().optional(),
+  city: z.string().optional(),
+  district: z.string().optional(),
   detail: z.string().min(1, '详细地址不能为空'),
+  provinceCode: z.string().optional(),
+  cityCode: z.string().optional(),
+  districtCode: z.string().optional(),
   isDefault: z.boolean().optional().default(false),
-});
+}).refine(
+  (data) => {
+    // 要么传 code（自动填充名称），要么传文本名称
+    const hasCode = data.provinceCode && data.cityCode && data.districtCode;
+    const hasText = data.province && data.city && data.district;
+    return hasCode || hasText;
+  },
+  { message: '省市区信息不完整，请传入 provinceCode/cityCode/districtCode 或 province/city/district' }
+);
+
+// ==================== Helper ====================
+
+/** 根据 code 查询 Region 名称，填充地址文本字段 */
+async function resolveRegionNames(data: {
+  province?: string;
+  city?: string;
+  district?: string;
+  provinceCode?: string;
+  cityCode?: string;
+  districtCode?: string;
+}) {
+  if (data.provinceCode && data.cityCode && data.districtCode) {
+    const regions = await prisma.region.findMany({
+      where: { code: { in: [data.provinceCode, data.cityCode, data.districtCode] } },
+    });
+    const regionMap = new Map(regions.map(r => [r.code, r.name]));
+
+    return {
+      province: regionMap.get(data.provinceCode) || data.province || '',
+      city: regionMap.get(data.cityCode) || data.city || '',
+      district: regionMap.get(data.districtCode) || data.district || '',
+      provinceCode: data.provinceCode,
+      cityCode: data.cityCode,
+      districtCode: data.districtCode,
+    };
+  }
+
+  // 兼容旧逻辑：纯文本
+  return {
+    province: data.province || '',
+    city: data.city || '',
+    district: data.district || '',
+    provinceCode: data.provinceCode || null,
+    cityCode: data.cityCode || null,
+    districtCode: data.districtCode || null,
+  };
+}
 
 // ==================== Routes ====================
 
@@ -50,6 +99,9 @@ router.post('/', async (req: Request, res: Response) => {
     const userId = req.client!.userId;
     const data = parsed.data;
 
+    // 解析地区名称
+    const regionData = await resolveRegionNames(data);
+
     // 检查是否是第一个地址
     const count = await prisma.address.count({ where: { userId } });
     const shouldBeDefault = count === 0 ? true : data.isDefault;
@@ -67,10 +119,13 @@ router.post('/', async (req: Request, res: Response) => {
         userId,
         name: data.name,
         phone: data.phone,
-        province: data.province,
-        city: data.city,
-        district: data.district,
+        province: regionData.province,
+        city: regionData.city,
+        district: regionData.district,
         detail: data.detail,
+        provinceCode: regionData.provinceCode,
+        cityCode: regionData.cityCode,
+        districtCode: regionData.districtCode,
         isDefault: shouldBeDefault,
       },
     });
@@ -99,6 +154,9 @@ router.put('/:id', async (req: Request, res: Response) => {
       return fail(res, '地址不存在', 404);
     }
 
+    // 解析地区名称
+    const regionData = await resolveRegionNames(data);
+
     // 如果设为默认，将其他地址取消默认
     if (data.isDefault) {
       await prisma.address.updateMany({
@@ -112,10 +170,13 @@ router.put('/:id', async (req: Request, res: Response) => {
       data: {
         name: data.name,
         phone: data.phone,
-        province: data.province,
-        city: data.city,
-        district: data.district,
+        province: regionData.province,
+        city: regionData.city,
+        district: regionData.district,
         detail: data.detail,
+        provinceCode: regionData.provinceCode,
+        cityCode: regionData.cityCode,
+        districtCode: regionData.districtCode,
         isDefault: data.isDefault,
       },
     });

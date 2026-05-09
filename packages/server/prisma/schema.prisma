@@ -324,18 +324,35 @@ enum InvoiceStatus {
   REJECTED
 }
 
+// ==================== 地区 ====================
+
+model Region {
+  code       String  @id
+  name       String
+  parentCode String? @map("parent_code")
+  level      Int     // 1=省 2=市 3=区
+  pinyin     String?
+
+  @@index([parentCode])
+  @@index([level])
+  @@map("regions")
+}
+
 // ==================== 地址 ====================
 
 model Address {
-  id        String  @id @default(cuid())
-  userId    String  @map("user_id")
-  name      String
-  phone     String
-  province  String
-  city      String
-  district  String
-  detail    String
-  isDefault Boolean @default(false) @map("is_default")
+  id           String  @id @default(cuid())
+  userId       String  @map("user_id")
+  name         String
+  phone        String
+  province     String
+  city         String
+  district     String
+  detail       String
+  provinceCode String? @map("province_code")
+  cityCode     String? @map("city_code")
+  districtCode String? @map("district_code")
+  isDefault    Boolean @default(false) @map("is_default")
 
   user User @relation(fields: [userId], references: [id])
 

@@ -10,6 +10,7 @@ import dashboardRouter from './dashboard.js';
 import roleRouter, { PERMISSIONS } from './role.js';
 import settingRouter from './setting.js';
 import clientRouter from './client/index.js';
+import regionRouter from './region.js';
 import { authenticate } from '../middlewares/auth.js';
 import { success } from '../utils/response.js';
 
@@ -25,6 +26,7 @@ router.use('/finance', financeRouter);
 router.use('/dashboard', dashboardRouter);
 router.use('/roles', roleRouter);
 router.use('/settings', settingRouter);
+router.use('/regions', regionRouter);
 router.use('/client', clientRouter);
 
 // GET /api/permissions - 独立的权限列表端点
