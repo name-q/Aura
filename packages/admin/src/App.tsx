@@ -13,6 +13,8 @@ const ProductForm = lazy(() => import('@/pages/products/ProductForm'));
 const CategoryList = lazy(() => import('@/pages/category'));
 const OrderList = lazy(() => import('@/pages/orders'));
 const EnterpriseList = lazy(() => import('@/pages/enterprises'));
+const RechargePage = lazy(() => import('@/pages/finance/Recharge'));
+const RecordsPage = lazy(() => import('@/pages/finance/Records'));
 
 // 路由守卫
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -69,8 +71,8 @@ const App: React.FC = () => {
                 <Route path="products/inventory" element={<div>库存管理 - 开发中</div>} />
                 <Route path="orders" element={<OrderList />} />
                 <Route path="enterprises" element={<EnterpriseList />} />
-                <Route path="finance/recharge" element={<div>充值审核 - 开发中</div>} />
-                <Route path="finance/records" element={<div>资金流水 - 开发中</div>} />
+                <Route path="finance/recharge" element={<RechargePage />} />
+                <Route path="finance/records" element={<RecordsPage />} />
                 <Route path="invoices" element={<div>发票管理 - 开发中</div>} />
                 <Route path="settings/general" element={<div>基础设置 - 开发中</div>} />
                 <Route path="settings/roles" element={<div>角色权限 - 开发中</div>} />
