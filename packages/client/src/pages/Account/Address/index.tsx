@@ -4,6 +4,7 @@ import { Button } from '../../../components/ui/Button';
 import { Modal } from '../../../components/ui/Modal';
 import { Loading } from '../../../components/ui/Loading';
 import { toast } from '../../../components/ui/Toast';
+import { RegionPicker, type RegionValue } from '../../../components/ui/RegionPicker';
 import { addressService, type AddressParams } from '../../../services/address';
 import type { Address } from '../../../types';
 
@@ -13,6 +14,9 @@ const emptyForm: AddressParams = {
   province: '',
   city: '',
   district: '',
+  provinceCode: '',
+  cityCode: '',
+  districtCode: '',
   detail: '',
   isDefault: false,
 };
@@ -55,15 +59,34 @@ const AddressPage: React.FC = () => {
       province: addr.province,
       city: addr.city,
       district: addr.district,
+      provinceCode: addr.provinceCode || '',
+      cityCode: addr.cityCode || '',
+      districtCode: addr.districtCode || '',
       detail: addr.detail,
       isDefault: addr.isDefault,
     });
     setModalOpen(true);
   };
 
+  const handleRegionChange = (regionValue: RegionValue) => {
+    setFormData((prev) => ({
+      ...prev,
+      province: regionValue.provinceName,
+      city: regionValue.cityName,
+      district: regionValue.districtName,
+      provinceCode: regionValue.provinceCode,
+      cityCode: regionValue.cityCode,
+      districtCode: regionValue.districtCode,
+    }));
+  };
+
   const handleSubmit = async () => {
     if (!formData.name.trim() || !formData.phone.trim() || !formData.detail.trim()) {
       toast.warning('请填写完整的地址信息');
+      return;
+    }
+    if (!formData.province || !formData.city || !formData.district) {
+      toast.warning('请选择省/市/区');
       return;
     }
     setSubmitting(true);
@@ -207,35 +230,23 @@ const AddressPage: React.FC = () => {
               />
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-4">
-            <div className="flex flex-col gap-1">
-              <label className="font-label-sm text-label-sm text-on-surface">省份</label>
-              <input
-                className="w-full h-[44px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors"
-                placeholder="省份"
-                value={formData.province}
-                onChange={(e) => handleChange('province', e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="font-label-sm text-label-sm text-on-surface">城市</label>
-              <input
-                className="w-full h-[44px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors"
-                placeholder="城市"
-                value={formData.city}
-                onChange={(e) => handleChange('city', e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="font-label-sm text-label-sm text-on-surface">区县</label>
-              <input
-                className="w-full h-[44px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors"
-                placeholder="区县"
-                value={formData.district}
-                onChange={(e) => handleChange('district', e.target.value)}
-              />
-            </div>
+
+          {/* 省市区三级联动 */}
+          <div className="flex flex-col gap-1">
+            <label className="font-label-sm text-label-sm text-on-surface">所在地区</label>
+            <RegionPicker
+              value={{
+                provinceCode: formData.provinceCode || '',
+                provinceName: formData.province,
+                cityCode: formData.cityCode || '',
+                cityName: formData.city,
+                districtCode: formData.districtCode || '',
+                districtName: formData.district,
+              }}
+              onChange={handleRegionChange}
+            />
           </div>
+
           <div className="flex flex-col gap-1">
             <label className="font-label-sm text-label-sm text-on-surface">详细地址</label>
             <input
@@ -254,12 +265,12 @@ const AddressPage: React.FC = () => {
             />
             <span className="font-label-sm text-label-sm text-on-surface">设为默认地址</span>
           </label>
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex justify-end gap-3 mt-2">
             <Button variant="outline" onClick={() => setModalOpen(false)}>
               取消
             </Button>
-            <Button variant="primary" loading={submitting} onClick={handleSubmit}>
-              {editingId ? '保存' : '添加'}
+            <Button variant="primary" onClick={handleSubmit} disabled={submitting}>
+              {submitting ? '保存中...' : '保存'}
             </Button>
           </div>
         </div>
