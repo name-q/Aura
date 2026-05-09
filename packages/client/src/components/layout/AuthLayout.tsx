@@ -1,15 +1,14 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
-import Navbar from './Navbar';
-import Footer from './Footer';
-import styles from './AuthLayout.module.less';
+import { Header } from './Header';
+import { Footer } from './Footer';
 
 const AuthLayout: React.FC = () => {
   return (
-    <div className={styles.layout}>
-      <Navbar />
+    <div className="min-h-screen flex flex-col bg-surface-container-lowest text-on-surface antialiased">
+      <Header />
       <Outlet />
-      <Footer />
+      <Footer variant="simple" />
     </div>
   );
 };
