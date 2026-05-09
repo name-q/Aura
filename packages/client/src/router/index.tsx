@@ -1,6 +1,5 @@
 import { createBrowserRouter } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
-import { Spin } from 'antd';
 import AuthLayout from '../components/layout/AuthLayout';
 import MainLayout from '../layouts/MainLayout';
 import Login from '../pages/auth/Login';
@@ -22,8 +21,8 @@ const RechargeRecords = lazy(() => import('../pages/Account/RechargeRecords'));
 const OrderDetail = lazy(() => import('../pages/Order/Detail'));
 
 const Loading = () => (
-  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-    <Spin size="large" />
+  <div className="flex justify-center items-center min-h-[60vh]">
+    <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
   </div>
 );
 
@@ -64,9 +63,9 @@ const router = createBrowserRouter([
           { path: 'fund', element: withSuspense(Fund) },
           { path: 'recharge', element: withSuspense(Recharge) },
           { path: 'recharge-records', element: withSuspense(RechargeRecords) },
-          { path: 'orders', element: <div style={{ padding: 40 }}>订单列表开发中...</div> },
-          { path: 'invoice', element: <div style={{ padding: 40 }}>发票管理开发中...</div> },
-          { path: 'security', element: <div style={{ padding: 40 }}>账户安全开发中...</div> },
+          { path: 'orders', element: <div className="p-10 text-on-surface-variant">订单列表开发中...</div> },
+          { path: 'invoice', element: <div className="p-10 text-on-surface-variant">发票管理开发中...</div> },
+          { path: 'security', element: <div className="p-10 text-on-surface-variant">账户安全开发中...</div> },
         ],
       },
       { path: 'order/detail/:id', element: withSuspense(OrderDetail) },

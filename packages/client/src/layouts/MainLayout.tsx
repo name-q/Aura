@@ -1,17 +1,16 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
-import Header from './Header';
-import Footer from './Footer';
-import './MainLayout.less';
+import { Header } from '../components/layout/Header';
+import { Footer } from '../components/layout/Footer';
 
 const MainLayout: React.FC = () => {
   return (
-    <div className="main-layout">
+    <div className="min-h-screen flex flex-col bg-surface-container-lowest text-on-surface antialiased">
       <Header />
-      <main className="main-content">
+      <main className="flex-grow">
         <Outlet />
       </main>
-      <Footer />
+      <Footer variant="full" />
     </div>
   );
 };
