@@ -2,7 +2,7 @@
   "name": "aura",
   "version": "1.0.0",
   "private": true,
-  "description": "Aura \u00b7 \u7075\u5149 - Enterprise Procurement Mall",
+  "description": "Aura · 灵光 - Enterprise Procurement Mall",
   "scripts": {
     "dev:server": "pnpm --filter @aura/server dev",
     "dev:admin": "pnpm --filter @aura/admin dev",
@@ -11,7 +11,8 @@
     "build:admin": "pnpm --filter @aura/admin build",
     "build:client": "pnpm --filter @aura/client build",
     "lint": "eslint packages --ext .ts,.tsx",
-    "format": "prettier --write \"packages/**/*.{ts,tsx,less,json}\""
+    "format": "prettier --write \"packages/**/*.{ts,tsx,less,json}\"",
+    "dev": "pnpm dev:server & pnpm dev:admin & pnpm dev:client & wait"
   },
   "devDependencies": {
     "@typescript-eslint/eslint-plugin": "^8.32.1",
