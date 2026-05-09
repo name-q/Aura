@@ -1,278 +1,183 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Button, InputNumber, Tabs, Tag, message, Spin, Breadcrumb } from 'antd';
-import {
-  ShoppingCartOutlined,
-  HeartOutlined,
-  ShareAltOutlined,
-  CheckOutlined,
-} from '@ant-design/icons';
-import { useCartStore } from '@/stores/cart';
-import { productService } from '@/services/product';
-import type { Product } from '@/types';
-import './index.less';
+import { useParams, Link } from 'react-router-dom';
+import { Icon } from '../../components/ui/Icon';
+import { Button } from '../../components/ui/Button';
+import { productService } from '../../services/product';
+import { useCartStore } from '../../stores/cart';
+import type { Product } from '../../types';
 
-const ProductDetail: React.FC = () => {
+const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const addItem = useCartStore((s) => s.addItem);
-
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
-  const [selectedSpecs, setSelectedSpecs] = useState<Record<string, string>>({});
   const [quantity, setQuantity] = useState(1);
+  const addItem = useCartStore((s) => s.addItem);
 
   useEffect(() => {
     const fetchProduct = async () => {
       if (!id) return;
-      setLoading(true);
-      const data = await productService.getProductById(id);
-      if (data) {
+      try {
+        const data = await productService.getProductById(id);
         setProduct(data);
-        // Set default specs
-        const defaults: Record<string, string> = {};
-        data.specs.forEach((spec) => {
-          if (spec.values.length > 0) {
-            defaults[spec.name] = spec.values[0].value;
-          }
-        });
-        setSelectedSpecs(defaults);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
     fetchProduct();
   }, [id]);
 
   if (loading) {
     return (
-      <div className="page-loading">
-        <Spin size="large" />
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   if (!product) {
     return (
-      <div className="page-empty">
-        <p>商品不存在</p>
-        <Button onClick={() => navigate('/')}>返回首页</Button>
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+        <Icon name="error" size={64} className="text-on-surface-variant/40" />
+        <p className="font-body-md text-body-md text-on-surface-variant">商品不存在</p>
+        <Link to="/" className="text-primary font-label-sm text-label-sm hover:underline">
+          返回首页
+        </Link>
       </div>
     );
   }
 
-  const currentSku = product.skus.find((sku) =>
-    Object.entries(selectedSpecs).every(([key, value]) => sku.specs[key] === value)
-  );
-
-  const currentPrice = currentSku?.price || product.price;
-  const currentOriginalPrice = currentSku?.originalPrice || product.originalPrice;
-  const currentStock = currentSku?.stock || product.stock;
-
   const handleAddToCart = () => {
     addItem({
       productId: product.id,
-      skuId: currentSku?.id || product.skus[0]?.id || product.id,
+      skuId: product.skus?.[0]?.id || product.id,
       name: product.name,
       image: product.images[0],
-      specs: selectedSpecs,
-      price: currentPrice,
+      specs: product.skus?.[0]?.specs || {},
+      price: product.price,
       quantity,
-      stock: currentStock,
+      stock: product.stock,
     });
-    message.success('已加入购物车');
   };
-
-  const handleBuyNow = () => {
-    handleAddToCart();
-    navigate('/cart');
-  };
-
-  const tabItems = [
-    {
-      key: 'detail',
-      label: '商品详情',
-      children: (
-        <div
-          className="product-detail-content"
-          dangerouslySetInnerHTML={{ __html: product.details }}
-        />
-      ),
-    },
-    {
-      key: 'specs',
-      label: '规格参数',
-      children: (
-        <div className="product-specs-table">
-          {product.specs.map((spec) => (
-            <div key={spec.name} className="spec-row">
-              <span className="spec-label">{spec.name}</span>
-              <span className="spec-value">{spec.values.map((v) => v.label).join(' / ')}</span>
-            </div>
-          ))}
-        </div>
-      ),
-    },
-    {
-      key: 'reviews',
-      label: '用户评价',
-      children: <div className="product-reviews-empty">暂无评价</div>,
-    },
-  ];
-
   return (
-    <div className="product-detail-page">
-      <div className="product-detail-container">
-        {/* Breadcrumb */}
-        <Breadcrumb
-          className="product-breadcrumb"
-          items={[
-            { title: <a href="/">首页</a> },
-            { title: <a href={`/search?categoryId=${product.categoryId}`}>{product.category}</a> },
-            { title: product.name },
-          ]}
-        />
+    <main className="max-w-[1280px] mx-auto px-6 py-stack-lg">
+      {/* Breadcrumb */}
+      <nav className="flex items-center gap-2 mb-stack-md font-caption text-caption text-on-surface-variant">
+        <Link to="/" className="hover:text-primary transition-colors">首页</Link>
+        <Icon name="chevron_right" size={14} />
+        <Link to="/search" className="hover:text-primary transition-colors">全部商品</Link>
+        <Icon name="chevron_right" size={14} />
+        <span className="text-primary">{product.name}</span>
+      </nav>
 
-        {/* Main Content */}
-        <div className="product-main">
-          {/* Image Gallery */}
-          <div className="product-gallery">
-            <div className="gallery-main">
-              <img src={product.images[selectedImage]} alt={product.name} />
-            </div>
-            <div className="gallery-thumbs">
-              {product.images.map((img, idx) => (
+      <div className="flex flex-col lg:flex-row gap-stack-md">
+        {/* Image Gallery */}
+        <div className="lg:w-1/2">
+          <div className="aspect-square bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-8 mb-4">
+            <img
+              src={product.images[selectedImage]}
+              alt={product.name}
+              className="w-full h-full object-contain mix-blend-multiply"
+            />
+          </div>
+          {product.images.length > 1 && (
+            <div className="flex gap-3">
+              {product.images.map((img, i) => (
                 <button
-                  key={idx}
-                  className={`gallery-thumb ${idx === selectedImage ? 'active' : ''}`}
-                  onClick={() => setSelectedImage(idx)}
-                  aria-label={`查看图片 ${idx + 1}`}
+                  key={i}
+                  className={`w-16 h-16 rounded border p-1 transition-colors ${
+                    selectedImage === i
+                      ? 'border-primary'
+                      : 'border-surface-variant hover:border-primary/50'
+                  }`}
+                  onClick={() => setSelectedImage(i)}
                 >
-                  <img src={img} alt={`${product.name} ${idx + 1}`} />
+                  <img src={img} alt="" className="w-full h-full object-contain mix-blend-multiply" />
                 </button>
               ))}
             </div>
-          </div>
-
-          {/* Product Info */}
-          <div className="product-info">
-            <div className="product-info-header">
-              {product.tags.length > 0 && (
-                <div className="product-tags">
-                  {product.tags.map((tag) => (
-                    <Tag key={tag} className="info-tag">{tag}</Tag>
-                  ))}
-                </div>
-              )}
-              <h1 className="product-title">{product.name}</h1>
-              <p className="product-desc">{product.description}</p>
-            </div>
-
-            <div className="product-price-block">
-              <span className="price-current">¥{currentPrice.toLocaleString()}</span>
-              {currentOriginalPrice && (
-                <span className="price-original">¥{currentOriginalPrice.toLocaleString()}</span>
-              )}
-              {currentOriginalPrice && (
-                <span className="price-discount">
-                  省 ¥{(currentOriginalPrice - currentPrice).toLocaleString()}
-                </span>
-              )}
-            </div>
-
-            {/* Specs Selection */}
-            <div className="product-specs-select">
-              {product.specs.map((spec) => (
-                <div key={spec.name} className="spec-group">
-                  <label className="spec-group-label">{spec.name}</label>
-                  <div className="spec-options">
-                    {spec.values.map((val) => (
-                      <button
-                        key={val.value}
-                        className={`spec-option ${
-                          selectedSpecs[spec.name] === val.value ? 'active' : ''
-                        } ${val.disabled ? 'disabled' : ''}`}
-                        onClick={() =>
-                          !val.disabled &&
-                          setSelectedSpecs((prev) => ({ ...prev, [spec.name]: val.value }))
-                        }
-                        disabled={val.disabled}
-                      >
-                        {selectedSpecs[spec.name] === val.value && <CheckOutlined />}
-                        {val.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Quantity */}
-            <div className="product-quantity">
-              <label className="spec-group-label">数量</label>
-              <InputNumber
-                min={1}
-                max={currentStock}
-                value={quantity}
-                onChange={(val) => setQuantity(val || 1)}
-              />
-              <span className="stock-info">库存 {currentStock} 件</span>
-            </div>
-
-            {/* Actions */}
-            <div className="product-actions">
-              <Button
-                type="primary"
-                size="large"
-                icon={<ShoppingCartOutlined />}
-                onClick={handleAddToCart}
-                className="btn-add-cart"
-              >
-                加入购物车
-              </Button>
-              <Button
-                size="large"
-                onClick={handleBuyNow}
-                className="btn-buy-now"
-              >
-                立即购买
-              </Button>
-              <Button
-                size="large"
-                icon={<HeartOutlined />}
-                className="btn-icon"
-                aria-label="收藏"
-              />
-              <Button
-                size="large"
-                icon={<ShareAltOutlined />}
-                className="btn-icon"
-                aria-label="分享"
-              />
-            </div>
-
-            {/* Service Info */}
-            <div className="product-services">
-              <div className="service-item">
-                <CheckOutlined /> 正品保证
-              </div>
-              <div className="service-item">
-                <CheckOutlined /> 7天无理由退换
-              </div>
-              <div className="service-item">
-                <CheckOutlined /> 顺丰包邮
-              </div>
-            </div>
-          </div>
+          )}
         </div>
 
-        {/* Tabs */}
-        <div className="product-tabs">
-          <Tabs items={tabItems} defaultActiveKey="detail" />
+        {/* Product Info */}
+        <div className="lg:w-1/2 flex flex-col gap-6">
+          <div>
+            <span className="font-caption text-caption text-on-surface-variant mb-2 block">
+              {product.category}
+            </span>
+            <h1 className="font-h2 text-h2 text-primary mb-4">{product.name}</h1>
+            <p className="font-body-md text-body-md text-on-surface-variant">
+              {product.description}
+            </p>
+          </div>
+
+          {/* Price */}
+          <div className="flex items-baseline gap-3">
+            <span className="font-h2 text-h2 text-primary">
+              ¥ {product.price.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+            </span>
+            {product.originalPrice && (
+              <span className="font-body-md text-body-md text-on-surface-variant line-through">
+                ¥ {product.originalPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+              </span>
+            )}
+          </div>
+
+          {/* Quantity */}
+          <div>
+            <label className="font-label-sm text-label-sm text-on-surface block mb-2">数量</label>
+            <div className="flex items-center border border-surface-variant rounded h-12 w-36">
+              <button
+                className="w-10 h-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
+                onClick={() => setQuantity(Math.max(1, quantity - 1))}
+              >
+                <Icon name="remove" size={18} />
+              </button>
+              <input
+                className="w-16 h-full text-center font-body-md text-body-md border-none focus:ring-0 p-0 text-primary bg-transparent"
+                type="text"
+                value={quantity}
+                readOnly
+              />
+              <button
+                className="w-10 h-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
+                onClick={() => setQuantity(quantity + 1)}
+              >
+                <Icon name="add" size={18} />
+              </button>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-4 pt-4">
+            <Button variant="primary" size="lg" onClick={handleAddToCart}>
+              <Icon name="add_shopping_cart" size={20} className="mr-2" />
+              加入购物车
+            </Button>
+            <Button variant="outline" size="lg">
+              立即购买
+            </Button>
+          </div>
+
+          {/* Features */}
+          <div className="flex flex-wrap gap-6 pt-6 border-t border-surface-variant">
+            <div className="flex items-center gap-2">
+              <Icon name="verified" size={20} className="text-on-surface-variant" />
+              <span className="font-caption text-caption text-on-surface-variant">正品保证</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Icon name="local_shipping" size={20} className="text-on-surface-variant" />
+              <span className="font-caption text-caption text-on-surface-variant">免费配送</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Icon name="autorenew" size={20} className="text-on-surface-variant" />
+              <span className="font-caption text-caption text-on-surface-variant">7天无理由退换</span>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 
-export default ProductDetail;
+export default ProductDetailPage;
