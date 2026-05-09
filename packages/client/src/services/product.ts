@@ -91,12 +91,58 @@ const mockProducts: Product[] = Array.from({ length: 24 }, (_, i) => ({
   createdAt: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString(),
 }));
 
+/**
+ * 安全提取数组数据
+ * 处理可能的格式：数组、{ data: [] }、{ items: [] }、null/undefined
+ */
+function ensureArray<T>(res: unknown): T[] {
+  if (Array.isArray(res)) return res;
+  if (res && typeof res === 'object') {
+    const obj = res as Record<string, unknown>;
+    if (Array.isArray(obj.data)) return obj.data;
+    if (Array.isArray(obj.items)) return obj.items;
+  }
+  return [];
+}
+
+/**
+ * 安全提取分页数据
+ */
+function ensurePaginated<T>(res: unknown): PaginatedResult<T> {
+  if (res && typeof res === 'object') {
+    const obj = res as Record<string, unknown>;
+    return {
+      items: Array.isArray(obj.items) ? obj.items : Array.isArray(obj.data) ? obj.data : [],
+      total: typeof obj.total === 'number' ? obj.total : 0,
+      page: typeof obj.page === 'number' ? obj.page : 1,
+      pageSize: typeof obj.pageSize === 'number' ? obj.pageSize : 12,
+      totalPages: typeof obj.totalPages === 'number' ? obj.totalPages : 1,
+    };
+  }
+  return { items: [], total: 0, page: 1, pageSize: 12, totalPages: 1 };
+}
+
+/**
+ * 安全提取对象数据
+ */
+function ensureObject<T>(res: unknown): T | null {
+  if (res && typeof res === 'object' && !Array.isArray(res)) {
+    const obj = res as Record<string, unknown>;
+    // 如果还有一层 data 包装
+    if ('data' in obj && obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data)) {
+      return obj.data as T;
+    }
+    return res as T;
+  }
+  return null;
+}
+
 // Service functions (using mock data, will connect to real API later)
 export const productService = {
   getBanners: async (): Promise<Banner[]> => {
     try {
       const res = await api.get('/banners');
-      return res as unknown as Banner[];
+      return ensureArray<Banner>(res);
     } catch {
       return mockBanners;
     }
@@ -105,7 +151,7 @@ export const productService = {
   getCategories: async (): Promise<Category[]> => {
     try {
       const res = await api.get('/categories');
-      return res as unknown as Category[];
+      return ensureArray<Category>(res);
     } catch {
       return mockCategories;
     }
@@ -114,7 +160,7 @@ export const productService = {
   getProducts: async (params: SearchParams): Promise<PaginatedResult<Product>> => {
     try {
       const res = await api.get('/products', { params });
-      return res as unknown as PaginatedResult<Product>;
+      return ensurePaginated<Product>(res);
     } catch {
       // Mock filtering and pagination
       let filtered = [...mockProducts];
@@ -170,7 +216,7 @@ export const productService = {
   getProductById: async (id: string): Promise<Product | null> => {
     try {
       const res = await api.get(`/products/${id}`);
-      return res as unknown as Product;
+      return ensureObject<Product>(res);
     } catch {
       return mockProducts.find((p) => p.id === id) || null;
     }
@@ -179,7 +225,7 @@ export const productService = {
   getHotProducts: async (): Promise<Product[]> => {
     try {
       const res = await api.get('/products/hot');
-      return res as unknown as Product[];
+      return ensureArray<Product>(res);
     } catch {
       return [...mockProducts].sort((a, b) => b.sales - a.sales).slice(0, 8);
     }
@@ -188,7 +234,7 @@ export const productService = {
   getNewProducts: async (): Promise<Product[]> => {
     try {
       const res = await api.get('/products/new');
-      return res as unknown as Product[];
+      return ensureArray<Product>(res);
     } catch {
       return [...mockProducts]
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
