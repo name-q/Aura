@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import axios from 'axios';
 
 // We need to test the interceptors behavior, so we test the module directly
 // by creating a fresh instance for each test scenario

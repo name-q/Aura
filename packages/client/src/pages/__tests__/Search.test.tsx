@@ -22,7 +22,7 @@ vi.mock('../../components/ui/Icon', () => ({
 }));
 
 vi.mock('../../components/ui/Pagination', () => ({
-  Pagination: ({ current, total, pageSize, onChange }: any) => (
+  Pagination: ({ current, onChange }: any) => (
     <div data-testid="pagination">
       <span>Page {current}</span>
       <button onClick={() => onChange(current + 1)}>Next</button>
