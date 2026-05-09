@@ -28,10 +28,17 @@ export const useUserStore = create<UserState>()(
       },
       token: 'mock-token',
 
-      setUser: (user) => set({ user }),
+      setUser: (user) => {
+        // 防御性处理：确保 user 是有效对象
+        if (user && typeof user === 'object') {
+          set({ user });
+        }
+      },
       setToken: (token) => {
-        localStorage.setItem('aura_token', token);
-        set({ token });
+        if (typeof token === 'string' && token.length > 0) {
+          localStorage.setItem('aura_token', token);
+          set({ token });
+        }
       },
       logout: () => {
         localStorage.removeItem('aura_token');
@@ -39,6 +46,21 @@ export const useUserStore = create<UserState>()(
       },
       isLoggedIn: () => !!get().token,
     }),
-    { name: 'aura-user' }
+    {
+      name: 'aura-user',
+      // 从 localStorage 恢复时校验数据格式
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          // 确保 user 是对象或 null
+          if (state.user && typeof state.user !== 'object') {
+            state.user = null;
+          }
+          // 确保 token 是字符串或 null
+          if (state.token && typeof state.token !== 'string') {
+            state.token = null;
+          }
+        }
+      },
+    }
   )
 );
