@@ -1,12 +1,28 @@
-import React, { useState } from 'react';
-
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
+import { balanceService } from '../../../services/balance';
+import { toast } from '../../../components/ui/Toast';
 
 const presetAmounts = [1000, 2000, 5000, 10000, 20000, 50000];
 
 const RechargePage: React.FC = () => {
+  const navigate = useNavigate();
   const [selectedAmount, setSelectedAmount] = useState<number | null>(5000);
   const [customAmount, setCustomAmount] = useState('');
+  const [balance, setBalance] = useState<string>('0');
+  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setLoading(true);
+    balanceService.getBalance()
+      .then((info) => {
+        if (info) setBalance(info.balance);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
   const handleAmountSelect = (amount: number) => {
     setSelectedAmount(amount);
@@ -18,6 +34,26 @@ const RechargePage: React.FC = () => {
     setSelectedAmount(null);
   };
 
+  const handleSubmit = async () => {
+    const amount = selectedAmount || Number(customAmount);
+    if (!amount || amount <= 0) {
+      toast.error('请选择或输入充值金额');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await balanceService.applyRecharge({ amount });
+      toast.success('充值申请已提交，等待审核');
+      navigate('/account/recharge-records');
+    } catch (e: any) {
+      toast.error(e?.message || '充值申请失败');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const finalAmount = selectedAmount || Number(customAmount) || 0;
+
   return (
     <div className="flex flex-col gap-stack-md">
       <h2 className="font-h3 text-h3 text-primary">账户充值</h2>
@@ -25,7 +61,9 @@ const RechargePage: React.FC = () => {
       <section className="bg-surface-container-lowest p-8 border border-surface-variant rounded-lg">
         <div className="mb-8">
           <span className="font-caption text-caption text-on-surface-variant block mb-1">当前余额</span>
-          <span className="font-h2 text-h2 text-primary">¥12,580.00</span>
+          <span className="font-h2 text-h2 text-primary">
+            {loading ? '...' : `¥${Number(balance).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`}
+          </span>
         </div>
 
         <h3 className="font-label-sm text-label-sm text-on-surface mb-4">选择充值金额</h3>
@@ -63,9 +101,20 @@ const RechargePage: React.FC = () => {
           </div>
         </div>
 
-        <Button variant="primary" size="lg" className="w-full">
-          确认充值 ¥{(selectedAmount || Number(customAmount) || 0).toLocaleString()}
+        <Button
+          variant="primary"
+          size="lg"
+          className="w-full"
+          loading={submitting}
+          onClick={handleSubmit}
+          disabled={finalAmount <= 0}
+        >
+          确认充值 ¥{finalAmount.toLocaleString()}
         </Button>
+
+        <p className="font-caption text-caption text-on-surface-variant mt-4 text-center">
+          充值申请提交后需等待管理员审核通过后到账
+        </p>
       </section>
     </div>
   );
