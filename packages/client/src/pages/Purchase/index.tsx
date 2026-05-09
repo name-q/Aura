@@ -1,98 +1,85 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { Tabs } from '../../components/ui/Tabs';
-
-interface PurchaseOrder {
-  id: string;
-  orderNo: string;
-  status: 'completed' | 'shipped' | 'pending' | 'cancelled';
-  statusLabel: string;
-  createTime: string;
-  payMethod: string;
-  totalAmount: number;
-  items: {
-    name: string;
-    spec: string;
-    price: number;
-    quantity: number;
-    image: string;
-  }[];
-}
-
-const mockOrders: PurchaseOrder[] = [
-  {
-    id: '1',
-    orderNo: 'PO-20240512-8829',
-    status: 'completed',
-    statusLabel: '已完成',
-    createTime: '2024-05-12 14:30',
-    payMethod: '余额支付',
-    totalAmount: 1898,
-    items: [
-      { name: 'Aura Kinetic 跑鞋 - 极影红', spec: '42码 / 运动透气', price: 1299, quantity: 1, image: '' },
-      { name: 'Aura Core 智能扩展坞', spec: '深空灰 / 8合1接口', price: 599, quantity: 1, image: '' },
-    ],
-  },
-  {
-    id: '2',
-    orderNo: 'PO-20240510-7721',
-    status: 'shipped',
-    statusLabel: '已发货',
-    createTime: '2024-05-10 09:15',
-    payMethod: '企业网银',
-    totalAmount: 16999,
-    items: [
-      { name: 'MacBook Pro 14英寸 M3 Pro', spec: '深空黑 / 18GB / 512GB', price: 16999, quantity: 1, image: '' },
-    ],
-  },
-  {
-    id: '3',
-    orderNo: 'PO-20240508-6653',
-    status: 'pending',
-    statusLabel: '待付款',
-    createTime: '2024-05-08 16:45',
-    payMethod: '-',
-    totalAmount: 4998,
-    items: [
-      { name: 'Aura Studio 无线降噪耳机', spec: '星空银', price: 2499, quantity: 2, image: '' },
-    ],
-  },
-  {
-    id: '4',
-    orderNo: 'PO-20240501-5540',
-    status: 'cancelled',
-    statusLabel: '已取消',
-    createTime: '2024-05-01 11:20',
-    payMethod: '-',
-    totalAmount: 3299,
-    items: [
-      { name: 'Aura Vision 4K 显示器', spec: '27英寸 / Type-C', price: 3299, quantity: 1, image: '' },
-    ],
-  },
-];
+import { orderService, OrderData } from '../../services/order';
+import { toast } from '../../components/ui/Toast';
 
 const tabItems = [
   { key: 'all', label: '全部' },
-  { key: 'pending', label: '待付款' },
-  { key: 'shipped', label: '已发货' },
-  { key: 'completed', label: '已完成' },
-  { key: 'cancelled', label: '已取消' },
+  { key: 'PENDING_SHIPMENT', label: '待发货' },
+  { key: 'SHIPPED', label: '已发货' },
+  { key: 'COMPLETED', label: '已完成' },
+  { key: 'CANCELLED', label: '已取消' },
 ];
 
+const statusLabelMap: Record<string, string> = {
+  PENDING_PAYMENT: '待付款',
+  PENDING_SHIPMENT: '待发货',
+  SHIPPED: '已发货',
+  COMPLETED: '已完成',
+  REFUND_REQUESTED: '退款中',
+  REFUNDED: '已退款',
+  CANCELLED: '已取消',
+};
+
 const statusColorMap: Record<string, string> = {
-  completed: 'bg-green-500',
-  shipped: 'bg-blue-500',
-  pending: 'bg-yellow-500',
-  cancelled: 'bg-gray-400',
+  COMPLETED: 'bg-green-500',
+  SHIPPED: 'bg-blue-500',
+  PENDING_SHIPMENT: 'bg-yellow-500',
+  PENDING_PAYMENT: 'bg-yellow-500',
+  CANCELLED: 'bg-gray-400',
+  REFUND_REQUESTED: 'bg-orange-500',
+  REFUNDED: 'bg-gray-400',
 };
 
 const PurchasePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState('all');
+  const [orders, setOrders] = useState<OrderData[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const pageSize = 10;
 
-  const filteredOrders = activeTab === 'all'
-    ? mockOrders
-    : mockOrders.filter((o) => o.status === activeTab);
+  const fetchOrders = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params: { status?: string; page: number; pageSize: number } = { page, pageSize };
+      if (activeTab !== 'all') {
+        params.status = activeTab;
+      }
+      const res = await orderService.getOrders(params);
+      setOrders(res.list);
+      setTotal(res.total);
+    } catch (e: any) {
+      toast.error(e?.message || '获取采购单失败');
+    } finally {
+      setLoading(false);
+    }
+  }, [activeTab, page]);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeTab]);
+
+  const handleRebuy = async (orderId: string) => {
+    setActionLoading(orderId);
+    try {
+      await orderService.rebuyOrder(orderId);
+      toast.success('商品已加入购物车');
+    } catch (e: any) {
+      toast.error(e?.message || '操作失败');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const totalPages = Math.ceil(total / pageSize);
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 py-12">
@@ -105,12 +92,9 @@ const PurchasePage: React.FC = () => {
             <span className="text-on-surface">采购单</span>
           </nav>
           <h1 className="font-h1 text-h1 text-primary">采购单</h1>
-          <p className="text-secondary mt-2">管理您的所有采购订单</p>
+          <p className="text-secondary mt-2">管理您的所有采购订单（共 {total} 条）</p>
         </div>
         <div className="flex gap-3">
-          <button className="px-6 py-3 border border-outline-variant rounded-lg text-label-sm font-label-sm hover:bg-surface-container-low transition-all">
-            导出记录
-          </button>
           <Link
             to="/"
             className="px-6 py-3 bg-primary text-on-primary rounded-lg text-label-sm font-label-sm active:scale-95 transition-all inline-flex items-center gap-2"
@@ -126,13 +110,17 @@ const PurchasePage: React.FC = () => {
 
       {/* Order List */}
       <div className="space-y-6">
-        {filteredOrders.length === 0 ? (
+        {loading ? (
+          <div className="text-center py-20 text-on-surface-variant">
+            <p className="font-body-md text-body-md">加载中...</p>
+          </div>
+        ) : orders.length === 0 ? (
           <div className="text-center py-20 text-on-surface-variant">
             <Icon name="inbox" size={48} className="mx-auto mb-4 text-outline" />
             <p className="font-body-md text-body-md">暂无相关采购单</p>
           </div>
         ) : (
-          filteredOrders.map((order) => (
+          orders.map((order) => (
             <div
               key={order.id}
               className="bg-white border border-gray-100 rounded-xl overflow-hidden shadow-[0px_10px_30px_rgba(0,0,0,0.02)] hover:shadow-[0px_10px_30px_rgba(0,0,0,0.05)] transition-shadow"
@@ -141,34 +129,42 @@ const PurchasePage: React.FC = () => {
               <div className="p-6 border-b border-gray-100 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="flex items-center gap-6">
                   <div className="flex items-center gap-2">
-                    <div className={`w-2 h-2 rounded-full ${statusColorMap[order.status]}`} />
-                    <span className="font-label-sm text-label-sm font-semibold">{order.statusLabel}</span>
+                    <div className={`w-2 h-2 rounded-full ${statusColorMap[order.status] || 'bg-gray-400'}`} />
+                    <span className="font-label-sm text-label-sm font-semibold">
+                      {statusLabelMap[order.status] || order.status}
+                    </span>
                   </div>
                   <span className="text-caption font-caption text-secondary">单号: {order.orderNo}</span>
-                  <span className="text-caption font-caption text-secondary">{order.createTime}</span>
+                  <span className="text-caption font-caption text-secondary">
+                    {new Date(order.createdAt).toLocaleString('zh-CN')}
+                  </span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="font-h3 text-h3 text-primary">¥{order.totalAmount.toLocaleString()}</span>
+                  <span className="font-h3 text-h3 text-primary">
+                    ¥{Number(order.totalAmount).toLocaleString()}
+                  </span>
                 </div>
               </div>
 
               {/* Order Items */}
               <div className="divide-y divide-gray-100">
-                {order.items.map((item, idx) => (
-                  <div key={idx} className="p-6 flex items-center gap-6">
+                {order.items.map((item) => (
+                  <div key={item.id} className="p-6 flex items-center gap-6">
                     <div className="w-20 h-20 bg-surface-container-low rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
                       {item.image ? (
-                        <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                        <img src={item.image} alt={item.productName} className="w-full h-full object-cover" />
                       ) : (
                         <Icon name="inventory_2" size={28} className="text-outline" />
                       )}
                     </div>
                     <div className="flex-grow">
-                      <h4 className="font-body-lg text-body-lg text-primary">{item.name}</h4>
-                      <p className="text-caption font-caption text-secondary mt-1">规格: {item.spec}</p>
+                      <h4 className="font-body-lg text-body-lg text-primary">{item.productName}</h4>
+                      <p className="text-caption font-caption text-secondary mt-1">
+                        规格: {Object.values(item.specsSnapshot || {}).join(' / ')}
+                      </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-body-md text-body-md">¥{item.price.toLocaleString()}</p>
+                      <p className="font-body-md text-body-md">¥{Number(item.price).toLocaleString()}</p>
                       <p className="text-caption font-caption text-secondary mt-1">x {item.quantity}</p>
                     </div>
                   </div>
@@ -178,11 +174,15 @@ const PurchasePage: React.FC = () => {
               {/* Order Footer */}
               <div className="p-6 bg-surface-container-low/30 flex justify-between items-center">
                 <span className="text-caption font-caption text-secondary">
-                  支付方式: {order.payMethod}
+                  支付方式: 余额支付
                 </span>
                 <div className="flex gap-3">
-                  {order.status === 'completed' && (
-                    <button className="px-4 py-2 bg-primary text-on-primary rounded text-label-sm font-label-sm hover:opacity-90 transition-opacity">
+                  {order.status === 'COMPLETED' && (
+                    <button
+                      onClick={() => handleRebuy(order.id)}
+                      disabled={actionLoading === order.id}
+                      className="px-4 py-2 bg-primary text-on-primary rounded text-label-sm font-label-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+                    >
                       再次购买
                     </button>
                   )}
@@ -198,6 +198,29 @@ const PurchasePage: React.FC = () => {
           ))
         )}
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex justify-center items-center gap-2 mt-8">
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page === 1}
+            className="px-3 py-1 border border-surface-variant rounded text-label-sm disabled:opacity-50 hover:bg-surface-container-low transition-colors"
+          >
+            上一页
+          </button>
+          <span className="font-caption text-caption text-on-surface-variant">
+            {page} / {totalPages}
+          </span>
+          <button
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page === totalPages}
+            className="px-3 py-1 border border-surface-variant rounded text-label-sm disabled:opacity-50 hover:bg-surface-container-low transition-colors"
+          >
+            下一页
+          </button>
+        </div>
+      )}
     </main>
   );
 };
