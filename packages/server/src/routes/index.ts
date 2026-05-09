@@ -6,8 +6,11 @@ import uploadRouter from './upload.js';
 import orderRouter from './order.js';
 import enterpriseRouter from './enterprise.js';
 import financeRouter from './finance.js';
-import invoiceRouter from './invoice.js';
 import dashboardRouter from './dashboard.js';
+import roleRouter, { PERMISSIONS } from './role.js';
+import settingRouter from './setting.js';
+import { authenticate } from '../middlewares/auth.js';
+import { success } from '../utils/response.js';
 
 const router = Router();
 
@@ -18,7 +21,13 @@ router.use('/upload', uploadRouter);
 router.use('/orders', orderRouter);
 router.use('/enterprises', enterpriseRouter);
 router.use('/finance', financeRouter);
-router.use('/invoices', invoiceRouter);
 router.use('/dashboard', dashboardRouter);
+router.use('/roles', roleRouter);
+router.use('/settings', settingRouter);
+
+// GET /api/permissions - 独立的权限列表端点
+router.get('/permissions', authenticate, (_req, res) => {
+  success(res, PERMISSIONS);
+});
 
 export default router;

@@ -1,0 +1,58 @@
+import { Router, Request, Response } from 'express';
+import { settingService } from '../services/setting.service.js';
+import { authenticate } from '../middlewares/auth.js';
+import { success, fail } from '../utils/response.js';
+
+const router = Router();
+
+router.use(authenticate);
+
+// GET /api/settings - 获取所有系统配置
+router.get('/', async (req: Request, res: Response) => {
+  try {
+    const group = req.query.group as string | undefined;
+    if (group) {
+      const settings = await settingService.getByGroup(group);
+      return success(res, settings);
+    }
+    const settings = await settingService.getAll();
+    success(res, settings);
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// GET /api/settings/:key - 获取单个配置
+router.get('/:key', async (req: Request, res: Response) => {
+  try {
+    const value = await settingService.get(req.params.key as string);
+    if (value === null) return fail(res, '配置项不存在', 404, 404);
+    success(res, { key: req.params.key, value });
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// PUT /api/settings - 批量更新配置
+router.put('/', async (req: Request, res: Response) => {
+  try {
+    const { items } = req.body;
+    if (!Array.isArray(items) || items.length === 0) {
+      return fail(res, '请提供配置项列表');
+    }
+
+    // 校验每个 item 必须有 key 和 value
+    for (const item of items) {
+      if (!item.key || item.value === undefined) {
+        return fail(res, `配置项格式错误: 每项需包含 key 和 value`);
+      }
+    }
+
+    const result = await settingService.batchUpdate(items);
+    success(res, result, '更新成功');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+export default router;
