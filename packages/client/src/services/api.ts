@@ -22,7 +22,14 @@ api.interceptors.request.use(
 
 // Response interceptor
 api.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    const res = response.data;
+    // 统一处理后端包装格式 { code: 0, data: ..., message: "success" }
+    if (res && typeof res === 'object' && 'code' in res && 'data' in res) {
+      return res.data;
+    }
+    return res;
+  },
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('aura_token');
