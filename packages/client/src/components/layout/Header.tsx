@@ -1,8 +1,9 @@
-import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
 import { Badge } from '../ui/Badge';
 import { useCartStore } from '../../stores/cart';
+import { notificationService } from '../../services/notification';
 
 export interface HeaderProps {
   className?: string;
@@ -18,7 +19,35 @@ const navItems = [
 
 export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const totalCount = useCartStore((s) => s.totalCount);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const fetchUnreadCount = useCallback(async () => {
+    try {
+      const res = await notificationService.getUnreadCount();
+      setUnreadCount(res.count);
+    } catch {
+      // 静默处理
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchUnreadCount();
+
+    // 每 30 秒轮询
+    intervalRef.current = setInterval(fetchUnreadCount, 30000);
+
+    // 页面 focus 时刷新
+    const handleFocus = () => fetchUnreadCount();
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [fetchUnreadCount]);
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
@@ -76,10 +105,14 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
             </Badge>
           </Link>
           <button
-            className="text-black p-2 hover:bg-gray-50 rounded-full transition-all duration-200 ease-in-out flex items-center justify-center"
+            onClick={() => navigate('/notifications')}
+            className="text-black p-2 hover:bg-gray-50 rounded-full transition-all duration-200 ease-in-out flex items-center justify-center relative"
             aria-label="通知"
           >
             <Icon name="notifications" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#ff3b30] rounded-full border border-white" />
+            )}
           </button>
           <Link
             to="/account"
