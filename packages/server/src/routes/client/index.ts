@@ -8,6 +8,7 @@ import orderRouter from './order.js';
 import balanceRouter from './balance.js';
 import invoiceRouter from './invoice.js';
 import configRouter from './config.js';
+import notificationRouter from './notification.js';
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.use('/orders', orderRouter);
 router.use('/balance', balanceRouter);
 router.use('/invoices', invoiceRouter);
 router.use('/config', configRouter);
+router.use('/notifications', notificationRouter);
 
 export default router;
