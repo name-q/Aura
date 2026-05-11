@@ -26,6 +26,7 @@ const OrderDetail = lazy(() => import('../pages/Order/Detail'));
 const Purchase = lazy(() => import('../pages/Purchase'));
 const AiGuide = lazy(() => import('../pages/AiGuide'));
 const StaticPage = lazy(() => import('../pages/Static'));
+const Notification = lazy(() => import('../pages/Notification'));
 
 const Loading = () => (
   <div className="flex justify-center items-center min-h-[60vh]">
@@ -62,6 +63,7 @@ const router = createBrowserRouter([
       { path: 'checkout', element: withSuspense(Checkout) },
       { path: 'purchase', element: withSuspense(Purchase) },
       { path: 'ai-guide', element: withSuspense(AiGuide) },
+      { path: 'notifications', element: withSuspense(Notification) },
       {
         path: 'account',
         element: withSuspense(Account),
