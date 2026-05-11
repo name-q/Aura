@@ -110,4 +110,34 @@ router.get('/order-trend', async (_req: Request, res: Response) => {
   }
 });
 
+// 热销商品 TOP5
+router.get('/top-products', async (_req: Request, res: Response) => {
+  try {
+    const products = await prisma.product.findMany({
+      where: { status: 'ON_SALE' },
+      select: {
+        id: true,
+        name: true,
+        salesCount: true,
+        images: { where: { type: 'MAIN' }, take: 1 },
+        skus: { select: { price: true }, take: 1 },
+      },
+      orderBy: { salesCount: 'desc' },
+      take: 5,
+    });
+
+    const items = products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      salesCount: p.salesCount,
+      image: p.images?.[0]?.url || null,
+      price: p.skus?.[0]?.price ? Number(p.skus[0].price) : 0,
+    }));
+
+    success(res, items);
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
 export default router;

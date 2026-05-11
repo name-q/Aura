@@ -11,3 +11,7 @@ export function getRecentOrders() {
 export function getOrderTrend() {
   return request.get('/dashboard/order-trend');
 }
+
+export function getTopProducts() {
+  return request.get('/dashboard/top-products');
+}
