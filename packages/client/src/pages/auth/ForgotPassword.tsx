@@ -1,16 +1,64 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
+import { toast } from '../../components/ui/Toast';
+import api from '../../services/api';
 
 type Step = 1 | 2 | 3;
 
 const ForgotPassword: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<Step>(1);
+  const [loading, setLoading] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (currentStep < 3) {
-      setCurrentStep((currentStep + 1) as Step);
+
+    if (currentStep === 1) {
+      if (!phone.trim()) {
+        toast.error('请输入手机号码');
+        return;
+      }
+      if (!code.trim()) {
+        toast.error('请输入验证码');
+        return;
+      }
+      setCurrentStep(2);
+      return;
+    }
+
+    if (currentStep === 2) {
+      if (!newPassword.trim()) {
+        toast.error('请输入新密码');
+        return;
+      }
+      if (newPassword.length < 6) {
+        toast.error('密码长度不能少于6位');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        toast.error('两次输入的密码不一致');
+        return;
+      }
+
+      setLoading(true);
+      try {
+        await api.post('/client/auth/forgot-password', {
+          phone: phone.trim(),
+          code: code.trim(),
+          newPassword,
+        });
+        toast.success('密码重置成功');
+        setCurrentStep(3);
+      } catch (err: any) {
+        const message = err?.message || err?.msg || '重置失败，请重试';
+        toast.error(message);
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -74,6 +122,8 @@ const ForgotPassword: React.FC = () => {
                     id="phone"
                     placeholder="+86 138 0000 0000"
                     type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
                   />
                 </div>
               </div>
@@ -92,6 +142,8 @@ const ForgotPassword: React.FC = () => {
                       id="code"
                       placeholder="请输入6位验证码"
                       type="text"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value)}
                     />
                   </div>
                   <button
@@ -116,6 +168,8 @@ const ForgotPassword: React.FC = () => {
                   id="new_password"
                   placeholder="请输入新密码"
                   type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
                 />
               </div>
               <div className="flex flex-col gap-unit">
@@ -127,6 +181,8 @@ const ForgotPassword: React.FC = () => {
                   id="confirm_password"
                   placeholder="再次输入新密码"
                   type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                 />
               </div>
             </>
@@ -147,11 +203,12 @@ const ForgotPassword: React.FC = () => {
           {/* Action Button */}
           {currentStep < 3 ? (
             <button
-              className="w-full bg-primary text-on-primary font-label-sm text-label-sm py-4 rounded mt-stack-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+              className="w-full bg-primary text-on-primary font-label-sm text-label-sm py-4 rounded mt-stack-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               type="submit"
+              disabled={loading}
             >
-              {currentStep === 1 ? '验证并继续' : '重置密码'}
-              <Icon name="arrow_forward" size={18} />
+              {loading ? '处理中...' : currentStep === 1 ? '验证并继续' : '重置密码'}
+              {!loading && <Icon name="arrow_forward" size={18} />}
             </button>
           ) : (
             <Link

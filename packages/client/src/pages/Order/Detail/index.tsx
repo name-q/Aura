@@ -1,55 +1,126 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Icon } from '../../../components/ui/Icon';
 import { Tabs } from '../../../components/ui/Tabs';
+import { Button } from '../../../components/ui/Button';
+import { Modal } from '../../../components/ui/Modal';
+import { Loading } from '../../../components/ui/Loading';
+import { toast } from '../../../components/ui/Toast';
+import { orderService, type OrderData } from '../../../services/order';
 import RefundView from './RefundView';
 import ShippingView from './ShippingView';
+
+const statusLabelMap: Record<string, string> = {
+  PENDING_PAYMENT: '待付款',
+  PENDING_SHIPMENT: '待发货',
+  SHIPPED: '已发货',
+  COMPLETED: '已完成',
+  CANCELLED: '已取消',
+  REFUNDING: '退款中',
+  REFUNDED: '已退款',
+};
 
 const OrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState('overview');
+  const [order, setOrder] = useState<OrderData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState(false);
 
-  // Mock order data
-  const order = {
-    id: id || 'ORD-20240115-001',
-    status: '已发货',
-    createTime: '2024-01-15 14:30:00',
-    items: [
-      { name: 'MacBook Pro 14英寸', spec: 'M3 Max / 32GB / 1TB / 银色', price: 16999, quantity: 1, image: '' },
-      { name: 'Aura Studio 无线降噪耳机', spec: '黑色 / 蓝牙 5.0', price: 2499, quantity: 2, image: '' },
-    ],
-    address: {
-      receiver: '陈伟',
-      phone: '138 0000 0000',
-      address: '上海市浦东新区张江高科技园区博云路2号',
-    },
-    totalPrice: 21997,
-    shipping: {
-      company: '顺丰速运 (SF Express)',
-      trackingNo: 'SF1234567890123',
-      status: 'in_transit' as const,
-      timeline: [
-        { title: '快件已到达上海浦东转运中心', time: '2024-01-17 08:30:00', isCurrent: true },
-        { title: '快件已从北京发出', time: '2024-01-16 20:15:00' },
-        { title: '快递员已揽件', time: '2024-01-16 14:30:00' },
-        { title: '商家已发货', time: '2024-01-16 10:15:00' },
-        { title: '订单创建', time: '2024-01-15 14:30:00' },
-      ],
-    },
-    refund: {
-      status: 'pending' as const,
-      reason: '商品与描述不符 / 质量问题',
-      message: '收到的耳机左耳有杂音，降噪功能异常，与页面描述的效果不符。希望尽快处理退款。',
-      amount: 2499.0,
-      applyTime: '2024-01-18 09:20:00',
-      attachments: 3,
-    },
+  // 退款弹窗
+  const [refundModalOpen, setRefundModalOpen] = useState(false);
+  const [refundReason, setRefundReason] = useState('');
+  const [refundSubmitting, setRefundSubmitting] = useState(false);
+
+  const fetchOrder = useCallback(async () => {
+    if (!id) return;
+    setLoading(true);
+    try {
+      const data = await orderService.getOrderDetail(id);
+      setOrder(data);
+    } catch {
+      toast.error('获取订单详情失败');
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    fetchOrder();
+  }, [fetchOrder]);
+
+  const handleCancel = async () => {
+    if (!order || !window.confirm('确定要取消该订单吗？')) return;
+    setActionLoading(true);
+    try {
+      await orderService.cancelOrder(order.id);
+      toast.success('订单已取消');
+      fetchOrder();
+    } catch {
+      toast.error('取消订单失败');
+    } finally {
+      setActionLoading(false);
+    }
   };
 
-  const tabItems = [
+  const handleConfirm = async () => {
+    if (!order || !window.confirm('确认已收到商品？')) return;
+    setActionLoading(true);
+    try {
+      await orderService.confirmOrder(order.id);
+      toast.success('已确认收货');
+      fetchOrder();
+    } catch {
+      toast.error('确认收货失败');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRefundSubmit = async () => {
+    if (!order) return;
+    if (!refundReason.trim()) {
+      toast.warning('请填写退款原因');
+      return;
+    }
+    setRefundSubmitting(true);
+    try {
+      await orderService.refundOrder(order.id, { reason: refundReason });
+      toast.success('退款申请已提交');
+      setRefundModalOpen(false);
+      fetchOrder();
+    } catch {
+      toast.error('退款申请失败');
+    } finally {
+      setRefundSubmitting(false);
+    }
+  };
+
+  const formatPrice = (price: string | number) => {
+    const num = typeof price === 'string' ? parseFloat(price) : price;
+    return num.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+  };
+
+  if (loading) {
+    return <Loading fullscreen />;
+  }
+
+  if (!order) {
+    return (
+      <main className="max-w-[1280px] mx-auto px-6 py-stack-lg text-center">
+        <Icon name="error_outline" size={48} className="mx-auto mb-4 text-outline" />
+        <p className="font-body-md text-body-md text-on-surface-variant">订单不存在或已被删除</p>
+        <Link to="/account/orders" className="text-primary hover:underline mt-4 inline-block">
+          返回订单列表
+        </Link>
+      </main>
+    );
+  }
+
+  const tabItems: Array<{ key: string; label: string }> = [
     { key: 'overview', label: '订单概览' },
-    { key: 'shipping', label: '物流信息' },
-    { key: 'refund', label: '退款详情' },
+    ...(order.shipment ? [{ key: 'shipping', label: '物流信息' }] : []),
+    ...(order.refund ? [{ key: 'refund', label: '退款详情' }] : []),
   ];
 
   return (
@@ -71,7 +142,9 @@ const OrderDetailPage: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-h3 text-h3 text-primary">{order.status}</h1>
+              <h1 className="font-h3 text-h3 text-primary">
+                {statusLabelMap[order.status] || order.status}
+              </h1>
               {order.refund && (
                 <span className="px-2 py-0.5 rounded bg-error-container text-on-error-container font-caption text-caption">
                   退款请求中
@@ -79,17 +152,31 @@ const OrderDetailPage: React.FC = () => {
               )}
             </div>
             <p className="font-caption text-caption text-on-surface-variant">
-              订单号: {order.id}
+              订单号: {order.orderNo}
             </p>
           </div>
         </div>
         <div className="flex gap-3">
-          <button className="px-4 py-2 border border-outline-variant rounded-lg font-label-sm text-label-sm text-on-surface hover:bg-surface-container-low transition-colors">
-            导出 PDF
-          </button>
-          <button className="px-4 py-2 bg-primary text-on-primary rounded-lg font-label-sm text-label-sm hover:opacity-90 transition-colors">
-            再次购买
-          </button>
+          {order.status === 'PENDING_SHIPMENT' && (
+            <Button variant="outline" loading={actionLoading} onClick={handleCancel}>
+              取消订单
+            </Button>
+          )}
+          {order.status === 'SHIPPED' && (
+            <>
+              <Button variant="primary" loading={actionLoading} onClick={handleConfirm}>
+                确认收货
+              </Button>
+              <Button variant="outline" onClick={() => { setRefundReason(''); setRefundModalOpen(true); }}>
+                申请退款
+              </Button>
+            </>
+          )}
+          {order.status === 'COMPLETED' && (
+            <Button variant="outline" onClick={() => { setRefundReason(''); setRefundModalOpen(true); }}>
+              申请退款
+            </Button>
+          )}
         </div>
       </div>
 
@@ -108,14 +195,16 @@ const OrderDetailPage: React.FC = () => {
                 </span>
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-green-500" />
-                  <span className="font-h3 text-h3">{order.status}</span>
+                  <span className="font-h3 text-h3">{statusLabelMap[order.status] || order.status}</span>
                 </div>
               </div>
               <div className="space-y-2 border-l border-surface-variant md:pl-8">
                 <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider">
                   下单时间
                 </span>
-                <p className="font-body-md text-body-md">{order.createTime}</p>
+                <p className="font-body-md text-body-md">
+                  {new Date(order.createdAt).toLocaleString('zh-CN')}
+                </p>
               </div>
               <div className="space-y-2 border-l border-surface-variant md:pl-8">
                 <span className="font-caption text-caption text-on-surface-variant uppercase tracking-wider">
@@ -130,17 +219,17 @@ const OrderDetailPage: React.FC = () => {
           </section>
 
           {/* Shipping Info Summary */}
-          {order.shipping && (
+          {order.shipment && (
             <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Icon name="local_shipping" size={20} className="text-primary" />
                   <div>
                     <p className="font-label-sm text-label-sm text-primary">
-                      {order.shipping.company}
+                      {order.shipment.company}
                     </p>
                     <p className="font-caption text-caption text-on-surface-variant">
-                      运单号: {order.shipping.trackingNo}
+                      运单号: {order.shipment.trackingNo}
                     </p>
                   </div>
                 </div>
@@ -161,11 +250,11 @@ const OrderDetailPage: React.FC = () => {
               <Icon name="location_on" size={20} className="text-on-surface-variant mt-0.5" />
               <div>
                 <p className="font-label-sm text-label-sm text-primary mb-1">
-                  {order.address.receiver}{' '}
-                  <span className="text-on-surface-variant ml-2">{order.address.phone}</span>
+                  {order.addressSnapshot.name}{' '}
+                  <span className="text-on-surface-variant ml-2">{order.addressSnapshot.phone}</span>
                 </p>
                 <p className="font-body-md text-body-md text-on-surface-variant">
-                  {order.address.address}
+                  {order.addressSnapshot.province} {order.addressSnapshot.city} {order.addressSnapshot.district} {order.addressSnapshot.detail}
                 </p>
               </div>
             </div>
@@ -175,51 +264,116 @@ const OrderDetailPage: React.FC = () => {
           <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
             <h3 className="font-h3 text-h3 text-primary mb-4">商品清单</h3>
             <div className="flex flex-col gap-4">
-              {order.items.map((item, i) => (
+              {order.items.map((item) => (
                 <div
-                  key={i}
+                  key={item.id}
                   className="flex items-center gap-4 py-3 border-b border-surface-variant last:border-b-0"
                 >
-                  <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0" />
+                  <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0 overflow-hidden">
+                    {item.image ? (
+                      <img src={item.image} alt={item.productName} className="w-full h-full object-cover rounded" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Icon name="inventory_2" size={20} className="text-outline" />
+                      </div>
+                    )}
+                  </div>
                   <div className="flex-grow">
-                    <h4 className="font-label-sm text-label-sm text-primary">{item.name}</h4>
-                    <p className="font-caption text-caption text-on-surface-variant">{item.spec}</p>
+                    <h4 className="font-label-sm text-label-sm text-primary">{item.productName}</h4>
+                    <p className="font-caption text-caption text-on-surface-variant">
+                      {Object.values(item.specsSnapshot || {}).join(' / ')}
+                    </p>
                     <p className="font-caption text-caption text-on-surface-variant">
                       x{item.quantity}
                     </p>
                   </div>
                   <span className="font-body-md text-body-md text-primary font-medium">
-                    ¥{(item.price * item.quantity).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                    ¥{formatPrice(parseFloat(item.price) * item.quantity)}
                   </span>
                 </div>
               ))}
             </div>
             <div className="flex justify-end pt-4 mt-4 border-t border-surface-variant">
               <span className="font-h3 text-h3 text-primary">
-                合计: ¥{order.totalPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                合计: ¥{formatPrice(order.totalAmount)}
               </span>
             </div>
           </section>
         </div>
       )}
 
-      {activeTab === 'shipping' && (
+      {activeTab === 'shipping' && order.shipment && (
         <ShippingView
-          shipping={order.shipping}
-          orderItems={order.items}
-          address={order.address}
+          shipping={{
+            company: order.shipment.company,
+            trackingNo: order.shipment.trackingNo,
+            status: order.status === 'COMPLETED' ? 'delivered' : 'in_transit',
+            timeline: [
+              {
+                title: `${order.shipment.company} 已揽件`,
+                time: new Date(order.shipment.createdAt).toLocaleString('zh-CN'),
+                isCurrent: true,
+              },
+            ],
+          }}
+          orderItems={order.items.map((item) => ({
+            name: item.productName,
+            spec: Object.values(item.specsSnapshot || {}).join(' / '),
+            price: parseFloat(item.price),
+            quantity: item.quantity,
+            image: item.image || undefined,
+          }))}
+          address={{
+            receiver: order.addressSnapshot.name,
+            phone: order.addressSnapshot.phone,
+            address: `${order.addressSnapshot.province} ${order.addressSnapshot.city} ${order.addressSnapshot.district} ${order.addressSnapshot.detail}`,
+          }}
         />
       )}
 
-      {activeTab === 'refund' && (
+      {activeTab === 'refund' && order.refund && (
         <RefundView
-          refund={order.refund}
-          orderItems={order.items.map((item, i) => ({
-            ...item,
-            isRefundTarget: i === 1,
+          refund={{
+            status: order.refund.status === 'PENDING' ? 'pending' : order.refund.status === 'APPROVED' ? 'approved' : 'rejected',
+            reason: order.refund.reason,
+            message: order.refund.remark || '',
+            amount: parseFloat(order.refund.amount),
+            applyTime: new Date(order.refund.createdAt).toLocaleString('zh-CN'),
+            attachments: 0,
+          }}
+          orderItems={order.items.map((item) => ({
+            name: item.productName,
+            spec: Object.values(item.specsSnapshot || {}).join(' / '),
+            price: parseFloat(item.price),
+            quantity: item.quantity,
+            image: item.image || undefined,
+            isRefundTarget: true,
           }))}
         />
       )}
+
+      {/* Refund Modal */}
+      <Modal open={refundModalOpen} onClose={() => setRefundModalOpen(false)} title="申请退款">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <label className="font-label-sm text-label-sm text-on-surface">退款原因</label>
+            <textarea
+              className="w-full h-32 bg-surface-bright border border-outline-variant rounded-lg p-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors resize-none"
+              placeholder="请描述退款原因..."
+              value={refundReason}
+              onChange={(e) => setRefundReason(e.target.value)}
+            />
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <Button variant="outline" onClick={() => setRefundModalOpen(false)}>
+              取消
+            </Button>
+            <Button variant="primary" loading={refundSubmitting} onClick={handleRefundSubmit}>
+              提交申请
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </main>
   );
 };

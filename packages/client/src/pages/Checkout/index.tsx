@@ -1,159 +1,115 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
-import { Modal } from '../../components/ui/Modal';
-import { Input } from '../../components/ui/Input';
-import { RegionPicker } from '../../components/RegionPicker';
-import type { RegionValue, RegionNames } from '../../components/RegionPicker';
+import { toast } from '../../components/ui/Toast';
 import { useCartStore } from '../../stores/cart';
+import { useUserStore } from '../../stores/user';
+import { addressService } from '../../services/address';
+import { balanceService } from '../../services/balance';
 import api from '../../services/api';
-
-interface Address {
-  id: string;
-  name: string;
-  phone: string;
-  province: string;
-  city: string;
-  district: string;
-  detail: string;
-  provinceCode?: string;
-  cityCode?: string;
-  districtCode?: string;
-  isDefault: boolean;
-}
-
-interface AddressFormData {
-  name: string;
-  phone: string;
-  province: string;
-  city: string;
-  district: string;
-  detail: string;
-  provinceCode: string;
-  cityCode: string;
-  districtCode: string;
-  isDefault: boolean;
-}
-
-const emptyForm: AddressFormData = {
-  name: '',
-  phone: '',
-  province: '',
-  city: '',
-  district: '',
-  detail: '',
-  provinceCode: '',
-  cityCode: '',
-  districtCode: '',
-  isDefault: false,
-};
+import type { Address } from '../../types';
 
 const CheckoutPage: React.FC = () => {
-  const { items, totalPrice } = useCartStore();
+  const { items, checkedItems, totalPrice, fetchCart } = useCartStore();
+  const isLoggedIn = useUserStore((s) => s.isLoggedIn);
+  const navigate = useNavigate();
+
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [showAddressPicker, setShowAddressPicker] = useState(false);
+  const [balance, setBalance] = useState<string>('0');
+  const [remark, setRemark] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [pageLoading, setPageLoading] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState('balance');
 
-  // 地址相关状态
-  const [addresses, setAddresses] = useState<Address[]>([]);
-  const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
-  const [addressListOpen, setAddressListOpen] = useState(false);
-  const [addAddressOpen, setAddAddressOpen] = useState(false);
-  const [formData, setFormData] = useState<AddressFormData>(emptyForm);
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState('');
-
-  // 防御性处理：确保 items 是数组
-  const safeItems = Array.isArray(items) ? items : [];
-
-  const fetchAddresses = async () => {
-    try {
-      const res = await api.get('/client/addresses');
-      const list: Address[] = Array.isArray(res) ? res : [];
-      setAddresses(list);
-      // 默认选中默认地址或第一个
-      if (!selectedAddress && list.length > 0) {
-        const defaultAddr = list.find((a) => a.isDefault) || list[0];
-        setSelectedAddress(defaultAddr);
-      }
-    } catch {
-      // 静默处理
-    }
-  };
-
+  // 获取结算所需数据
   useEffect(() => {
-    fetchAddresses();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const loadData = async () => {
+      if (!isLoggedIn()) {
+        navigate('/login', { replace: true });
+        return;
+      }
+      setPageLoading(true);
+      try {
+        const [addrList, balanceInfo] = await Promise.all([
+          addressService.getList(),
+          balanceService.getBalance(),
+        ]);
+        setAddresses(addrList);
+        // 默认选中 isDefault 的地址
+        const defaultAddr = addrList.find((a) => a.isDefault) || addrList[0];
+        if (defaultAddr) {
+          setSelectedAddressId(defaultAddr.id);
+        }
+        if (balanceInfo) {
+          setBalance(balanceInfo.balance);
+        }
+      } catch {
+        // 静默处理
+      } finally {
+        setPageLoading(false);
+      }
+    };
+    loadData();
+  }, [isLoggedIn, navigate]);
 
-  const handleSelectAddress = (addr: Address) => {
-    setSelectedAddress(addr);
-    setAddressListOpen(false);
-  };
+  // 防御性处理
+  const safeItems = Array.isArray(items) ? items : [];
+  const orderItems = checkedItems().length > 0 ? checkedItems() : safeItems;
+  const selectedAddress = addresses.find((a) => a.id === selectedAddressId) || null;
 
-  const handleRegionChange = (codes: RegionValue, names: RegionNames) => {
-    setFormData((prev) => ({
-      ...prev,
-      provinceCode: codes.provinceCode,
-      cityCode: codes.cityCode,
-      districtCode: codes.districtCode,
-      province: names.province,
-      city: names.city,
-      district: names.district,
-    }));
-  };
-
-  const handleAddAddress = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFormError('');
 
-    if (!formData.name.trim()) {
-      setFormError('请输入收货人姓名');
+    if (!selectedAddressId) {
+      toast.error('请选择收货地址');
       return;
     }
-    if (!/^1[3-9]\d{9}$/.test(formData.phone)) {
-      setFormError('请输入正确的手机号');
-      return;
-    }
-    if (!formData.provinceCode || !formData.cityCode || !formData.districtCode) {
-      setFormError('请选择完整的省市区');
-      return;
-    }
-    if (!formData.detail.trim()) {
-      setFormError('请输入详细地址');
+    if (orderItems.length === 0) {
+      toast.error('请选择要结算的商品');
       return;
     }
 
-    setSubmitting(true);
+    setLoading(true);
     try {
-      const payload = {
-        name: formData.name.trim(),
-        phone: formData.phone,
-        provinceCode: formData.provinceCode,
-        cityCode: formData.cityCode,
-        districtCode: formData.districtCode,
-        detail: formData.detail.trim(),
-        isDefault: formData.isDefault,
-      };
+      const cartItemIds = orderItems.map((item) => item.id);
+      const res: any = await api.post('/client/orders', {
+        addressId: selectedAddressId,
+        cartItemIds,
+        remark: remark.trim() || undefined,
+      });
 
-      const newAddr = await api.post<unknown, Address>('/client/addresses', payload);
-      setAddAddressOpen(false);
-      setFormData(emptyForm);
-      await fetchAddresses();
-      // 选中新添加的地址
-      if (newAddr && typeof newAddr === 'object' && 'id' in (newAddr as object)) {
-        setSelectedAddress(newAddr as Address);
+      toast.success('订单提交成功');
+
+      // 清空已结算的购物车项
+      await fetchCart();
+
+      // 跳转订单详情
+      const orderId = res?.id || res?.orderId;
+      if (orderId) {
+        navigate(`/account/orders/${orderId}`, { replace: true });
+      } else {
+        navigate('/account/orders', { replace: true });
       }
     } catch (err: any) {
-      setFormError(err?.message || '添加失败，请重试');
+      const message = err?.message || err?.msg || '提交订单失败，请重试';
+      toast.error(message);
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // TODO: submit order
-  };
+  if (pageLoading) {
+    return (
+      <main className="flex-grow max-w-[1280px] mx-auto px-6 w-full py-stack-lg">
+        <div className="flex justify-center items-center min-h-[40vh]">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="flex-grow max-w-[1280px] mx-auto px-6 w-full py-stack-lg">
@@ -168,28 +124,13 @@ const CheckoutPage: React.FC = () => {
           <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-h3 text-h3 text-primary">收货地址</h3>
-              <div className="flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormData(emptyForm);
-                    setFormError('');
-                    setAddAddressOpen(true);
-                  }}
-                  className="font-label-sm text-label-sm text-primary hover:underline"
-                >
-                  新增地址
-                </button>
-                {addresses.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setAddressListOpen(true)}
-                    className="font-label-sm text-label-sm text-primary hover:underline"
-                  >
-                    更换地址
-                  </button>
-                )}
-              </div>
+              <button
+                type="button"
+                className="font-label-sm text-label-sm text-primary hover:underline"
+                onClick={() => setShowAddressPicker(true)}
+              >
+                更换地址
+              </button>
             </div>
             {selectedAddress ? (
               <div className="flex items-start gap-3">
@@ -200,26 +141,20 @@ const CheckoutPage: React.FC = () => {
                     <span className="text-on-surface-variant ml-2">{selectedAddress.phone}</span>
                   </p>
                   <p className="font-body-md text-body-md text-on-surface-variant">
-                    {selectedAddress.province} {selectedAddress.city} {selectedAddress.district}{' '}
+                    {selectedAddress.province}
+                    {selectedAddress.city}
+                    {selectedAddress.district}
                     {selectedAddress.detail}
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="font-body-md text-body-md text-on-surface-variant">
-                暂无收货地址，请
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormData(emptyForm);
-                    setFormError('');
-                    setAddAddressOpen(true);
-                  }}
-                  className="text-primary hover:underline ml-1"
-                >
-                  添加地址
-                </button>
-              </p>
+              <div className="text-on-surface-variant font-body-md text-body-md">
+                <p>暂无收货地址，请先添加</p>
+                <Link to="/account/address" className="text-primary hover:underline mt-2 inline-block">
+                  去添加地址
+                </Link>
+              </div>
             )}
           </section>
 
@@ -227,7 +162,7 @@ const CheckoutPage: React.FC = () => {
           <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
             <h3 className="font-h3 text-h3 text-primary mb-4">商品清单</h3>
             <div className="flex flex-col gap-4">
-              {safeItems.map((item) => (
+              {orderItems.map((item) => (
                 <div key={item.id} className="flex items-center gap-4 py-3 border-b border-surface-variant last:border-b-0">
                   <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0">
                     <img src={item.image || ''} alt={item.name || ''} className="w-full h-full object-cover mix-blend-multiply p-1" />
@@ -249,7 +184,7 @@ const CheckoutPage: React.FC = () => {
             <h3 className="font-h3 text-h3 text-primary mb-4">支付方式</h3>
             <div className="flex flex-col gap-3">
               {[
-                { key: 'balance', label: '账户余额', desc: '可用余额 ¥12,580.00' },
+                { key: 'balance', label: '账户余额', desc: `可用余额 ¥${parseFloat(balance).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}` },
                 { key: 'bank', label: '企业网银', desc: '对公转账' },
                 { key: 'alipay', label: '支付宝', desc: '企业支付宝' },
               ].map((method) => (
@@ -277,6 +212,18 @@ const CheckoutPage: React.FC = () => {
               ))}
             </div>
           </section>
+
+          {/* Remark */}
+          <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
+            <h3 className="font-h3 text-h3 text-primary mb-4">订单备注</h3>
+            <textarea
+              className="w-full border border-surface-variant rounded-lg p-3 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors placeholder:text-outline-variant resize-none"
+              rows={3}
+              placeholder="选填，如有特殊要求请备注"
+              value={remark}
+              onChange={(e) => setRemark(e.target.value)}
+            />
+          </section>
         </div>
 
         {/* Right: Summary */}
@@ -301,8 +248,14 @@ const CheckoutPage: React.FC = () => {
                 ¥ {totalPrice().toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
               </span>
             </div>
-            <Button variant="primary" size="lg" className="w-full" type="submit">
-              提交订单
+            <Button
+              variant="primary"
+              size="lg"
+              className="w-full"
+              type="submit"
+              disabled={loading || !selectedAddressId || orderItems.length === 0}
+            >
+              {loading ? '提交中...' : '提交订单'}
             </Button>
             <p className="font-caption text-caption text-on-surface-variant text-center mt-4">
               提交订单即表示同意{' '}
@@ -312,108 +265,55 @@ const CheckoutPage: React.FC = () => {
         </div>
       </form>
 
-      {/* 地址列表弹窗 */}
-      <Modal
-        open={addressListOpen}
-        onClose={() => setAddressListOpen(false)}
-        title="选择收货地址"
-        width="max-w-lg"
-      >
-        <div className="flex flex-col gap-3">
-          {addresses.map((addr) => (
-            <button
-              key={addr.id}
-              type="button"
-              onClick={() => handleSelectAddress(addr)}
-              className={`text-left p-4 rounded-lg border transition-colors ${
-                selectedAddress?.id === addr.id
-                  ? 'border-primary bg-surface'
-                  : 'border-surface-variant hover:bg-surface-container-low'
-              }`}
-            >
-              <p className="font-label-sm text-label-sm text-primary mb-1">
-                {addr.name}
-                <span className="text-on-surface-variant ml-2">{addr.phone}</span>
-                {addr.isDefault && (
-                  <span className="font-caption text-caption bg-primary text-on-primary px-2 py-0.5 rounded ml-2">
-                    默认
-                  </span>
-                )}
-              </p>
-              <p className="font-body-md text-body-md text-on-surface-variant">
-                {addr.province} {addr.city} {addr.district} {addr.detail}
-              </p>
-            </button>
-          ))}
+      {/* Address Picker Modal */}
+      {showAddressPicker && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md max-h-[80vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-h3 text-h3 text-primary">选择收货地址</h3>
+              <button
+                type="button"
+                onClick={() => setShowAddressPicker(false)}
+                className="text-on-surface-variant hover:text-primary"
+              >
+                <Icon name="close" size={24} />
+              </button>
+            </div>
+            <div className="flex flex-col gap-3">
+              {addresses.map((addr) => (
+                <button
+                  key={addr.id}
+                  type="button"
+                  className={`text-left p-4 rounded-lg border transition-colors ${
+                    selectedAddressId === addr.id
+                      ? 'border-primary bg-surface'
+                      : 'border-surface-variant hover:border-primary/50'
+                  }`}
+                  onClick={() => {
+                    setSelectedAddressId(addr.id);
+                    setShowAddressPicker(false);
+                  }}
+                >
+                  <p className="font-label-sm text-label-sm text-primary mb-1">
+                    {addr.name} <span className="text-on-surface-variant ml-2">{addr.phone}</span>
+                    {addr.isDefault && (
+                      <span className="ml-2 text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">默认</span>
+                    )}
+                  </p>
+                  <p className="font-caption text-caption text-on-surface-variant">
+                    {addr.province}{addr.city}{addr.district}{addr.detail}
+                  </p>
+                </button>
+              ))}
+              {addresses.length === 0 && (
+                <p className="text-center text-on-surface-variant font-body-md text-body-md py-8">
+                  暂无收货地址
+                </p>
+              )}
+            </div>
+          </div>
         </div>
-      </Modal>
-
-      {/* 新增地址弹窗 */}
-      <Modal
-        open={addAddressOpen}
-        onClose={() => setAddAddressOpen(false)}
-        title="新增收货地址"
-        width="max-w-xl"
-      >
-        <form onSubmit={handleAddAddress} className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="收货人"
-              placeholder="请输入姓名"
-              value={formData.name}
-              onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
-            />
-            <Input
-              label="手机号"
-              placeholder="请输入手机号"
-              value={formData.phone}
-              onChange={(e) => setFormData((p) => ({ ...p, phone: e.target.value }))}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="font-label-sm text-label-sm text-on-surface">所在地区</label>
-            <RegionPicker
-              value={{
-                provinceCode: formData.provinceCode,
-                cityCode: formData.cityCode,
-                districtCode: formData.districtCode,
-              }}
-              onChange={handleRegionChange}
-            />
-          </div>
-
-          <Input
-            label="详细地址"
-            placeholder="街道、门牌号等"
-            value={formData.detail}
-            onChange={(e) => setFormData((p) => ({ ...p, detail: e.target.value }))}
-          />
-
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={formData.isDefault}
-              onChange={(e) => setFormData((p) => ({ ...p, isDefault: e.target.checked }))}
-              className="w-4 h-4 text-primary rounded focus:ring-primary"
-            />
-            <span className="font-label-sm text-label-sm text-on-surface">设为默认地址</span>
-          </label>
-
-          {formError && (
-            <p className="font-caption text-caption text-error">{formError}</p>
-          )}
-
-          <div className="flex justify-end gap-3 pt-2">
-            <Button variant="outline" type="button" onClick={() => setAddAddressOpen(false)}>
-              取消
-            </Button>
-            <Button variant="primary" type="submit" loading={submitting}>
-              添加
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      )}
     </main>
   );
 };

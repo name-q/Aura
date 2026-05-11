@@ -1,14 +1,31 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
-
 import { useCartStore } from '../../stores/cart';
+import { useUserStore } from '../../stores/user';
 
 const CartPage: React.FC = () => {
-  const { items, removeItem, updateQuantity, totalCount, totalPrice } = useCartStore();
+  const { items, loading, removeItem, updateQuantity, totalCount, totalPrice, fetchCart } = useCartStore();
+  const isLoggedIn = useUserStore((s) => s.isLoggedIn);
+
+  useEffect(() => {
+    if (isLoggedIn()) {
+      fetchCart();
+    }
+  }, [isLoggedIn, fetchCart]);
 
   // 防御性处理：确保 items 是数组
   const safeItems = Array.isArray(items) ? items : [];
+
+  if (loading) {
+    return (
+      <main className="flex-grow max-w-[1280px] mx-auto px-6 w-full py-stack-lg">
+        <div className="flex justify-center items-center min-h-[40vh]">
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      </main>
+    );
+  }
 
   if (safeItems.length === 0) {
     return (

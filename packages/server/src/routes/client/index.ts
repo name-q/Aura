@@ -5,6 +5,8 @@ import productsRouter from './products.js';
 import cartRouter from './cart.js';
 import addressRouter from './address.js';
 import orderRouter from './order.js';
+import balanceRouter from './balance.js';
+import invoiceRouter from './invoice.js';
 
 const router = Router();
 
@@ -14,5 +16,7 @@ router.use('/products', productsRouter);
 router.use('/cart', cartRouter);
 router.use('/addresses', addressRouter);
 router.use('/orders', orderRouter);
+router.use('/balance', balanceRouter);
+router.use('/invoices', invoiceRouter);
 
 export default router;

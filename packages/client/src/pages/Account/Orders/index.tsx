@@ -1,241 +1,337 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../../components/ui/Icon';
 import { Tabs } from '../../../components/ui/Tabs';
-
-interface OrderItem {
-  name: string;
-  spec: string;
-  price: number;
-  quantity: number;
-  image: string;
-}
-
-interface Order {
-  id: string;
-  orderNo: string;
-  status: 'pending' | 'shipped' | 'delivered' | 'completed' | 'refunding' | 'cancelled';
-  statusLabel: string;
-  createTime: string;
-  totalAmount: number;
-  items: OrderItem[];
-}
-
-const mockOrders: Order[] = [
-  {
-    id: '1',
-    orderNo: 'ORD-20240515-001',
-    status: 'pending',
-    statusLabel: '待付款',
-    createTime: '2024-05-15 10:30',
-    totalAmount: 4998,
-    items: [
-      { name: 'Aura Studio 无线降噪耳机', spec: '星空银', price: 2499, quantity: 2, image: '' },
-    ],
-  },
-  {
-    id: '2',
-    orderNo: 'ORD-20240514-002',
-    status: 'pending',
-    statusLabel: '待付款',
-    createTime: '2024-05-14 16:20',
-    totalAmount: 899,
-    items: [
-      { name: 'Aura Flex 便携键盘', spec: '深空灰 / 蓝牙5.0', price: 899, quantity: 1, image: '' },
-    ],
-  },
-  {
-    id: '3',
-    orderNo: 'ORD-20240512-003',
-    status: 'shipped',
-    statusLabel: '待发货',
-    createTime: '2024-05-12 14:30',
-    totalAmount: 16999,
-    items: [
-      { name: 'MacBook Pro 14英寸 M3 Pro', spec: '深空黑 / 18GB / 512GB', price: 16999, quantity: 1, image: '' },
-    ],
-  },
-  {
-    id: '4',
-    orderNo: 'ORD-20240510-004',
-    status: 'delivered',
-    statusLabel: '待收货',
-    createTime: '2024-05-10 09:15',
-    totalAmount: 1898,
-    items: [
-      { name: 'Aura Kinetic 跑鞋 - 极影红', spec: '42码 / 运动透气', price: 1299, quantity: 1, image: '' },
-      { name: 'Aura Core 智能扩展坞', spec: '深空灰 / 8合1接口', price: 599, quantity: 1, image: '' },
-    ],
-  },
-  {
-    id: '5',
-    orderNo: 'ORD-20240508-005',
-    status: 'delivered',
-    statusLabel: '待收货',
-    createTime: '2024-05-08 11:45',
-    totalAmount: 3299,
-    items: [
-      { name: 'Aura Vision 4K 显示器', spec: '27英寸 / Type-C', price: 3299, quantity: 1, image: '' },
-    ],
-  },
-  {
-    id: '6',
-    orderNo: 'ORD-20240505-006',
-    status: 'delivered',
-    statusLabel: '待收货',
-    createTime: '2024-05-05 15:00',
-    totalAmount: 599,
-    items: [
-      { name: 'Aura Core 智能扩展坞', spec: '银色 / 8合1接口', price: 599, quantity: 1, image: '' },
-    ],
-  },
-  {
-    id: '7',
-    orderNo: 'ORD-20240501-007',
-    status: 'completed',
-    statusLabel: '已完成',
-    createTime: '2024-05-01 08:30',
-    totalAmount: 12800,
-    items: [
-      { name: 'Herman Miller Aeron 高管版', spec: '石墨色 / 标准版', price: 12800, quantity: 1, image: '' },
-    ],
-  },
-  {
-    id: '8',
-    orderNo: 'ORD-20240428-008',
-    status: 'refunding',
-    statusLabel: '退款/售后',
-    createTime: '2024-04-28 14:00',
-    totalAmount: 2499,
-    items: [
-      { name: 'Aura Studio 无线降噪耳机', spec: '曜石黑', price: 2499, quantity: 1, image: '' },
-    ],
-  },
-];
+import { Pagination } from '../../../components/ui/Pagination';
+import { Loading } from '../../../components/ui/Loading';
+import { Modal } from '../../../components/ui/Modal';
+import { Button } from '../../../components/ui/Button';
+import { toast } from '../../../components/ui/Toast';
+import { orderService, type OrderData } from '../../../services/order';
 
 const tabItems = [
   { key: 'all', label: '全部订单' },
-  { key: 'pending', label: '待付款' },
-  { key: 'shipped', label: '待发货' },
-  { key: 'delivered', label: '待收货' },
-  { key: 'completed', label: '已完成' },
-  { key: 'refunding', label: '退款/售后' },
+  { key: 'PENDING_SHIPMENT', label: '待发货' },
+  { key: 'SHIPPED', label: '待收货' },
+  { key: 'COMPLETED', label: '已完成' },
+  { key: 'CANCELLED', label: '已取消' },
+  { key: 'REFUNDING', label: '退款/售后' },
 ];
 
-const statusColorMap: Record<string, string> = {
-  pending: 'text-yellow-600',
-  shipped: 'text-blue-600',
-  delivered: 'text-indigo-600',
-  completed: 'text-green-600',
-  refunding: 'text-orange-600',
-  cancelled: 'text-gray-500',
+const statusLabelMap: Record<string, string> = {
+  PENDING_PAYMENT: '待付款',
+  PENDING_SHIPMENT: '待发货',
+  SHIPPED: '待收货',
+  COMPLETED: '已完成',
+  CANCELLED: '已取消',
+  REFUNDING: '退款中',
+  REFUNDED: '已退款',
 };
 
+const statusColorMap: Record<string, string> = {
+  PENDING_PAYMENT: 'text-yellow-600',
+  PENDING_SHIPMENT: 'text-blue-600',
+  SHIPPED: 'text-indigo-600',
+  COMPLETED: 'text-green-600',
+  CANCELLED: 'text-gray-500',
+  REFUNDING: 'text-orange-600',
+  REFUNDED: 'text-gray-500',
+};
+
+const PAGE_SIZE = 20;
+
 const OrdersPage: React.FC = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get('status') || 'all';
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [orders, setOrders] = useState<OrderData[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const filteredOrders = activeTab === 'all'
-    ? mockOrders
-    : mockOrders.filter((o) => o.status === activeTab);
+  // 退款弹窗
+  const [refundModalOpen, setRefundModalOpen] = useState(false);
+  const [refundOrderId, setRefundOrderId] = useState('');
+  const [refundReason, setRefundReason] = useState('');
+  const [refundSubmitting, setRefundSubmitting] = useState(false);
+
+  const fetchOrders = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params: { page: number; pageSize: number; status?: string } = {
+        page,
+        pageSize: PAGE_SIZE,
+      };
+      if (activeTab !== 'all') {
+        params.status = activeTab;
+      }
+      const res = await orderService.getOrders(params);
+      setOrders(res.list);
+      setTotal(res.total);
+    } catch {
+      toast.error('获取订单列表失败');
+    } finally {
+      setLoading(false);
+    }
+  }, [page, activeTab]);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
+
+  const handleTabChange = (key: string) => {
+    setActiveTab(key);
+    setPage(1);
+    if (key === 'all') {
+      setSearchParams({});
+    } else {
+      setSearchParams({ status: key });
+    }
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+  };
+
+  const handleCancel = async (orderId: string) => {
+    if (!window.confirm('确定要取消该订单吗？')) return;
+    setActionLoading(orderId);
+    try {
+      await orderService.cancelOrder(orderId);
+      toast.success('订单已取消');
+      fetchOrders();
+    } catch {
+      toast.error('取消订单失败');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleConfirm = async (orderId: string) => {
+    if (!window.confirm('确认已收到商品？')) return;
+    setActionLoading(orderId);
+    try {
+      await orderService.confirmOrder(orderId);
+      toast.success('已确认收货');
+      fetchOrders();
+    } catch {
+      toast.error('确认收货失败');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const openRefundModal = (orderId: string) => {
+    setRefundOrderId(orderId);
+    setRefundReason('');
+    setRefundModalOpen(true);
+  };
+
+  const handleRefundSubmit = async () => {
+    if (!refundReason.trim()) {
+      toast.warning('请填写退款原因');
+      return;
+    }
+    setRefundSubmitting(true);
+    try {
+      await orderService.refundOrder(refundOrderId, { reason: refundReason });
+      toast.success('退款申请已提交');
+      setRefundModalOpen(false);
+      fetchOrders();
+    } catch {
+      toast.error('退款申请失败');
+    } finally {
+      setRefundSubmitting(false);
+    }
+  };
+
+  const getOrderActions = (order: OrderData) => {
+    const actions: React.ReactNode[] = [];
+    const isLoading = actionLoading === order.id;
+
+    if (order.status === 'PENDING_SHIPMENT') {
+      actions.push(
+        <Button
+          key="cancel"
+          variant="outline"
+          size="sm"
+          loading={isLoading}
+          onClick={() => handleCancel(order.id)}
+        >
+          取消订单
+        </Button>
+      );
+    }
+    if (order.status === 'SHIPPED') {
+      actions.push(
+        <Button
+          key="confirm"
+          variant="primary"
+          size="sm"
+          loading={isLoading}
+          onClick={() => handleConfirm(order.id)}
+        >
+          确认收货
+        </Button>
+      );
+      actions.push(
+        <Button
+          key="refund"
+          variant="outline"
+          size="sm"
+          onClick={() => openRefundModal(order.id)}
+        >
+          申请退款
+        </Button>
+      );
+    }
+    if (order.status === 'COMPLETED') {
+      actions.push(
+        <Button
+          key="refund"
+          variant="outline"
+          size="sm"
+          onClick={() => openRefundModal(order.id)}
+        >
+          申请退款
+        </Button>
+      );
+    }
+
+    actions.push(
+      <Link
+        key="detail"
+        to={`/order/detail/${order.id}`}
+        className="px-4 py-2 border border-outline-variant rounded text-label-sm font-label-sm hover:bg-surface-container-low transition-all"
+      >
+        查看详情
+      </Link>
+    );
+
+    return actions;
+  };
+
+  const formatPrice = (price: string | number) => {
+    const num = typeof price === 'string' ? parseFloat(price) : price;
+    return num.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+  };
 
   return (
     <div className="flex flex-col gap-stack-md">
       <div className="flex justify-between items-center">
         <h2 className="font-h3 text-h3 text-primary">我的订单</h2>
         <span className="font-caption text-caption text-on-surface-variant">
-          共 {filteredOrders.length} 个订单
+          共 {total} 个订单
         </span>
       </div>
 
       {/* Tabs */}
-      <Tabs items={tabItems} activeKey={activeTab} onChange={setActiveTab} />
+      <Tabs items={tabItems} activeKey={activeTab} onChange={handleTabChange} />
 
       {/* Order List */}
-      <div className="flex flex-col gap-4">
-        {filteredOrders.length === 0 ? (
-          <div className="text-center py-16 text-on-surface-variant bg-surface-container-lowest border border-surface-variant rounded-lg">
-            <Icon name="inbox" size={48} className="mx-auto mb-4 text-outline" />
-            <p className="font-body-md text-body-md">暂无相关订单</p>
-          </div>
-        ) : (
-          filteredOrders.map((order) => (
-            <div
-              key={order.id}
-              className="bg-surface-container-lowest border border-surface-variant rounded-lg overflow-hidden hover:shadow-[0px_4px_12px_rgba(0,0,0,0.04)] transition-shadow"
-            >
-              {/* Order Header */}
-              <div className="px-6 py-4 border-b border-surface-variant flex flex-col md:flex-row justify-between items-start md:items-center gap-2 bg-surface-container-low/50">
-                <div className="flex items-center gap-4 flex-wrap">
-                  <span className="font-label-sm text-label-sm text-on-surface-variant">
-                    {order.createTime}
-                  </span>
-                  <span className="font-caption text-caption text-secondary">
-                    订单号: {order.orderNo}
-                  </span>
-                </div>
-                <span className={`font-label-sm text-label-sm font-semibold ${statusColorMap[order.status]}`}>
-                  {order.statusLabel}
-                </span>
-              </div>
-
-              {/* Order Items */}
-              <div className="divide-y divide-surface-variant">
-                {order.items.map((item, idx) => (
-                  <div key={idx} className="px-6 py-4 flex items-center gap-4">
-                    <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0 flex items-center justify-center">
-                      {item.image ? (
-                        <img src={item.image} alt={item.name} className="w-full h-full object-cover rounded" />
-                      ) : (
-                        <Icon name="inventory_2" size={24} className="text-outline" />
-                      )}
-                    </div>
-                    <div className="flex-grow min-w-0">
-                      <h4 className="font-label-sm text-label-sm text-primary truncate">{item.name}</h4>
-                      <p className="font-caption text-caption text-secondary mt-1">{item.spec}</p>
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <p className="font-label-sm text-label-sm text-on-surface">¥{item.price.toLocaleString()}</p>
-                      <p className="font-caption text-caption text-secondary">x{item.quantity}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Order Footer */}
-              <div className="px-6 py-4 border-t border-surface-variant flex justify-between items-center">
-                <span className="font-body-md text-body-md text-on-surface">
-                  合计: <span className="font-h3 text-h3 text-primary">¥{order.totalAmount.toLocaleString()}</span>
-                </span>
-                <div className="flex gap-3">
-                  {order.status === 'pending' && (
-                    <button className="px-4 py-2 bg-primary text-on-primary rounded text-label-sm font-label-sm hover:opacity-90 transition-opacity">
-                      去付款
-                    </button>
-                  )}
-                  {order.status === 'delivered' && (
-                    <button className="px-4 py-2 bg-primary text-on-primary rounded text-label-sm font-label-sm hover:opacity-90 transition-opacity">
-                      确认收货
-                    </button>
-                  )}
-                  {order.status === 'completed' && (
-                    <button className="px-4 py-2 border border-outline-variant rounded text-label-sm font-label-sm hover:bg-surface-container-low transition-all">
-                      再次购买
-                    </button>
-                  )}
-                  <Link
-                    to={`/order/detail/${order.id}`}
-                    className="px-4 py-2 border border-outline-variant rounded text-label-sm font-label-sm hover:bg-surface-container-low transition-all"
-                  >
-                    查看详情
-                  </Link>
-                </div>
-              </div>
+      {loading ? (
+        <Loading fullscreen />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {orders.length === 0 ? (
+            <div className="text-center py-16 text-on-surface-variant bg-surface-container-lowest border border-surface-variant rounded-lg">
+              <Icon name="inbox" size={48} className="mx-auto mb-4 text-outline" />
+              <p className="font-body-md text-body-md">暂无相关订单</p>
             </div>
-          ))
-        )}
-      </div>
+          ) : (
+            orders.map((order) => (
+              <div
+                key={order.id}
+                className="bg-surface-container-lowest border border-surface-variant rounded-lg overflow-hidden hover:shadow-[0px_4px_12px_rgba(0,0,0,0.04)] transition-shadow"
+              >
+                {/* Order Header */}
+                <div className="px-6 py-4 border-b border-surface-variant flex flex-col md:flex-row justify-between items-start md:items-center gap-2 bg-surface-container-low/50">
+                  <div className="flex items-center gap-4 flex-wrap">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">
+                      {new Date(order.createdAt).toLocaleString('zh-CN')}
+                    </span>
+                    <span className="font-caption text-caption text-secondary">
+                      订单号: {order.orderNo}
+                    </span>
+                  </div>
+                  <span className={`font-label-sm text-label-sm font-semibold ${statusColorMap[order.status] || 'text-gray-500'}`}>
+                    {statusLabelMap[order.status] || order.status}
+                  </span>
+                </div>
+
+                {/* Order Items */}
+                <div className="divide-y divide-surface-variant">
+                  {order.items.map((item) => (
+                    <div key={item.id} className="px-6 py-4 flex items-center gap-4">
+                      <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0 flex items-center justify-center overflow-hidden">
+                        {item.image ? (
+                          <img src={item.image} alt={item.productName} className="w-full h-full object-cover rounded" />
+                        ) : (
+                          <Icon name="inventory_2" size={24} className="text-outline" />
+                        )}
+                      </div>
+                      <div className="flex-grow min-w-0">
+                        <h4 className="font-label-sm text-label-sm text-primary truncate">{item.productName}</h4>
+                        <p className="font-caption text-caption text-secondary mt-1">
+                          {Object.values(item.specsSnapshot || {}).join(' / ')}
+                        </p>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <p className="font-label-sm text-label-sm text-on-surface">¥{formatPrice(item.price)}</p>
+                        <p className="font-caption text-caption text-secondary">x{item.quantity}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Order Footer */}
+                <div className="px-6 py-4 border-t border-surface-variant flex justify-between items-center">
+                  <span className="font-body-md text-body-md text-on-surface">
+                    合计: <span className="font-h3 text-h3 text-primary">¥{formatPrice(order.totalAmount)}</span>
+                  </span>
+                  <div className="flex gap-3">
+                    {getOrderActions(order)}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {!loading && total > PAGE_SIZE && (
+        <Pagination
+          current={page}
+          total={total}
+          pageSize={PAGE_SIZE}
+          onChange={handlePageChange}
+        />
+      )}
+
+      {/* Refund Modal */}
+      <Modal open={refundModalOpen} onClose={() => setRefundModalOpen(false)} title="申请退款">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <label className="font-label-sm text-label-sm text-on-surface">退款原因</label>
+            <textarea
+              className="w-full h-32 bg-surface-bright border border-outline-variant rounded-lg p-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors resize-none"
+              placeholder="请描述退款原因..."
+              value={refundReason}
+              onChange={(e) => setRefundReason(e.target.value)}
+            />
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <Button variant="outline" onClick={() => setRefundModalOpen(false)}>
+              取消
+            </Button>
+            <Button variant="primary" loading={refundSubmitting} onClick={handleRefundSubmit}>
+              提交申请
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

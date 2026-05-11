@@ -112,6 +112,9 @@ export interface Address {
   province: string;
   city: string;
   district: string;
+  provinceCode?: string;
+  cityCode?: string;
+  districtCode?: string;
   detail: string;
   isDefault: boolean;
   tag?: string;
