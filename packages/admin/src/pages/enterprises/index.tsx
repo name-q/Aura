@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Table, Button, Space, Input, Select, Tag, Card, message, Modal, Form, Descriptions,
+  Table, Button, Space, Input, Select, Tag, Card, message, Modal, Form,
 } from 'antd';
 import { SearchOutlined, PlusOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import { getEnterprises, createEnterprise, updateEnterprise, auditEnterprise, type Enterprise } from '@/services/enterprise';

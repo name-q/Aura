@@ -9,7 +9,9 @@ async function main() {
   // 1. 创建角色
   const adminRole = await prisma.role.upsert({
     where: { name: 'admin' },
-    update: {},
+    update: {
+      permissions: JSON.stringify(['*']),
+    },
     create: {
       name: 'admin',
       description: '超级管理员',
@@ -25,9 +27,12 @@ async function main() {
       name: 'operator',
       description: '运营人员',
       permissions: JSON.stringify([
-        'product:read', 'product:write',
-        'order:read', 'order:write',
-        'enterprise:read',
+        'dashboard:view',
+        'product:view', 'product:create', 'product:edit',
+        'category:view',
+        'order:view', 'order:edit', 'order:ship',
+        'enterprise:view',
+        'inventory:view',
       ]),
       isSystem: true,
     },
@@ -40,9 +45,8 @@ async function main() {
       name: 'customer',
       description: '企业客户',
       permissions: JSON.stringify([
-        'product:read',
-        'order:read', 'order:create',
-        'address:read', 'address:write',
+        'product:view',
+        'order:view',
       ]),
       isSystem: true,
     },
@@ -104,31 +108,41 @@ async function main() {
 
   // 5. 创建商品分类
   const categories = [
-    { name: '办公用品', icon: 'FileTextOutlined', sort: 1 },
-    { name: '电子设备', icon: 'LaptopOutlined', sort: 2 },
-    { name: '劳保用品', icon: 'SafetyOutlined', sort: 3 },
-    { name: '清洁用品', icon: 'ClearOutlined', sort: 4 },
-    { name: '食品饮料', icon: 'CoffeeOutlined', sort: 5 },
+    { name: '办公用品', icon: 'FileText', sort: 1 },
+    { name: '电子设备', icon: 'Laptop', sort: 2 },
+    { name: '劳保用品', icon: 'HardHat', sort: 3 },
+    { name: '清洁用品', icon: 'Sparkles', sort: 4 },
+    { name: '食品饮料', icon: 'Coffee', sort: 5 },
   ];
 
   for (const cat of categories) {
-    await prisma.category.create({ data: cat });
+    await prisma.category.upsert({
+      where: { id: `cat-${cat.sort}` },
+      update: { icon: cat.icon },
+      create: { id: `cat-${cat.sort}`, ...cat },
+    });
   }
   console.log('✅ Categories created');
 
   // 6. 系统配置
   const configs = [
-    { key: 'site_name', value: '灵光集采', group: 'general' },
-    { key: 'site_logo', value: '/logo.png', group: 'general' },
-    { key: 'order_auto_cancel_minutes', value: '30', group: 'order' },
-    { key: 'order_auto_complete_days', value: '7', group: 'order' },
-    { key: 'recharge_min_amount', value: '1000', group: 'finance' },
+    { key: 'siteName', value: 'Aura灵光', group: 'general' },
+    { key: 'contactPhone', value: '400-800-0000', group: 'general' },
+    { key: 'contactEmail', value: 'support@aura.com', group: 'general' },
+    { key: 'address', value: '', group: 'general' },
+    { key: 'shippingFee', value: '0', group: 'order' },
+    { key: 'shippingFreeThreshold', value: '99', group: 'order' },
+    { key: 'orderAutoCloseMinutes', value: '30', group: 'order' },
+    { key: 'orderAutoConfirmDays', value: '7', group: 'order' },
+    { key: 'copyright', value: '© 2025 Aura 灵光', group: 'general' },
+    { key: 'icp', value: '', group: 'general' },
+    { key: 'stockAlertThreshold', value: '10', group: 'inventory' },
   ];
 
   for (const config of configs) {
     await prisma.systemConfig.upsert({
       where: { key: config.key },
-      update: { value: config.value },
+      update: { value: config.value, group: config.group },
       create: config,
     });
   }

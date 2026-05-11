@@ -1,0 +1,50 @@
+.icon-picker-dropdown {
+  max-height: 320px;
+  overflow-y: auto;
+
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+
+    .icon-item {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+
+      &:hover {
+        background: #f0f0f0;
+      }
+
+      &.active {
+        background: #e6f4ff;
+        border-color: #1677ff;
+      }
+    }
+  }
+}
+
+.icon-picker-trigger {
+  padding: 6px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  cursor: pointer;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  transition: border-color 0.2s;
+
+  &:hover {
+    border-color: #1677ff;
+  }
+
+  .placeholder {
+    color: #bfbfbf;
+  }
+}

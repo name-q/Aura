@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Table, Button, Space, Card, message, Modal, Form, Input, InputNumber, Switch } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { getCategories, createCategory, updateCategory, deleteCategory, type Category } from '@/services/product';
+import IconPicker from '@/components/IconPicker';
+import * as LucideIcons from 'lucide-react';
 import type { ColumnsType } from 'antd/es/table';
 
 const CategoryList: React.FC = () => {
@@ -60,9 +62,28 @@ const CategoryList: React.FC = () => {
     setModalVisible(true);
   };
 
+  const renderIcon = (iconName: string | undefined) => {
+    if (!iconName) return <span style={{ color: '#ccc' }}>-</span>;
+    const IconComponent = (LucideIcons as any)[iconName];
+    if (IconComponent) {
+      return <IconComponent size={18} />;
+    }
+    return <span style={{ color: '#999' }}>{iconName}</span>;
+  };
+
   const columns: ColumnsType<Category> = [
     { title: '分类名称', dataIndex: 'name' },
-    { title: '图标', dataIndex: 'icon', width: 120 },
+    {
+      title: '图标',
+      dataIndex: 'icon',
+      width: 120,
+      render: (icon: string) => (
+        <Space>
+          {renderIcon(icon)}
+          {icon && <span style={{ fontSize: 12, color: '#666' }}>{icon}</span>}
+        </Space>
+      ),
+    },
     { title: '排序', dataIndex: 'sort', width: 80 },
     {
       title: '状态',
@@ -103,7 +124,7 @@ const CategoryList: React.FC = () => {
             <Input placeholder="分类名称" />
           </Form.Item>
           <Form.Item name="icon" label="图标">
-            <Input placeholder="Ant Design 图标名" />
+            <IconPicker />
           </Form.Item>
           <Form.Item name="sort" label="排序" initialValue={0}>
             <InputNumber min={0} />

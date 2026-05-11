@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Table, Button, Space, Input, Select, Tag, Modal, message, Card, Image, Popconfirm,
+  Table, Button, Space, Input, Select, Tag, message, Card, Image, Popconfirm,
 } from 'antd';
 import {
-  PlusOutlined, SearchOutlined, EditOutlined, DeleteOutlined,
+  PlusOutlined, SearchOutlined, EditOutlined, DeleteOutlined, PictureOutlined,
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { getProducts, deleteProduct, batchUpdateStatus, type Product } from '@/services/product';
@@ -78,13 +78,17 @@ const ProductList: React.FC = () => {
     {
       title: '商品图片',
       dataIndex: 'images',
-      width: 80,
+      width: 100,
       render: (images: Product['images']) => {
         const mainImg = images?.find((i) => i.type === 'MAIN') || images?.[0];
         return mainImg ? (
-          <Image src={mainImg.url} width={48} height={48} style={{ objectFit: 'cover', borderRadius: 6 }} />
+          <div className="product-img-cell">
+            <Image src={mainImg.url} width={60} height={60} style={{ objectFit: 'cover', borderRadius: 8 }} />
+          </div>
         ) : (
-          <div style={{ width: 48, height: 48, background: '#f5f5f5', borderRadius: 6 }} />
+          <div className="product-img-placeholder">
+            <PictureOutlined />
+          </div>
         );
       },
     },

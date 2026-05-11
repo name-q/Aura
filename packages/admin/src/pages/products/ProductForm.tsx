@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Form, Input, Select, Button, Card, Space, InputNumber, Upload, message, Divider, Switch, Table,
+  Form, Input, Select, Button, Card, Space, InputNumber, Upload, message, Table,
 } from 'antd';
 import { PlusOutlined, DeleteOutlined, ArrowLeftOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
