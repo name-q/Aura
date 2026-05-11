@@ -7,7 +7,7 @@ const router = Router();
 
 router.use(authenticate);
 
-/** 权限定义列表 - 导出供 index.ts 使用 */
+/** 权限定义列表 */
 export const PERMISSIONS = [
   { code: 'dashboard:view', name: '仪表盘查看', module: 'dashboard' },
   { code: 'product:view', name: '商品查看', module: 'product' },
@@ -18,6 +18,8 @@ export const PERMISSIONS = [
   { code: 'category:create', name: '分类创建', module: 'category' },
   { code: 'category:edit', name: '分类编辑', module: 'category' },
   { code: 'category:delete', name: '分类删除', module: 'category' },
+  { code: 'inventory:view', name: '库存查看', module: 'inventory' },
+  { code: 'inventory:edit', name: '库存操作', module: 'inventory' },
   { code: 'order:view', name: '订单查看', module: 'order' },
   { code: 'order:edit', name: '订单编辑', module: 'order' },
   { code: 'order:ship', name: '订单发货', module: 'order' },
@@ -39,6 +41,20 @@ export const PERMISSIONS = [
   { code: 'setting:view', name: '系统设置查看', module: 'setting' },
   { code: 'setting:edit', name: '系统设置编辑', module: 'setting' },
 ];
+
+// GET /api/roles/permissions - 权限列表
+router.get('/permissions', (_req: Request, res: Response) => {
+  // 按 module 分组返回
+  const grouped = PERMISSIONS.reduce<Record<string, { key: string; label: string; group: string }[]>>((acc, p) => {
+    if (!acc[p.module]) acc[p.module] = [];
+    acc[p.module].push({ key: p.code, label: p.name, group: p.module });
+    return acc;
+  }, {});
+
+  // 扁平化为数组
+  const result = Object.values(grouped).flat();
+  success(res, result);
+});
 
 // GET /api/roles - 角色列表
 router.get('/', async (_req: Request, res: Response) => {

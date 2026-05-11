@@ -28,7 +28,8 @@ const RolesPage: React.FC = () => {
     setLoading(true);
     try {
       const res: any = await getRoles();
-      setRoles(res.data || []);
+      // axios 拦截器返回 {code, data, message}，数据在 res.data
+      setRoles(Array.isArray(res.data) ? res.data : (Array.isArray(res) ? res : []));
     } catch (e: any) {
       message.error(e.message || '获取角色列表失败');
     } finally {
@@ -39,7 +40,7 @@ const RolesPage: React.FC = () => {
   const fetchPermissions = async () => {
     try {
       const res: any = await getPermissions();
-      setPermissions(res.data || []);
+      setPermissions(Array.isArray(res.data) ? res.data : (Array.isArray(res) ? res : []));
     } catch (e: any) {
       message.error(e.message || '获取权限列表失败');
     }
@@ -109,6 +110,19 @@ const RolesPage: React.FC = () => {
     return acc;
   }, {});
 
+  const groupLabels: Record<string, string> = {
+    dashboard: '仪表盘',
+    product: '商品管理',
+    category: '分类管理',
+    inventory: '库存管理',
+    order: '订单管理',
+    enterprise: '企业管理',
+    finance: '财务管理',
+    user: '用户管理',
+    role: '角色管理',
+    setting: '系统设置',
+  };
+
   const columns: ColumnsType<Role> = [
     {
       title: '角色名称',
@@ -148,11 +162,13 @@ const RolesPage: React.FC = () => {
           <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>
             编辑
           </Button>
-          <Popconfirm title="确定删除该角色？" onConfirm={() => handleDelete(record.id)}>
-            <Button type="link" size="small" danger icon={<DeleteOutlined />}>
-              删除
-            </Button>
-          </Popconfirm>
+          {!record.isSystem && (
+            <Popconfirm title="确定删除该角色？" onConfirm={() => handleDelete(record.id)}>
+              <Button type="link" size="small" danger icon={<DeleteOutlined />}>
+                删除
+              </Button>
+            </Popconfirm>
+          )}
         </Space>
       ),
     },
@@ -204,7 +220,7 @@ const RolesPage: React.FC = () => {
               <div className="permission-groups">
                 {Object.entries(permissionGroups).map(([group, perms]) => (
                   <div key={group} className="permission-group">
-                    <div className="group-label">{group}</div>
+                    <div className="group-label">{groupLabels[group] || group}</div>
                     <Checkbox.Group
                       options={perms.map((p) => ({ label: p.label, value: p.key }))}
                     />
@@ -214,16 +230,16 @@ const RolesPage: React.FC = () => {
             ) : (
               <Checkbox.Group>
                 <Space direction="vertical">
-                  <Checkbox value="product:read">商品查看</Checkbox>
-                  <Checkbox value="product:write">商品编辑</Checkbox>
-                  <Checkbox value="order:read">订单查看</Checkbox>
-                  <Checkbox value="order:write">订单处理</Checkbox>
-                  <Checkbox value="finance:read">财务查看</Checkbox>
-                  <Checkbox value="finance:write">财务操作</Checkbox>
-                  <Checkbox value="enterprise:read">企业查看</Checkbox>
-                  <Checkbox value="enterprise:write">企业管理</Checkbox>
-                  <Checkbox value="settings:read">设置查看</Checkbox>
-                  <Checkbox value="settings:write">设置修改</Checkbox>
+                  <Checkbox value="product:view">商品查看</Checkbox>
+                  <Checkbox value="product:edit">商品编辑</Checkbox>
+                  <Checkbox value="order:view">订单查看</Checkbox>
+                  <Checkbox value="order:edit">订单处理</Checkbox>
+                  <Checkbox value="finance:view">财务查看</Checkbox>
+                  <Checkbox value="finance:recharge">财务操作</Checkbox>
+                  <Checkbox value="enterprise:view">企业查看</Checkbox>
+                  <Checkbox value="enterprise:edit">企业管理</Checkbox>
+                  <Checkbox value="setting:view">设置查看</Checkbox>
+                  <Checkbox value="setting:edit">设置修改</Checkbox>
                 </Space>
               </Checkbox.Group>
             )}
