@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Layout, Menu, Avatar, Dropdown, theme } from 'antd';
+import { Layout, Menu, Avatar, Dropdown } from 'antd';
 import {
   DashboardOutlined,
   ShoppingOutlined,
@@ -50,6 +50,7 @@ const menuItems = [
     children: [
       { key: '/settings/general', label: '基础设置' },
       { key: '/settings/roles', label: '角色权限' },
+      { key: '/settings/users', label: '用户管理' },
     ],
   },
 ];
@@ -59,7 +60,6 @@ const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuthStore();
-  const { token: themeToken } = theme.useToken();
 
   const handleMenuClick = ({ key }: { key: string }) => {
     navigate(key);
