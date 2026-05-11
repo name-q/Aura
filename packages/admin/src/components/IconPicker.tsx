@@ -14,8 +14,8 @@ const allIconNames = Object.keys(LucideIcons).filter(
     (LucideIcons as any)[key].$$typeof
 );
 
-// 6列 x 8行 = 48 个图标一页
-const PAGE_SIZE = 48;
+// 5列 x 8行 = 40 个图标一页
+const PAGE_SIZE = 40;
 
 interface IconPickerProps {
   value?: string;
@@ -76,9 +76,11 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
         open={open}
         onCancel={() => setOpen(false)}
         footer={null}
-        width={680}
+        width={560}
         destroyOnClose
         centered
+        zIndex={1100}
+        styles={{ body: { padding: '16px 20px', overflow: 'hidden' } }}
       >
         <Input
           placeholder="搜索图标名称..."
@@ -96,8 +98,8 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(6, 1fr)',
-                gap: 10,
+                gridTemplateColumns: 'repeat(5, 1fr)',
+                gap: 8,
               }}
             >
               {pagedIcons.map((name) => (
@@ -109,13 +111,14 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '12px 4px 8px',
+                    padding: '10px 4px 6px',
                     borderRadius: 8,
                     cursor: 'pointer',
                     border: value === name ? '2px solid #1677ff' : '1px solid #f0f0f0',
                     background: value === name ? '#e6f4ff' : '#fafafa',
                     transition: 'all 0.2s',
-                    minHeight: 68,
+                    minHeight: 64,
+                    overflow: 'hidden',
                   }}
                   onMouseEnter={(e) => {
                     if (value !== name) {
@@ -134,7 +137,7 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
                   <span
                     style={{
                       fontSize: 10,
-                      marginTop: 6,
+                      marginTop: 4,
                       color: '#666',
                       textAlign: 'center',
                       overflow: 'hidden',
@@ -150,7 +153,7 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
                 </div>
               ))}
             </div>
-            <div style={{ textAlign: 'center', marginTop: 16 }}>
+            <div style={{ textAlign: 'center', marginTop: 12 }}>
               <Pagination
                 size="small"
                 current={page}
