@@ -5,7 +5,12 @@ import * as LucideIcons from 'lucide-react';
 
 // 获取所有图标名称（排除非组件导出）
 const allIconNames = Object.keys(LucideIcons).filter(
-  (key) => key !== 'default' && key !== 'createLucideIcon' && key !== 'icons' && typeof (LucideIcons as any)[key] === 'object' && (LucideIcons as any)[key].$$typeof
+  (key) =>
+    key !== 'default' &&
+    key !== 'createLucideIcon' &&
+    key !== 'icons' &&
+    typeof (LucideIcons as any)[key] === 'object' &&
+    (LucideIcons as any)[key].$$typeof
 );
 
 const PAGE_SIZE = 60;
@@ -69,25 +74,31 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
         open={open}
         onCancel={() => setOpen(false)}
         footer={null}
-        width={640}
+        width={560}
         destroyOnClose
+        styles={{ body: { maxHeight: '60vh', overflowY: 'auto' } }}
       >
         <Input
           placeholder="搜索图标名称..."
           prefix={<SearchOutlined />}
           value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           allowClear
           style={{ marginBottom: 16 }}
         />
         {pagedIcons.length > 0 ? (
           <>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(6, 1fr)',
-              gap: 8,
-              marginBottom: 16,
-            }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(5, 1fr)',
+                gap: 8,
+                marginBottom: 16,
+              }}
+            >
               {pagedIcons.map((name) => (
                 <div
                   key={name}
@@ -96,18 +107,37 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
+                    justifyContent: 'center',
                     padding: '12px 4px',
                     borderRadius: 8,
                     cursor: 'pointer',
                     border: value === name ? '2px solid #111' : '1px solid #f0f0f0',
                     background: value === name ? '#fafafa' : '#fff',
                     transition: 'all 0.2s',
+                    minHeight: 64,
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = '#f5f5f5'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = value === name ? '#fafafa' : '#fff'; }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = '#f5f5f5';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = value === name ? '#fafafa' : '#fff';
+                  }}
                 >
                   {renderIcon(name)}
-                  <span style={{ fontSize: 10, marginTop: 4, color: '#666', textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%', whiteSpace: 'nowrap' }}>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      marginTop: 6,
+                      color: '#666',
+                      textAlign: 'center',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      width: '100%',
+                      whiteSpace: 'nowrap',
+                      padding: '0 2px',
+                    }}
+                    title={name}
+                  >
                     {name}
                   </span>
                 </div>
