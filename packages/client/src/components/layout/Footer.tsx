@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useConfigStore } from '@/stores/config';
 
 export interface FooterProps {
   variant?: 'full' | 'simple';
@@ -12,6 +13,17 @@ export interface FooterProps {
  * - simple: single-row (brand + links + copyright) for auth pages
  */
 export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = '' }) => {
+  const { config, loaded, fetchConfig } = useConfigStore();
+
+  useEffect(() => {
+    if (!loaded) {
+      fetchConfig();
+    }
+  }, [loaded, fetchConfig]);
+
+  const copyrightText = config.copyright || '© 2026 Aura (灵光) 采购解决方案。保留所有权利。';
+  const icpText = config.icp;
+
   if (variant === 'simple') {
     return (
       <footer className={`w-full border-t border-surface-variant bg-surface-container-lowest mt-auto ${className}`}>
@@ -47,7 +59,8 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
             </Link>
           </div>
           <div className="font-caption text-caption text-outline">
-            © 2026 Aura (灵光) 采购解决方案。保留所有权利。
+            {copyrightText}
+            {icpText && <span className="ml-2">{icpText}</span>}
           </div>
         </div>
       </footer>
@@ -114,8 +127,13 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
       {/* Copyright */}
       <div className="max-w-[1280px] mx-auto px-6 mt-12 pt-8 border-t border-surface-container text-center">
         <p className="font-body-md text-on-surface-variant">
-          © 2026 Aura (灵光). All rights reserved.
+          {copyrightText}
         </p>
+        {icpText && (
+          <p className="font-caption text-on-surface-variant mt-2">
+            {icpText}
+          </p>
+        )}
       </div>
     </footer>
   );

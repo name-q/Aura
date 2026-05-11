@@ -1,0 +1,38 @@
+import { Router, Request, Response } from 'express';
+import { PrismaClient } from '@prisma/client';
+import { success, fail } from '../../utils/response.js';
+
+const router = Router();
+const prisma = new PrismaClient();
+
+// GET /api/client/config - 获取公开配置（运费、版权等）
+router.get('/', async (_req: Request, res: Response) => {
+  try {
+    const configs = await prisma.systemConfig.findMany({
+      where: {
+        key: {
+          in: [
+            'siteName',
+            'shippingFee',
+            'shippingFreeThreshold',
+            'copyright',
+            'icp',
+            'contactPhone',
+            'contactEmail',
+          ],
+        },
+      },
+    });
+
+    const result: Record<string, string> = {};
+    for (const item of configs) {
+      result[item.key] = item.value;
+    }
+
+    success(res, result);
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+export default router;

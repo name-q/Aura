@@ -7,12 +7,14 @@ import { useCartStore } from '../../stores/cart';
 import { useUserStore } from '../../stores/user';
 import { addressService } from '../../services/address';
 import { balanceService } from '../../services/balance';
-import api from '../../services/api';
+import api from "../../services/api";
+import { useConfigStore } from "../../stores/config";
 import type { Address } from '../../types';
 
 const CheckoutPage: React.FC = () => {
   const { items, checkedItems, totalPrice, fetchCart } = useCartStore();
   const isLoggedIn = useUserStore((s) => s.isLoggedIn);
+  const { config, loaded: configLoaded, fetchConfig } = useConfigStore();
   const navigate = useNavigate();
 
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -54,6 +56,11 @@ const CheckoutPage: React.FC = () => {
     };
     loadData();
   }, [isLoggedIn, navigate]);
+
+  // 加载站点配置（运费等）
+  useEffect(() => {
+    if (!configLoaded) fetchConfig();
+  }, [configLoaded, fetchConfig]);
 
   // 防御性处理
   const safeItems = Array.isArray(items) ? items : [];
@@ -101,6 +108,11 @@ const CheckoutPage: React.FC = () => {
     }
   };
 
+
+  // 计算运费
+  const subtotal = totalPrice();
+  const shippingFee = config.shippingFreeThreshold > 0 && subtotal >= config.shippingFreeThreshold ? 0 : config.shippingFee;
+  const orderTotal = subtotal + shippingFee;
   if (pageLoading) {
     return (
       <main className="flex-grow max-w-[1280px] mx-auto px-6 w-full py-stack-lg">
@@ -239,13 +251,13 @@ const CheckoutPage: React.FC = () => {
               </div>
               <div className="flex justify-between">
                 <span className="font-body-md text-body-md text-on-surface-variant">运费</span>
-                <span className="font-body-md text-body-md text-primary">免运费</span>
+<span className="font-body-md text-body-md text-primary">{shippingFee === 0 ? "免运费" : `¥ ${shippingFee.toFixed(2)}`}</span>
               </div>
             </div>
             <div className="flex justify-between mb-6">
               <span className="font-label-sm text-label-sm text-primary font-medium">应付总额</span>
               <span className="font-h3 text-h3 text-primary">
-                ¥ {totalPrice().toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                ¥ {orderTotal.toLocaleString("zh-CN", { minimumFractionDigits: 2 })}
               </span>
             </div>
             <Button

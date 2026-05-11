@@ -7,6 +7,7 @@ import addressRouter from './address.js';
 import orderRouter from './order.js';
 import balanceRouter from './balance.js';
 import invoiceRouter from './invoice.js';
+import configRouter from './config.js';
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use('/addresses', addressRouter);
 router.use('/orders', orderRouter);
 router.use('/balance', balanceRouter);
 router.use('/invoices', invoiceRouter);
+router.use('/config', configRouter);
 
 export default router;

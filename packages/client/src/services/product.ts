@@ -150,7 +150,7 @@ export const productService = {
 
   getCategories: async (): Promise<Category[]> => {
     try {
-      const res = await api.get('/categories');
+      const res = await api.get('/client/products/categories');
       return ensureArray<Category>(res);
     } catch {
       return mockCategories;
