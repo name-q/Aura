@@ -9,6 +9,8 @@ import financeRouter from './finance.js';
 import dashboardRouter from './dashboard.js';
 import roleRouter, { PERMISSIONS } from './role.js';
 import settingRouter from './setting.js';
+import userRouter from './user.js';
+import inventoryRouter from './inventory.js';
 import clientRouter from './client/index.js';
 import regionRouter from './region.js';
 import { authenticate } from '../middlewares/auth.js';
@@ -26,6 +28,8 @@ router.use('/finance', financeRouter);
 router.use('/dashboard', dashboardRouter);
 router.use('/roles', roleRouter);
 router.use('/settings', settingRouter);
+router.use('/users', userRouter);
+router.use('/inventory', inventoryRouter);
 router.use('/regions', regionRouter);
 router.use('/client', clientRouter);
 

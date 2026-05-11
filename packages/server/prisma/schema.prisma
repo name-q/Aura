@@ -128,6 +128,7 @@ enum ProductStatus {
 }
 
 model ProductSku {
+
   id        String  @id @default(cuid())
   productId String  @map("product_id")
   specs     Json    // e.g. {"颜色": "黑色", "尺寸": "L"}
@@ -140,6 +141,7 @@ model ProductSku {
   product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems OrderItem[]
   carts      Cart[]
+  stockLogs  StockLog[]
 
   @@map("product_skus")
 }
@@ -400,4 +402,27 @@ model Cart {
 
   @@unique([userId, skuId])
   @@map("carts")
+}
+
+// ==================== 库存日志 ====================
+
+model StockLog {
+  id         String   @id @default(cuid())
+  skuId      String   @map("sku_id")
+  type       StockLogType
+  quantity   Int
+  stockAfter Int      @map("stock_after")
+  remark     String?
+  operatorId String   @map("operator_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  sku ProductSku @relation(fields: [skuId], references: [id])
+
+  @@map("stock_logs")
+}
+
+enum StockLogType {
+  IN
+  OUT
+  ADJUST
 }
