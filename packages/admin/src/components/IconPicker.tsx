@@ -3,18 +3,19 @@ import { Input, Modal, Button, Space, Pagination, Empty } from 'antd';
 import { SearchOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import * as LucideIcons from 'lucide-react';
 
-// 获取所有图标名称（排除非组件导出）
+// 只保留不带 Icon 后缀的名称，避免重复
 const allIconNames = Object.keys(LucideIcons).filter(
   (key) =>
     key !== 'default' &&
     key !== 'createLucideIcon' &&
     key !== 'icons' &&
+    !key.endsWith('Icon') &&
     typeof (LucideIcons as any)[key] === 'object' &&
     (LucideIcons as any)[key].$$typeof
 );
 
-// 8列 x 8行 = 64 个图标一页，刚好铺满不需要滚动
-const PAGE_SIZE = 64;
+// 6列 x 8行 = 48 个图标一页
+const PAGE_SIZE = 48;
 
 interface IconPickerProps {
   value?: string;
@@ -49,7 +50,7 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
   const renderIcon = (name: string) => {
     const IconComponent = (LucideIcons as any)[name];
     if (!IconComponent) return null;
-    return <IconComponent size={22} />;
+    return <IconComponent size={24} />;
   };
 
   return (
@@ -75,7 +76,7 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
         open={open}
         onCancel={() => setOpen(false)}
         footer={null}
-        width={720}
+        width={680}
         destroyOnClose
         centered
       >
@@ -95,8 +96,8 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(8, 1fr)',
-                gap: 8,
+                gridTemplateColumns: 'repeat(6, 1fr)',
+                gap: 10,
               }}
             >
               {pagedIcons.map((name) => (
@@ -108,23 +109,23 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '10px 4px',
+                    padding: '12px 4px 8px',
                     borderRadius: 8,
                     cursor: 'pointer',
                     border: value === name ? '2px solid #1677ff' : '1px solid #f0f0f0',
-                    background: value === name ? '#e6f4ff' : '#fff',
+                    background: value === name ? '#e6f4ff' : '#fafafa',
                     transition: 'all 0.2s',
-                    minHeight: 60,
+                    minHeight: 68,
                   }}
                   onMouseEnter={(e) => {
                     if (value !== name) {
-                      e.currentTarget.style.background = '#f5f5f5';
+                      e.currentTarget.style.background = '#f0f0f0';
                       e.currentTarget.style.borderColor = '#d9d9d9';
                     }
                   }}
                   onMouseLeave={(e) => {
                     if (value !== name) {
-                      e.currentTarget.style.background = '#fff';
+                      e.currentTarget.style.background = '#fafafa';
                       e.currentTarget.style.borderColor = '#f0f0f0';
                     }
                   }}
@@ -133,8 +134,8 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
                   <span
                     style={{
                       fontSize: 10,
-                      marginTop: 4,
-                      color: '#888',
+                      marginTop: 6,
+                      color: '#666',
                       textAlign: 'center',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -144,7 +145,7 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
                     }}
                     title={name}
                   >
-                    {name.replace(/Icon$/, '')}
+                    {name}
                   </span>
                 </div>
               ))}
