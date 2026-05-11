@@ -13,7 +13,8 @@ const allIconNames = Object.keys(LucideIcons).filter(
     (LucideIcons as any)[key].$$typeof
 );
 
-const PAGE_SIZE = 60;
+// 8列 x 8行 = 64 个图标一页，刚好铺满不需要滚动
+const PAGE_SIZE = 64;
 
 interface IconPickerProps {
   value?: string;
@@ -48,7 +49,7 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
   const renderIcon = (name: string) => {
     const IconComponent = (LucideIcons as any)[name];
     if (!IconComponent) return null;
-    return <IconComponent size={20} />;
+    return <IconComponent size={22} />;
   };
 
   return (
@@ -74,9 +75,9 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
         open={open}
         onCancel={() => setOpen(false)}
         footer={null}
-        width={560}
+        width={720}
         destroyOnClose
-        styles={{ body: { maxHeight: '60vh', overflowY: 'auto' } }}
+        centered
       >
         <Input
           placeholder="搜索图标名称..."
@@ -94,9 +95,8 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(5, 1fr)',
+                gridTemplateColumns: 'repeat(8, 1fr)',
                 gap: 8,
-                marginBottom: 16,
               }}
             >
               {pagedIcons.map((name) => (
@@ -108,27 +108,33 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
                     flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '12px 4px',
+                    padding: '10px 4px',
                     borderRadius: 8,
                     cursor: 'pointer',
-                    border: value === name ? '2px solid #111' : '1px solid #f0f0f0',
-                    background: value === name ? '#fafafa' : '#fff',
+                    border: value === name ? '2px solid #1677ff' : '1px solid #f0f0f0',
+                    background: value === name ? '#e6f4ff' : '#fff',
                     transition: 'all 0.2s',
-                    minHeight: 64,
+                    minHeight: 60,
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = '#f5f5f5';
+                    if (value !== name) {
+                      e.currentTarget.style.background = '#f5f5f5';
+                      e.currentTarget.style.borderColor = '#d9d9d9';
+                    }
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.background = value === name ? '#fafafa' : '#fff';
+                    if (value !== name) {
+                      e.currentTarget.style.background = '#fff';
+                      e.currentTarget.style.borderColor = '#f0f0f0';
+                    }
                   }}
                 >
                   {renderIcon(name)}
                   <span
                     style={{
                       fontSize: 10,
-                      marginTop: 6,
-                      color: '#666',
+                      marginTop: 4,
+                      color: '#888',
                       textAlign: 'center',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -138,12 +144,12 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
                     }}
                     title={name}
                   >
-                    {name}
+                    {name.replace(/Icon$/, '')}
                   </span>
                 </div>
               ))}
             </div>
-            <div style={{ textAlign: 'center' }}>
+            <div style={{ textAlign: 'center', marginTop: 16 }}>
               <Pagination
                 size="small"
                 current={page}
