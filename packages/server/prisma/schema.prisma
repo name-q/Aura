@@ -426,3 +426,37 @@ enum StockLogType {
   OUT
   ADJUST
 }
+
+// ==================== 通知系统 ====================
+
+enum NotificationType {
+  ORDER
+  INVENTORY
+  RECHARGE
+  ENTERPRISE
+  REFUND
+  SYSTEM
+}
+
+enum TargetType {
+  USER
+  ADMIN
+}
+
+model Notification {
+  id         String           @id @default(cuid())
+  type       NotificationType
+  title      String
+  content    String
+  link       String?
+  targetType TargetType       @map("target_type")
+  targetId   String?          @map("target_id")
+  isRead     Boolean          @default(false) @map("is_read")
+  readAt     DateTime?        @map("read_at")
+  createdAt  DateTime         @default(now()) @map("created_at")
+  relatedId  String?          @map("related_id")
+
+  @@index([targetType, targetId, isRead])
+  @@index([createdAt])
+  @@map("notifications")
+}
