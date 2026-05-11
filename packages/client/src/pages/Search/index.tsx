@@ -3,8 +3,17 @@ import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../../components/ProductCard';
 import { Icon } from '../../components/ui/Icon';
 import { Pagination } from '../../components/ui/Pagination';
+import { CustomSelect } from '../../components/ui/CustomSelect';
 import { productService } from '../../services/product';
 import type { Product, SearchParams } from '../../types';
+
+const sortOptions = [
+  { value: '', label: '综合' },
+  { value: 'newest', label: '最新' },
+  { value: 'price_asc', label: '价格升序' },
+  { value: 'price_desc', label: '价格降序' },
+  { value: 'sales', label: '销量' },
+];
 
 const Search: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -67,8 +76,8 @@ const Search: React.FC = () => {
     }
   };
 
-  const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    updateParams({ sortBy: e.target.value || undefined, page: '1' });
+  const handleSortChange = (value: string) => {
+    updateParams({ sortBy: value || undefined, page: '1' });
   };
 
   const handlePageChange = (newPage: number) => {
@@ -127,17 +136,14 @@ const Search: React.FC = () => {
         </div>
         <div className="flex items-center gap-2">
           <span className="font-label-sm text-label-sm text-on-secondary-container">排序方式:</span>
-          <select
-            className="border-none bg-transparent font-label-sm text-label-sm text-primary focus:ring-0 cursor-pointer outline-none"
+          <CustomSelect
+            options={sortOptions}
             value={sortBy || ''}
             onChange={handleSortChange}
-          >
-            <option value="">综合</option>
-            <option value="newest">最新</option>
-            <option value="price_asc">价格升序</option>
-            <option value="price_desc">价格降序</option>
-            <option value="sales">销量</option>
-          </select>
+            placeholder="综合"
+            className="w-[120px]"
+            aria-label="排序方式"
+          />
         </div>
       </div>
 

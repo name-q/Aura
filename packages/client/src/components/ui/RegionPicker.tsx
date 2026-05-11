@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { regionService, type Region } from '../../services/region';
+import { CustomSelect, type SelectOption } from './CustomSelect';
 
 export interface RegionValue {
   provinceCode: string;
@@ -20,6 +21,7 @@ interface RegionPickerProps {
 
 /**
  * 省市区三级联动选择器
+ * 使用 CustomSelect 替代原生 select，避免系统样式
  * 按需加载子级数据，支持搜索
  */
 export const RegionPicker: React.FC<RegionPickerProps> = ({
@@ -46,7 +48,7 @@ export const RegionPicker: React.FC<RegionPickerProps> = ({
       setLoadingProvinces(true);
       try {
         const list = await regionService.getList();
-        setProvinces(list);
+        setProvinces(Array.isArray(list) ? list : []);
       } catch {
         setProvinces([]);
       } finally {
@@ -67,7 +69,7 @@ export const RegionPicker: React.FC<RegionPickerProps> = ({
       setLoadingCities(true);
       try {
         const list = await regionService.getList(selectedProvince);
-        setCities(list);
+        setCities(Array.isArray(list) ? list : []);
       } catch {
         setCities([]);
       } finally {
@@ -87,7 +89,7 @@ export const RegionPicker: React.FC<RegionPickerProps> = ({
       setLoadingDistricts(true);
       try {
         const list = await regionService.getList(selectedCity);
-        setDistricts(list);
+        setDistricts(Array.isArray(list) ? list : []);
       } catch {
         setDistricts([]);
       } finally {
@@ -110,8 +112,7 @@ export const RegionPicker: React.FC<RegionPickerProps> = ({
     }
   }, [value?.provinceCode, value?.cityCode, value?.districtCode]);
 
-  const handleProvinceChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-    const code = e.target.value;
+  const handleProvinceChange = useCallback((code: string) => {
     setSelectedProvince(code);
     setSelectedCity('');
     setSelectedDistrict('');
@@ -119,15 +120,13 @@ export const RegionPicker: React.FC<RegionPickerProps> = ({
     setDistricts([]);
   }, []);
 
-  const handleCityChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-    const code = e.target.value;
+  const handleCityChange = useCallback((code: string) => {
     setSelectedCity(code);
     setSelectedDistrict('');
     setDistricts([]);
   }, []);
 
-  const handleDistrictChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-    const code = e.target.value;
+  const handleDistrictChange = useCallback((code: string) => {
     setSelectedDistrict(code);
 
     // 三级都选完后触发 onChange
@@ -149,64 +148,43 @@ export const RegionPicker: React.FC<RegionPickerProps> = ({
     }
   }, [selectedProvince, selectedCity, provinces, cities, districts, onChange]);
 
-  const selectBaseClass =
-    'h-[44px] bg-surface-bright border border-outline-variant rounded-lg px-3 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors appearance-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+  const toOptions = (list: Region[]): SelectOption[] =>
+    list.map((item) => ({ value: item.code, label: item.name }));
 
   return (
     <div className={`grid grid-cols-3 gap-3 ${className}`}>
       {/* 省份 */}
-      <select
-        className={selectBaseClass}
+      <CustomSelect
+        options={toOptions(provinces)}
         value={selectedProvince}
         onChange={handleProvinceChange}
+        placeholder={loadingProvinces ? '加载中...' : '选择省份'}
         disabled={disabled || loadingProvinces}
+        searchable={true}
         aria-label="选择省份"
-      >
-        <option value="">
-          {loadingProvinces ? '加载中...' : '选择省份'}
-        </option>
-        {provinces.map((p) => (
-          <option key={p.code} value={p.code}>
-            {p.name}
-          </option>
-        ))}
-      </select>
+      />
 
       {/* 城市 */}
-      <select
-        className={selectBaseClass}
+      <CustomSelect
+        options={toOptions(cities)}
         value={selectedCity}
         onChange={handleCityChange}
+        placeholder={loadingCities ? '加载中...' : '选择城市'}
         disabled={disabled || !selectedProvince || loadingCities}
+        searchable={true}
         aria-label="选择城市"
-      >
-        <option value="">
-          {loadingCities ? '加载中...' : '选择城市'}
-        </option>
-        {cities.map((c) => (
-          <option key={c.code} value={c.code}>
-            {c.name}
-          </option>
-        ))}
-      </select>
+      />
 
       {/* 区县 */}
-      <select
-        className={selectBaseClass}
+      <CustomSelect
+        options={toOptions(districts)}
         value={selectedDistrict}
         onChange={handleDistrictChange}
+        placeholder={loadingDistricts ? '加载中...' : '选择区县'}
         disabled={disabled || !selectedCity || loadingDistricts}
+        searchable={true}
         aria-label="选择区县"
-      >
-        <option value="">
-          {loadingDistricts ? '加载中...' : '选择区县'}
-        </option>
-        {districts.map((d) => (
-          <option key={d.code} value={d.code}>
-            {d.name}
-          </option>
-        ))}
-      </select>
+      />
     </div>
   );
 };
