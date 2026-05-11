@@ -7,3 +7,7 @@ export function getDashboardStats() {
 export function getRecentOrders() {
   return request.get('/dashboard/recent-orders');
 }
+
+export function getOrderTrend() {
+  return request.get('/dashboard/order-trend');
+}
