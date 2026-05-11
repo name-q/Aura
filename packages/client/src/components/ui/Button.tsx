@@ -9,12 +9,12 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<string, string> = {
   primary:
-    'bg-primary text-on-primary font-label-sm text-label-sm py-3 px-8 rounded-DEFAULT hover:bg-tertiary-container transition-colors',
+    'bg-primary text-on-primary font-label-sm text-label-sm py-3 px-8 rounded-DEFAULT hover:bg-tertiary-container transition-colors inline-flex items-center justify-center',
   outline:
-    'border border-outline text-primary font-label-sm text-label-sm py-3 px-8 rounded-DEFAULT hover:bg-surface-container-low transition-colors',
+    'border border-outline text-primary font-label-sm text-label-sm py-3 px-8 rounded-DEFAULT hover:bg-surface-container-low transition-colors inline-flex items-center justify-center',
   icon: 'text-black p-2 hover:bg-gray-50 rounded-full transition-all duration-200 ease-in-out flex items-center justify-center',
   ghost:
-    'text-primary font-label-sm text-label-sm py-2 px-4 hover:bg-surface-container-low rounded-DEFAULT transition-colors',
+    'text-primary font-label-sm text-label-sm py-2 px-4 hover:bg-surface-container-low rounded-DEFAULT transition-colors inline-flex items-center justify-center',
 };
 
 const sizeClasses: Record<string, string> = {

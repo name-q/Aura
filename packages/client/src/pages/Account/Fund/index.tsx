@@ -5,6 +5,7 @@ import { Loading } from '../../../components/ui/Loading';
 import { Pagination } from '../../../components/ui/Pagination';
 import { toast } from '../../../components/ui/Toast';
 import { balanceService, type BalanceInfo, type BalanceRecord } from '../../../services/balance';
+import { parseAmount } from '../../../utils/money';
 
 const typeLabels: Record<string, string> = {
   RECHARGE: '充值',
@@ -48,14 +49,12 @@ const FundPage: React.FC = () => {
   }, [page]);
 
   const formatBalance = (val: string | undefined) => {
-    if (!val) return '0.00';
-    const num = parseFloat(val);
-    if (isNaN(num)) return '0.00';
+    const num = parseAmount(val);
     return num.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
   };
 
   const formatAmount = (type: string, amount: string) => {
-    const num = parseFloat(amount);
+    const num = parseAmount(amount);
     if (type === 'CONSUME') return `-¥${Math.abs(num).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`;
     return `+¥${Math.abs(num).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`;
   };
