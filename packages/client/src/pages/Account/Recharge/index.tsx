@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { balanceService } from '../../../services/balance';
 import { toast } from '../../../components/ui/Toast';
+import { formatMoney, parseAmount } from '../../../utils/money';
 
 const presetAmounts = [1000, 2000, 5000, 10000, 20000, 50000];
 
@@ -10,7 +11,7 @@ const RechargePage: React.FC = () => {
   const navigate = useNavigate();
   const [selectedAmount, setSelectedAmount] = useState<number | null>(5000);
   const [customAmount, setCustomAmount] = useState('');
-  const [balance, setBalance] = useState<string>('0');
+  const [balance, setBalance] = useState<string>('0.00');
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -18,7 +19,11 @@ const RechargePage: React.FC = () => {
     setLoading(true);
     balanceService.getBalance()
       .then((info) => {
-        if (info) setBalance(info.balance);
+        if (info) {
+          // 安全解析余额，避免 NaN
+          const num = parseAmount(info.balance);
+          setBalance(num.toFixed(2));
+        }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -62,7 +67,7 @@ const RechargePage: React.FC = () => {
         <div className="mb-8">
           <span className="font-caption text-caption text-on-surface-variant block mb-1">当前余额</span>
           <span className="font-h2 text-h2 text-primary">
-            {loading ? '...' : `¥${Number(balance).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}`}
+            {loading ? '...' : formatMoney(balance)}
           </span>
         </div>
 
