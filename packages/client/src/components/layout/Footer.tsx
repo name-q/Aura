@@ -47,7 +47,7 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
             </Link>
           </div>
           <div className="font-caption text-caption text-outline">
-            © 2024 Aura (灵光) 采购解决方案。保留所有权利。
+            © 2026 Aura (灵光) 采购解决方案。保留所有权利。
           </div>
         </div>
       </footer>
@@ -114,7 +114,7 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
       {/* Copyright */}
       <div className="max-w-[1280px] mx-auto px-6 mt-12 pt-8 border-t border-surface-container text-center">
         <p className="font-body-md text-on-surface-variant">
-          © 2024 Aura (灵光). All rights reserved.
+          © 2026 Aura (灵光). All rights reserved.
         </p>
       </div>
     </footer>

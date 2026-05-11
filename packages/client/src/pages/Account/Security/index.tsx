@@ -128,9 +128,9 @@ const SecurityPage: React.FC = () => {
         <h3 className="font-label-sm text-label-sm text-primary mb-4">最近登录记录</h3>
         <div className="divide-y divide-surface-variant">
           {[
-            { time: '2024-01-15 14:30', device: 'Chrome / macOS', ip: '192.168.1.***', location: '深圳' },
-            { time: '2024-01-14 09:15', device: 'Safari / iOS', ip: '10.0.0.***', location: '深圳' },
-            { time: '2024-01-12 18:45', device: 'Chrome / Windows', ip: '172.16.0.***', location: '广州' },
+            { time: '2026-01-15 14:30', device: 'Chrome / macOS', ip: '192.168.1.***', location: '深圳' },
+            { time: '2026-01-14 09:15', device: 'Safari / iOS', ip: '10.0.0.***', location: '深圳' },
+            { time: '2026-01-12 18:45', device: 'Chrome / Windows', ip: '172.16.0.***', location: '广州' },
           ].map((record, i) => (
             <div key={i} className="flex items-center justify-between py-3">
               <div className="flex items-center gap-4">

@@ -8,7 +8,7 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
     title: '隐私政策',
     content: (
       <>
-        <p>更新日期：2024年1月1日</p>
+        <p>更新日期：2026年1月1日</p>
         <h2>1. 信息收集</h2>
         <p>我们收集您在使用 Aura（灵光）平台时提供的信息，包括但不限于：注册信息（姓名、邮箱、手机号）、企业信息（公司名称、统一社会信用代码）、交易信息（订单记录、支付信息）。</p>
         <h2>2. 信息使用</h2>
@@ -28,7 +28,7 @@ const pages: Record<string, { title: string; content: React.ReactNode }> = {
     title: '服务条款',
     content: (
       <>
-        <p>生效日期：2024年1月1日</p>
+        <p>生效日期：2026年1月1日</p>
         <h2>1. 服务说明</h2>
         <p>Aura（灵光）是一个面向企业的办公设备采购平台，为企业用户提供一站式采购解决方案。</p>
         <h2>2. 账户注册</h2>

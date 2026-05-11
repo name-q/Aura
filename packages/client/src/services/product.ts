@@ -7,7 +7,7 @@ const mockBanners: Banner[] = [
     id: '1',
     image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1400&h=600&fit=crop',
     title: '探索灵感之光',
-    subtitle: '2024 春季新品系列',
+    subtitle: '2026 春季新品系列',
     link: '/search?keyword=新品',
   },
   {
