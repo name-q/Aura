@@ -78,12 +78,12 @@ const ProductList: React.FC = () => {
     {
       title: '商品图片',
       dataIndex: 'images',
-      width: 100,
+      width: 120,
       render: (images: Product['images']) => {
         const mainImg = images?.find((i) => i.type === 'MAIN') || images?.[0];
         return mainImg ? (
           <div className="product-img-cell">
-            <Image src={mainImg.url} width={60} height={60} style={{ objectFit: 'cover', borderRadius: 8 }} />
+            <Image src={mainImg.url} width={80} height={80} style={{ objectFit: 'cover', borderRadius: 8 }} />
           </div>
         ) : (
           <div className="product-img-placeholder">
@@ -105,7 +105,7 @@ const ProductList: React.FC = () => {
     {
       title: '品牌',
       dataIndex: 'brand',
-      width: 100,
+      width: 120,
     },
     {
       title: '价格区间',
