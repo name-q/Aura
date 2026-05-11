@@ -11,7 +11,7 @@ const DashboardPage = lazy(() => import('@/pages/dashboard'));
 const ProductList = lazy(() => import('@/pages/products'));
 const ProductForm = lazy(() => import('@/pages/products/ProductForm'));
 const CategoryList = lazy(() => import('@/pages/category'));
-const InventoryPage = lazy(() => import('@/pages/inventory'));
+const InventoryPage = lazy(() => import('@/pages/products/Inventory'));
 const OrderList = lazy(() => import('@/pages/orders'));
 const EnterpriseList = lazy(() => import('@/pages/enterprises'));
 const RechargePage = lazy(() => import('@/pages/finance/Recharge'));
