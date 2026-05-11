@@ -17,7 +17,26 @@ const ConfigPage: React.FC = () => {
     setLoading(true);
     try {
       const res: any = await getSettings();
-      form.setFieldsValue(res.data || {});
+      // 后端返回按 group 分组的对象 { general: {...}, order: {...}, ... }
+      // 需要合并为扁平对象
+      const data = res.data || {};
+      const flat: Record<string, any> = {};
+      if (typeof data === 'object') {
+        // 如果是分组格式
+        for (const group of Object.values(data)) {
+          if (typeof group === 'object' && group !== null) {
+            Object.assign(flat, group);
+          }
+        }
+      }
+      // 转换数字类型字段
+      const numericFields = ['shippingFee', 'shippingFreeThreshold', 'orderAutoCloseMinutes', 'orderAutoConfirmDays'];
+      for (const field of numericFields) {
+        if (flat[field] !== undefined) {
+          flat[field] = Number(flat[field]) || undefined;
+        }
+      }
+      form.setFieldsValue(Object.keys(flat).length > 0 ? flat : data);
     } catch (e: any) {
       message.error(e.message || '获取配置失败');
     } finally {
