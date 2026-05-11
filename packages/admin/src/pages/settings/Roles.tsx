@@ -28,7 +28,6 @@ const RolesPage: React.FC = () => {
     setLoading(true);
     try {
       const res: any = await getRoles();
-      // axios 拦截器返回 {code, data, message}，数据在 res.data
       setRoles(Array.isArray(res.data) ? res.data : (Array.isArray(res) ? res : []));
     } catch (e: any) {
       message.error(e.message || '获取角色列表失败');
@@ -59,10 +58,15 @@ const RolesPage: React.FC = () => {
 
   const handleEdit = (record: Role) => {
     setEditingRole(record);
+    // 处理权限数据：如果是 ["*"] 则展开为所有权限
+    let perms = Array.isArray(record.permissions) ? record.permissions : [];
+    if (perms.includes('*')) {
+      perms = permissions.map((p) => p.key);
+    }
     form.setFieldsValue({
       name: record.name,
       description: record.description,
-      permissions: record.permissions,
+      permissions: perms,
     });
     setModalOpen(true);
   };
@@ -123,6 +127,7 @@ const RolesPage: React.FC = () => {
     setting: '系统设置',
   };
 
+
   const columns: ColumnsType<Role> = [
     {
       title: '角色名称',
@@ -144,9 +149,10 @@ const RolesPage: React.FC = () => {
       title: '权限数',
       dataIndex: 'permissions',
       width: 100,
-      render: (perms: string[]) => (
-        <Tag color="blue">{perms?.length || 0} 项</Tag>
-      ),
+      render: (perms: string[]) => {
+        if (perms?.includes('*')) return <Tag color="gold">全部权限</Tag>;
+        return <Tag color="blue">{perms?.length || 0} 项</Tag>;
+      },
     },
     {
       title: '更新时间',
@@ -216,19 +222,21 @@ const RolesPage: React.FC = () => {
             <Input.TextArea rows={2} placeholder="描述该角色的职责范围" maxLength={100} />
           </Form.Item>
           <Form.Item name="permissions" label="权限配置">
-            {Object.keys(permissionGroups).length > 0 ? (
-              <div className="permission-groups">
-                {Object.entries(permissionGroups).map(([group, perms]) => (
-                  <div key={group} className="permission-group">
-                    <div className="group-label">{groupLabels[group] || group}</div>
-                    <Checkbox.Group
-                      options={perms.map((p) => ({ label: p.label, value: p.key }))}
-                    />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <Checkbox.Group>
+            <Checkbox.Group style={{ width: '100%' }}>
+              {Object.keys(permissionGroups).length > 0 ? (
+                <div className="permission-groups">
+                  {Object.entries(permissionGroups).map(([group, perms]) => (
+                    <div key={group} className="permission-group">
+                      <div className="group-label">{groupLabels[group] || group}</div>
+                      <div className="permission-items">
+                        {perms.map((p) => (
+                          <Checkbox key={p.key} value={p.key}>{p.label}</Checkbox>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
                 <Space direction="vertical">
                   <Checkbox value="product:view">商品查看</Checkbox>
                   <Checkbox value="product:edit">商品编辑</Checkbox>
@@ -241,8 +249,8 @@ const RolesPage: React.FC = () => {
                   <Checkbox value="setting:view">设置查看</Checkbox>
                   <Checkbox value="setting:edit">设置修改</Checkbox>
                 </Space>
-              </Checkbox.Group>
-            )}
+              )}
+            </Checkbox.Group>
           </Form.Item>
         </Form>
       </Modal>
