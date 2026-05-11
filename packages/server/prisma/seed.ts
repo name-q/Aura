@@ -10,12 +10,12 @@ async function main() {
   const adminRole = await prisma.role.upsert({
     where: { name: 'admin' },
     update: {
-      permissions: JSON.stringify(['*']),
+      permissions: ['*'],
     },
     create: {
       name: 'admin',
       description: '超级管理员',
-      permissions: JSON.stringify(['*']),
+      permissions: ['*'],
       isSystem: true,
     },
   });
@@ -26,14 +26,14 @@ async function main() {
     create: {
       name: 'operator',
       description: '运营人员',
-      permissions: JSON.stringify([
+      permissions: [
         'dashboard:view',
         'product:view', 'product:create', 'product:edit',
         'category:view',
         'order:view', 'order:edit', 'order:ship',
         'enterprise:view',
         'inventory:view',
-      ]),
+      ],
       isSystem: true,
     },
   });
@@ -44,10 +44,10 @@ async function main() {
     create: {
       name: 'customer',
       description: '企业客户',
-      permissions: JSON.stringify([
+      permissions: [
         'product:view',
         'order:view',
-      ]),
+      ],
       isSystem: true,
     },
   });

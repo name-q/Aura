@@ -31,7 +31,7 @@ export const roleService = {
       data: {
         name: data.name,
         description: data.description,
-        permissions: JSON.stringify(data.permissions || []),
+        permissions: data.permissions || [],
       },
     });
   },
@@ -39,12 +39,14 @@ export const roleService = {
   async update(id: string, data: UpdateRoleDto) {
     const role = await prisma.role.findUnique({ where: { id } });
     if (!role) throw new Error('角色不存在');
-    if (role.isSystem) throw new Error('系统内置角色不可修改');
+    if (role.isSystem && data.name && data.name !== role.name) {
+      throw new Error('系统内置角色不可修改名称');
+    }
 
     const updateData: any = {};
     if (data.name !== undefined) updateData.name = data.name;
     if (data.description !== undefined) updateData.description = data.description;
-    if (data.permissions !== undefined) updateData.permissions = JSON.stringify(data.permissions);
+    if (data.permissions !== undefined) updateData.permissions = data.permissions;
 
     return prisma.role.update({ where: { id }, data: updateData });
   },
