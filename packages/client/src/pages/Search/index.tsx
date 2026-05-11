@@ -2,10 +2,11 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../../components/ProductCard';
 import { Icon } from '../../components/ui/Icon';
+import { LucideIcon } from '../../components/ui/LucideIcon';
 import { Pagination } from '../../components/ui/Pagination';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { productService } from '../../services/product';
-import type { Product, SearchParams } from '../../types';
+import type { Product, SearchParams, Category } from '../../types';
 
 const sortOptions = [
   { value: '', label: '综合' },
@@ -18,6 +19,7 @@ const sortOptions = [
 const Search: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
 
@@ -29,6 +31,12 @@ const Search: React.FC = () => {
 
   const [searchInput, setSearchInput] = useState(keyword);
 
+  useEffect(() => {
+    productService.getCategories().then((cats) => {
+      setCategories(Array.isArray(cats) ? cats : []);
+    }).catch(() => setCategories([]));
+  }, []);
+
   const fetchProducts = useCallback(async () => {
     setLoading(true);
     try {
@@ -39,7 +47,6 @@ const Search: React.FC = () => {
         page,
         pageSize,
       });
-      // 防御性处理：确保 items 是数组，total 是数字
       setProducts(Array.isArray(result?.items) ? result.items : []);
       setTotal(typeof result?.total === 'number' ? result.total : 0);
     } catch {
@@ -85,6 +92,10 @@ const Search: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleCategoryClick = (catId: string | undefined) => {
+    updateParams({ categoryId: catId, page: '1' });
+  };
+
   return (
     <main className="pb-stack-lg max-w-[1280px] mx-auto px-8 mt-16">
       {/* Search Header */}
@@ -123,6 +134,36 @@ const Search: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Category Navigation */}
+      {categories.length > 0 && (
+        <div className="flex flex-wrap gap-3 mb-6">
+          <button
+            onClick={() => handleCategoryClick(undefined)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-medium transition-all ${
+              !categoryId
+                ? 'bg-primary text-on-primary border-primary'
+                : 'bg-surface border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary'
+            }`}
+          >
+            全部
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => handleCategoryClick(cat.id)}
+              className={`flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-medium transition-all ${
+                categoryId === cat.id
+                  ? 'bg-primary text-on-primary border-primary'
+                  : 'bg-surface border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary'
+              }`}
+            >
+              {cat.icon && <LucideIcon name={cat.icon} size={16} />}
+              {cat.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Filter Bar */}
       <div className="flex flex-col md:flex-row justify-between items-center mb-stack-md gap-4 bg-surface-container-lowest p-4 rounded border border-[#E5E5E5]">
