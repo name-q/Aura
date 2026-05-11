@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { clientAuth } from '../../middlewares/clientAuth.js';
 import { success, fail, paginated } from '../../utils/response.js';
 import { qs, qn } from '../../utils/query.js';
+import { NotificationService } from '../../services/notification.service.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -181,6 +182,15 @@ router.post('/', async (req: Request, res: Response) => {
       return newOrder;
     });
 
+    // 通知：订单创建成功
+    NotificationService.createAdminNotification(
+      'ORDER',
+      '新订单待处理',
+      `订单号${order.orderNo}，金额¥${order.totalAmount}`,
+      '/orders?status=PENDING_SHIPMENT',
+      order.id
+    ).catch(() => {});
+
     success(res, order, '下单成功');
   } catch (e: any) {
     fail(res, e.message, 500);
@@ -342,6 +352,7 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
 
     const order = await prisma.order.findUnique({
       where: { id: req.params.id },
+      include: { user: { select: { realName: true, phone: true } } },
     });
 
     if (!order || order.userId !== userId) {
@@ -375,6 +386,16 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
         data: { status: 'REFUND_REQUESTED' },
       }),
     ]);
+
+    // 通知：退款申请
+    const userName = order.user?.realName || order.user?.phone || '用户';
+    NotificationService.createAdminNotification(
+      'REFUND',
+      '新售后申请',
+      `用户${userName}申请退款，订单号${order.orderNo}`,
+      '/orders?tab=refund',
+      order.id
+    ).catch(() => {});
 
     success(res, null, '退款申请已提交');
   } catch (e: any) {

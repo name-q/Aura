@@ -3,6 +3,7 @@ import { PrismaClient, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { clientAuth } from '../../middlewares/clientAuth.js';
 import { success, fail, paginated } from '../../utils/response.js';
+import { NotificationService } from '../../services/notification.service.js';
 import { qn, qs } from '../../utils/query.js';
 
 const router = Router();
@@ -93,6 +94,16 @@ router.post('/recharge', async (req: Request, res: Response) => {
       },
     });
 
+
+    // 通知：充值申请
+    const enterprise = await prisma.enterprise.findUnique({ where: { id: enterpriseId }, select: { name: true } });
+    NotificationService.createAdminNotification(
+      'RECHARGE',
+      '新充值申请',
+      `企业「${enterprise?.name || '未知'}」申请充值¥${amount}`,
+      '/finance/recharge',
+      application.id
+    ).catch(() => {});
     success(res, application, '充值申请已提交，等待审核');
   } catch (e: any) {
     fail(res, e.message, 500);

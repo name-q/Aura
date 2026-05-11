@@ -3,6 +3,7 @@ import { PrismaClient, OrderStatus, Prisma } from '@prisma/client';
 import { authenticate } from '../middlewares/auth.js';
 import { success, fail, paginated } from '../utils/response.js';
 import { qs, qn } from '../utils/query.js';
+import { NotificationService } from '../services/notification.service.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -88,6 +89,16 @@ router.post('/:id/ship', async (req: Request, res: Response) => {
       }),
     ]);
 
+    // 通知：订单发货
+    NotificationService.createUserNotification(
+      order.userId,
+      'ORDER',
+      '您的订单已发货',
+      `订单${order.orderNo}已发货，请注意查收`,
+      '/account/orders',
+      order.id
+    ).catch(() => {});
+
     success(res, null, '发货成功');
   } catch (e: any) {
     fail(res, e.message, 500);
@@ -142,6 +153,18 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
         }),
       ]);
     }
+
+    // 通知：退款处理完成
+    NotificationService.createUserNotification(
+      order.userId,
+      'REFUND',
+      '退款已处理',
+      action === 'approve'
+        ? `您的订单${order.orderNo}退款已通过`
+        : `您的订单${order.orderNo}退款申请被拒绝`,
+      '/account/orders',
+      order.id
+    ).catch(() => {});
 
     success(res, null, action === 'approve' ? '退款成功' : '已拒绝退款');
   } catch (e: any) {

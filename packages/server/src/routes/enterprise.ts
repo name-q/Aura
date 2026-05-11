@@ -3,6 +3,7 @@ import { PrismaClient, EnterpriseStatus, Prisma } from '@prisma/client';
 import { authenticate } from '../middlewares/auth.js';
 import { success, fail, paginated } from '../utils/response.js';
 import { qs, qn } from '../utils/query.js';
+import { NotificationService } from '../services/notification.service.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -92,11 +93,42 @@ router.put('/:id', async (req: Request, res: Response) => {
 router.post('/:id/audit', async (req: Request, res: Response) => {
   try {
     const { action } = req.body;
-    const enterprise = await prisma.enterprise.update({
+    const enterprise = await prisma.enterprise.findUnique({
+      where: { id: req.params.id },
+      include: { users: { select: { id: true }, take: 1 } },
+    });
+    if (!enterprise) return fail(res, '企业不存在', 404);
+
+    await prisma.enterprise.update({
       where: { id: req.params.id },
       data: { status: action === 'approve' ? 'APPROVED' : 'REJECTED' },
     });
-    success(res, enterprise, action === 'approve' ? '审核通过' : '已拒绝');
+
+    // 通知：企业审核结果
+    const userId = enterprise.users[0]?.id;
+    if (userId) {
+      if (action === 'approve') {
+        NotificationService.createUserNotification(
+          userId,
+          'ENTERPRISE',
+          '企业认证通过',
+          `您的企业「${enterprise.name}」已通过认证`,
+          '/account',
+          enterprise.id
+        ).catch(() => {});
+      } else {
+        NotificationService.createUserNotification(
+          userId,
+          'ENTERPRISE',
+          '企业认证被拒绝',
+          `您的企业「${enterprise.name}」认证未通过`,
+          '/account',
+          enterprise.id
+        ).catch(() => {});
+      }
+    }
+
+    success(res, null, action === 'approve' ? '审核通过' : '已拒绝');
   } catch (e: any) {
     fail(res, e.message, 500);
   }

@@ -3,6 +3,7 @@ import { PrismaClient, RechargeStatus, BalanceType, Prisma } from '@prisma/clien
 import { authenticate } from '../middlewares/auth.js';
 import { success, fail, paginated } from '../utils/response.js';
 import { qs, qn } from '../utils/query.js';
+import { NotificationService } from '../services/notification.service.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -44,7 +45,7 @@ router.post('/recharge/:id/audit', async (req: Request, res: Response) => {
     const { action, remark } = req.body;
     const application = await prisma.rechargeApplication.findUnique({
       where: { id: req.params.id },
-      include: { enterprise: true },
+      include: { enterprise: { include: { users: { select: { id: true }, take: 1 } } } },
     });
     if (!application) return fail(res, '申请不存在', 404);
     if (application.status !== 'PENDING') return fail(res, '该申请已处理');
@@ -70,11 +71,37 @@ router.post('/recharge/:id/audit', async (req: Request, res: Response) => {
           },
         }),
       ]);
+
+      // 通知：充值审核通过
+      const userId = application.enterprise.users[0]?.id;
+      if (userId) {
+        NotificationService.createUserNotification(
+          userId,
+          'RECHARGE',
+          '充值已到账',
+          `您的充值¥${application.amount}已到账`,
+          '/account/recharge',
+          application.id
+        ).catch(() => {});
+      }
     } else {
       await prisma.rechargeApplication.update({
         where: { id: req.params.id },
         data: { status: 'REJECTED', reviewedBy: req.user!.userId, reviewedAt: new Date(), remark },
       });
+
+      // 通知：充值审核拒绝
+      const userId = application.enterprise.users[0]?.id;
+      if (userId) {
+        NotificationService.createUserNotification(
+          userId,
+          'RECHARGE',
+          '充值被拒绝',
+          `您的充值¥${application.amount}申请被拒绝`,
+          '/account/recharge',
+          application.id
+        ).catch(() => {});
+      }
     }
 
     success(res, null, action === 'approve' ? '充值审核通过' : '已拒绝');

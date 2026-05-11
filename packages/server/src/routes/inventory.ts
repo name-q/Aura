@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { authenticate } from '../middlewares/auth.js';
 import { success, fail } from '../utils/response.js';
+import { NotificationService } from '../services/notification.service.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -103,7 +104,10 @@ router.post('/out', async (req: Request, res: Response) => {
     if (!skuId) return fail(res, '请选择 SKU');
     if (!quantity || quantity <= 0) return fail(res, '数量必须大于 0');
 
-    const sku = await prisma.productSku.findUnique({ where: { id: skuId } });
+    const sku = await prisma.productSku.findUnique({
+      where: { id: skuId },
+      include: { product: { select: { name: true } } },
+    });
     if (!sku) return fail(res, 'SKU 不存在', 404, 404);
     if (sku.stock < quantity) return fail(res, `库存不足，当前库存 ${sku.stock}`);
 
@@ -124,6 +128,19 @@ router.post('/out', async (req: Request, res: Response) => {
         operatorId: (req as any).user?.id || '',
       },
     });
+
+    // 库存预警检查
+    const thresholdConfig = await prisma.systemConfig.findUnique({ where: { key: 'stockAlertThreshold' } });
+    const threshold = Number(thresholdConfig?.value) || 10;
+    if (updated.stock < threshold) {
+      NotificationService.createAdminNotification(
+        'INVENTORY',
+        '库存不足预警',
+        `商品「${sku.product.name}」库存仅剩${updated.stock}件`,
+        '/products/inventory',
+        skuId
+      ).catch(() => {});
+    }
 
     success(res, { stock: updated.stock }, '出库成功');
   } catch (e: any) {

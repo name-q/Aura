@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { NotificationService } from '../../services/notification.service.js';
 import { config } from '../../config/index.js';
 import { success, fail } from '../../utils/response.js';
 import { clientAuth, ClientJwtPayload } from '../../middlewares/clientAuth.js';
@@ -122,6 +123,15 @@ router.post('/register', async (req: Request, res: Response) => {
 
       return { user, enterprise };
     });
+
+    // 通知：企业注册
+    NotificationService.createAdminNotification(
+      'ENTERPRISE',
+      '新企业注册',
+      `企业「${result.enterprise.name}」提交注册申请`,
+      '/enterprises',
+      result.enterprise.id
+    ).catch(() => {});
 
     const token = signClientToken({
       userId: result.user.id,
