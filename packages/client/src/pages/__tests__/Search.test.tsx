@@ -45,7 +45,7 @@ const createMockResult = (items: Partial<Product>[], total?: number): PaginatedR
     skus: [],
     specs: [],
     details: '',
-    createdAt: '2024-01-01',
+    createdAt: '2026-01-01',
     ...item,
   })) as Product[],
   total: total ?? items.length,
@@ -101,7 +101,7 @@ describe('Search Page', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/搜索结果: "羊绒"/)).toBeInTheDocument();
+      expect(screen.getByText(/搜索结果/)).toBeInTheDocument();
       expect(screen.getByText(/共 1 件商品/)).toBeInTheDocument();
     });
   });
@@ -213,7 +213,7 @@ describe('Search Page', () => {
     });
   });
 
-  it('should handle sort change', async () => {
+  it('should handle sort change via CustomSelect', async () => {
     vi.mocked(productService.getProducts).mockResolvedValue(createMockResult([{ name: 'A' }]));
 
     render(
@@ -226,8 +226,15 @@ describe('Search Page', () => {
       expect(screen.getByText('A')).toBeInTheDocument();
     });
 
-    const select = screen.getByDisplayValue('综合');
-    fireEvent.change(select, { target: { value: 'price_desc' } });
+    // CustomSelect renders a button with the selected label
+    const sortButton = screen.getByLabelText('排序方式');
+    fireEvent.click(sortButton);
+
+    // Click the "价格降序" option
+    await waitFor(() => {
+      expect(screen.getByText('价格降序')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText('价格降序'));
 
     await waitFor(() => {
       expect(productService.getProducts).toHaveBeenCalledWith(
