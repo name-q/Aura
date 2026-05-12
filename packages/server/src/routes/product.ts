@@ -79,4 +79,25 @@ router.post('/batch-status', async (req: Request, res: Response) => {
   }
 });
 
+// 更新 SKU 税率
+router.put('/:id/skus/:skuId', async (req: Request, res: Response) => {
+  try {
+    const { id, skuId } = req.params;
+    const { taxRate } = req.body;
+
+    if (taxRate === undefined || typeof taxRate !== 'number' || taxRate < 0 || taxRate > 100) {
+      return fail(res, '税率必须为 0-100 的整数');
+    }
+
+    const sku = await productService.updateSkuTaxRate(id, skuId, taxRate);
+    if (!sku) {
+      return fail(res, 'SKU 不存在', 404);
+    }
+
+    success(res, sku, '税率更新成功');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
 export default router;

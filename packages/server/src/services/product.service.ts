@@ -24,6 +24,7 @@ export interface CreateProductDto {
     stock: number;
     image?: string;
     barcode?: string;
+    taxRate?: number;
   }[];
   images?: {
     url: string;
@@ -91,6 +92,7 @@ export const productService = {
             stock: sku.stock,
             image: sku.image,
             barcode: sku.barcode,
+            taxRate: sku.taxRate ?? 13,
           })),
         },
         images: images
@@ -131,6 +133,7 @@ export const productService = {
           stock: sku.stock,
           image: sku.image,
           barcode: sku.barcode,
+          taxRate: sku.taxRate ?? 13,
         })),
       });
     }
@@ -159,6 +162,19 @@ export const productService = {
     return prisma.product.updateMany({
       where: { id: { in: ids } },
       data: { status },
+    });
+  },
+
+  async updateSkuTaxRate(productId: string, skuId: string, taxRate: number) {
+    // 确认 SKU 属于该商品
+    const sku = await prisma.productSku.findFirst({
+      where: { id: skuId, productId },
+    });
+    if (!sku) return null;
+
+    return prisma.productSku.update({
+      where: { id: skuId },
+      data: { taxRate },
     });
   },
 };
