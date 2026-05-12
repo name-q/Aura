@@ -14,6 +14,7 @@ interface SkuRow {
   price: number;
   stock: number;
   barcode?: string;
+  taxRate: number;
 }
 
 const ProductForm: React.FC = () => {
@@ -24,7 +25,7 @@ const ProductForm: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [fileList, setFileList] = useState<UploadFile[]>([]);
-  const [skus, setSkus] = useState<SkuRow[]>([{ key: '1', specs: {}, price: 0, stock: 0 }]);
+  const [skus, setSkus] = useState<SkuRow[]>([{ key: '1', specs: {}, price: 0, stock: 0, taxRate: 13 }]);
 
   useEffect(() => {
     fetchCategories();
@@ -71,6 +72,7 @@ const ProductForm: React.FC = () => {
             price: Number(sku.price),
             stock: sku.stock,
             barcode: sku.barcode,
+            taxRate: sku.taxRate ?? 13,
           }))
         );
       }
@@ -109,6 +111,7 @@ const ProductForm: React.FC = () => {
           price: s.price,
           stock: s.stock,
           barcode: s.barcode,
+          taxRate: s.taxRate,
         })),
         images,
       };
@@ -130,7 +133,7 @@ const ProductForm: React.FC = () => {
   };
 
   const addSku = () => {
-    setSkus([...skus, { key: Date.now().toString(), specs: {}, price: 0, stock: 0 }]);
+    setSkus([...skus, { key: Date.now().toString(), specs: {}, price: 0, stock: 0, taxRate: 13 }]);
   };
 
   const removeSku = (key: string) => {
@@ -162,7 +165,7 @@ const ProductForm: React.FC = () => {
     {
       title: '价格 (¥)',
       dataIndex: 'price',
-      width: 140,
+      width: 130,
       render: (_: any, record: SkuRow) => (
         <InputNumber
           min={0}
@@ -176,7 +179,7 @@ const ProductForm: React.FC = () => {
     {
       title: '库存',
       dataIndex: 'stock',
-      width: 120,
+      width: 100,
       render: (_: any, record: SkuRow) => (
         <InputNumber
           min={0}
@@ -187,9 +190,24 @@ const ProductForm: React.FC = () => {
       ),
     },
     {
+      title: '税率 (%)',
+      dataIndex: 'taxRate',
+      width: 100,
+      render: (_: any, record: SkuRow) => (
+        <InputNumber
+          min={0}
+          max={100}
+          value={record.taxRate}
+          onChange={(v) => updateSku(record.key, 'taxRate', v ?? 13)}
+          style={{ width: '100%' }}
+          placeholder="13"
+        />
+      ),
+    },
+    {
       title: '条码',
       dataIndex: 'barcode',
-      width: 160,
+      width: 150,
       render: (_: any, record: SkuRow) => (
         <Input
           placeholder="可选"
