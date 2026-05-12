@@ -114,9 +114,7 @@ const ForgotPassword: React.FC = () => {
                   手机号码
                 </label>
                 <div className="relative flex items-center">
-                  <span className="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px]">
-                    phone_iphone
-                  </span>
+                  <Icon name="phone_android" size={20} className="absolute left-3 text-on-surface-variant" />
                   <input
                     className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 pl-10 pr-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
                     id="phone"
@@ -134,9 +132,7 @@ const ForgotPassword: React.FC = () => {
                 </label>
                 <div className="flex gap-2">
                   <div className="relative flex-grow flex items-center">
-                    <span className="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px]">
-                      pin
-                    </span>
+                    <Icon name="lock" size={20} className="absolute left-3 text-on-surface-variant" />
                     <input
                       className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 pl-10 pr-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
                       id="code"
