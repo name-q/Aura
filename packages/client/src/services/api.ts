@@ -48,4 +48,18 @@ api.interceptors.response.use(
   }
 );
 
+/**
+ * 从 catch 块的 error 中提取后端返回的错误消息
+ * 后端格式: { code: 400, data: null, message: "具体错误原因" }
+ * @param error - catch 块中的 error 对象
+ * @param fallback - 后端未返回 message 时的兜底文案
+ */
+export function getErrorMessage(error: unknown, fallback: string): string {
+  if (error && typeof error === 'object' && 'message' in error) {
+    const msg = (error as { message?: string }).message;
+    if (msg && msg !== 'ok') return msg;
+  }
+  return fallback;
+}
+
 export default api;

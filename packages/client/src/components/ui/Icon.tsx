@@ -7,6 +7,8 @@ import {
   Info, CircleAlert, Paperclip, ArrowUp, Bot, Armchair,
   CheckCheck, ShoppingBag, CreditCard, Building2, Undo2, Clock,
   FileType2, ChevronDown, Inbox, BellOff,
+  Plus, MapPinOff, Pencil, Trash2, Minus, RefreshCw, Building,
+  LayoutGrid, Camera, Receipt, SearchX, BadgeCheck,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -23,41 +25,51 @@ const iconMap: Record<string, LucideIcon> = {
   add_shopping_cart: AddShoppingCart,
 
   // 操作
+  add: Plus,
   check: Check,
   check_circle: CheckCircle,
   chevron_left: ChevronLeft,
   chevron_right: ChevronRight,
   chevron_down: ChevronDown,
+  expand_more: ChevronDown,
   close: X,
   arrow_forward: ArrowRight,
   arrow_back: ArrowLeft,
   arrow_upward: ArrowUp,
   done_all: CheckCheck,
+  edit: Pencil,
+  delete: Trash2,
+  remove: Minus,
 
   // 文件/文档
   description: FileText,
   picture_as_pdf: FileType2,
+  receipt_long: Receipt,
 
   // 状态/提示
   error_outline: AlertCircle,
   error: CircleAlert,
   warning: AlertTriangle,
   info: Info,
+  verified: BadgeCheck,
 
   // 订单/物流
   assignment_return: RotateCcw,
   local_shipping: Truck,
   location_on: MapPin,
+  location_off: MapPinOff,
   account_balance_wallet: Wallet,
   package: Package,
   inventory_2: Box,
 
-  // 图片
+  // 图片/媒体
   image: Image,
+  photo_camera: Camera,
 
   // 安全
   lock: Lock,
   phone_android: Smartphone,
+  smartphone: Smartphone,
   mail: Mail,
   devices: Monitor,
 
@@ -75,6 +87,12 @@ const iconMap: Record<string, LucideIcon> = {
   // 订单状态
   schedule: Clock,
   undo: Undo2,
+  autorenew: RefreshCw,
+
+  // 分类/商业
+  category: LayoutGrid,
+  business: Building,
+  search_off: SearchX,
 
   // Empty 默认
   inbox: Inbox,

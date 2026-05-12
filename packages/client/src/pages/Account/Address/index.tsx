@@ -6,6 +6,7 @@ import { Loading } from '../../../components/ui/Loading';
 import { toast } from '../../../components/ui/Toast';
 import { RegionPicker, type RegionValue } from '../../../components/ui/RegionPicker';
 import { addressService, type AddressParams } from '../../../services/address';
+import { getErrorMessage } from '../../../services/api';
 import type { Address } from '../../../types';
 
 const emptyForm: AddressParams = {
@@ -34,8 +35,8 @@ const AddressPage: React.FC = () => {
     try {
       const list = await addressService.getList();
       setAddresses(list);
-    } catch {
-      toast.error('获取地址列表失败');
+    } catch (err) {
+      toast.error(getErrorMessage(err, '获取地址列表失败'));
     } finally {
       setLoading(false);
     }
@@ -100,8 +101,8 @@ const AddressPage: React.FC = () => {
       }
       setModalOpen(false);
       fetchAddresses();
-    } catch {
-      toast.error(editingId ? '更新地址失败' : '添加地址失败');
+    } catch (err) {
+      toast.error(getErrorMessage(err, editingId ? '更新地址失败' : '添加地址失败'));
     } finally {
       setSubmitting(false);
     }
@@ -113,8 +114,8 @@ const AddressPage: React.FC = () => {
       await addressService.remove(id);
       toast.success('地址已删除');
       fetchAddresses();
-    } catch {
-      toast.error('删除地址失败');
+    } catch (err) {
+      toast.error(getErrorMessage(err, '删除地址失败'));
     }
   };
 
@@ -123,8 +124,8 @@ const AddressPage: React.FC = () => {
       await addressService.setDefault(id);
       toast.success('已设为默认地址');
       fetchAddresses();
-    } catch {
-      toast.error('设置默认地址失败');
+    } catch (err) {
+      toast.error(getErrorMessage(err, '设置默认地址失败'));
     }
   };
 

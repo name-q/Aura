@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorMessage } from '../../../services/api';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../../components/ui/Icon';
 import { Loading } from '../../../components/ui/Loading';
@@ -25,7 +26,7 @@ const FundPage: React.FC = () => {
       try {
         const info = await balanceService.getBalance();
         setBalanceInfo(info);
-      } catch {
+      } catch (err) {
         // 余额接口失败时静默处理
       }
     };
@@ -39,8 +40,8 @@ const FundPage: React.FC = () => {
         const res = await balanceService.getRecords({ page, pageSize: 10 });
         setRecords(res.list);
         setTotal(res.total);
-      } catch {
-        toast.error('获取交易记录失败');
+      } catch (err) {
+        toast.error(getErrorMessage(err, '获取交易记录失败'));
       } finally {
         setLoading(false);
       }

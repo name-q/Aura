@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { getErrorMessage } from '../../../services/api';
 import { parseAmount, multiplyMoney } from '../../../utils/money';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/ui/Icon';
@@ -39,8 +40,8 @@ const OrderDetailPage: React.FC = () => {
     try {
       const data = await orderService.getOrderDetail(id);
       setOrder(data);
-    } catch {
-      toast.error('获取订单详情失败');
+    } catch (err) {
+      toast.error(getErrorMessage(err, '获取订单详情失败'));
     } finally {
       setLoading(false);
     }
@@ -57,8 +58,8 @@ const OrderDetailPage: React.FC = () => {
       await orderService.cancelOrder(order.id);
       toast.success('订单已取消');
       fetchOrder();
-    } catch {
-      toast.error('取消订单失败');
+    } catch (err) {
+      toast.error(getErrorMessage(err, '取消订单失败'));
     } finally {
       setActionLoading(false);
     }
@@ -71,8 +72,8 @@ const OrderDetailPage: React.FC = () => {
       await orderService.confirmOrder(order.id);
       toast.success('已确认收货');
       fetchOrder();
-    } catch {
-      toast.error('确认收货失败');
+    } catch (err) {
+      toast.error(getErrorMessage(err, '确认收货失败'));
     } finally {
       setActionLoading(false);
     }
@@ -90,8 +91,8 @@ const OrderDetailPage: React.FC = () => {
       toast.success('退款申请已提交');
       setRefundModalOpen(false);
       fetchOrder();
-    } catch {
-      toast.error('退款申请失败');
+    } catch (err) {
+      toast.error(getErrorMessage(err, '退款申请失败'));
     } finally {
       setRefundSubmitting(false);
     }

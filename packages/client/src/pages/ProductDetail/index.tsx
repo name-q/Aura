@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getErrorMessage } from '../../services/api';
 import { useParams, Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
@@ -22,7 +23,7 @@ const ProductDetailPage: React.FC = () => {
       try {
         const data = await productService.getProductById(id);
         setProduct(data);
-      } catch {
+      } catch (err) {
         setProduct(null);
       } finally {
         setLoading(false);
@@ -69,8 +70,8 @@ const ProductDetailPage: React.FC = () => {
         stock: product.stock ?? 0,
       });
       toast.success('已加入购物车');
-    } catch {
-      toast.error('加入购物车失败');
+    } catch (err) {
+      toast.error(getErrorMessage(err, '加入购物车失败'));
     } finally {
       setAddingToCart(false);
     }

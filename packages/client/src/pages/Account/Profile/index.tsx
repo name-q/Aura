@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorMessage } from '../../../services/api';
 import { Icon } from '../../../components/ui/Icon';
 import { Button } from '../../../components/ui/Button';
 import { Loading } from '../../../components/ui/Loading';
@@ -30,8 +31,8 @@ const ProfilePage: React.FC = () => {
             email: data.email || '',
           });
         }
-      } catch {
-        toast.error('获取个人资料失败');
+      } catch (err) {
+        toast.error(getErrorMessage(err, '获取个人资料失败'));
       } finally {
         setLoading(false);
       }
@@ -57,8 +58,8 @@ const ProfilePage: React.FC = () => {
         }
         toast.success('资料已保存');
       }
-    } catch {
-      toast.error('保存失败');
+    } catch (err) {
+      toast.error(getErrorMessage(err, '保存失败'));
     } finally {
       setSaving(false);
     }

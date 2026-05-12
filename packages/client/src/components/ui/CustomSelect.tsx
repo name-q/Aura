@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface SelectOption {
   value: string;
@@ -22,7 +23,7 @@ interface CustomSelectProps {
  * - 不使用原生 select，避免系统样式
  * - 支持搜索过滤
  * - 移动端底部弹出 sheet
- * - 内容过长省略显示
+ * - 桌面端使用 Portal 挂载到 body，避免被 Modal overflow 裁剪
  */
 export const CustomSelect: React.FC<CustomSelectProps> = ({
   options,
@@ -39,6 +40,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
 
   // 检测是否移动端
   useEffect(() => {
@@ -48,11 +50,45 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     return () => window.removeEventListener('resize', check);
   }, []);
 
+  // 计算桌面端下拉面板位置
+  const updateDropdownPosition = useCallback(() => {
+    if (!containerRef.current || isMobile) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    setDropdownStyle({
+      position: 'fixed',
+      top: rect.bottom + 4,
+      left: rect.left,
+      width: rect.width,
+    });
+  }, [isMobile]);
+
+  // 打开时计算位置
+  useEffect(() => {
+    if (isOpen && !isMobile) {
+      updateDropdownPosition();
+    }
+  }, [isOpen, isMobile, updateDropdownPosition]);
+
+  // 滚动/resize 时更新位置
+  useEffect(() => {
+    if (!isOpen || isMobile) return;
+    const handleUpdate = () => updateDropdownPosition();
+    window.addEventListener('scroll', handleUpdate, true);
+    window.addEventListener('resize', handleUpdate);
+    return () => {
+      window.removeEventListener('scroll', handleUpdate, true);
+      window.removeEventListener('resize', handleUpdate);
+    };
+  }, [isOpen, isMobile, updateDropdownPosition]);
+
   // 点击外部关闭
   useEffect(() => {
     if (!isOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        // 也检查 portal 中的下拉面板
+        const portalDropdown = document.getElementById('custom-select-portal');
+        if (portalDropdown && portalDropdown.contains(e.target as Node)) return;
         setIsOpen(false);
         setSearch('');
       }
@@ -152,7 +188,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
 
     // 移动端：底部弹出 sheet
     if (isMobile) {
-      return (
+      return createPortal(
         <div className="fixed inset-0 z-[9999] flex flex-col justify-end">
           {/* Backdrop */}
           <div
@@ -177,15 +213,21 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
             </div>
             {content}
           </div>
-        </div>
+        </div>,
+        document.body
       );
     }
 
-    // 桌面端：下拉面板
-    return (
-      <div className="absolute top-full left-0 right-0 mt-1 bg-surface-bright border border-outline-variant rounded-lg shadow-lg z-50 overflow-hidden">
+    // 桌面端：Portal 挂载到 body，避免被 Modal overflow 裁剪
+    return createPortal(
+      <div
+        id="custom-select-portal"
+        className="bg-surface-bright border border-outline-variant rounded-lg shadow-lg z-[200] overflow-hidden"
+        style={dropdownStyle}
+      >
         {content}
-      </div>
+      </div>,
+      document.body
     );
   };
 
