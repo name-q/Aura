@@ -1,65 +1,27 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
 
 const prisma = new PrismaClient();
 
-interface AreaItem {
-  n: string; // name
-  i: number; // code (numeric)
-  p: number; // parent code (0 = top level)
-  y: string; // pinyin initial
-}
-
-function getLevel(code: number): number {
-  const str = String(code);
-  if (str.length <= 2) return 1; // 省
-  if (str.length <= 4) return 2; // 市
-  if (str.length <= 6) return 3; // 区
-  return 4; // 街道
+interface RegionItem {
+  code: string;
+  name: string;
+  parentCode: string | null;
+  level: number;
+  pinyin: string | null;
 }
 
 async function main() {
   console.log('🌍 开始导入地区数据...');
 
-  // 读取数据源文件
-  const filePath = '/Users/apple/Downloads/area_format_array.level4.js';
-  const raw = readFileSync(filePath, 'utf-8');
+  // 读取项目内的 regions.json 数据文件
+  const dataPath = resolve(dirname(fileURLToPath(import.meta.url)), 'data/regions.json');
+  const regions: RegionItem[] = JSON.parse(readFileSync(dataPath, 'utf-8'));
 
-  // 提取 data 数组 - 匹配 var data=[...]; 模式
-  const dataMatch = raw.match(/var\s+data\s*=\s*(\[[\s\S]*?\]);\s*(?:return|var|\n)/);
-  if (!dataMatch) {
-    throw new Error('无法从源文件中提取 data 数组');
-  }
-
-  // 解析 JSON（数据中的 key 没有引号，用 Function 执行）
-  const data: AreaItem[] = new Function(`return ${dataMatch[1]}`)();
-  console.log(`📄 源文件共 ${data.length} 条记录`);
-
-  // 只取前3级（省/市/区），跳过街道
-  const regions: { code: string; name: string; parentCode: string | null; level: number; pinyin: string | null }[] = [];
-
-  // 建立编码到 code 字符串的映射，用于查找父级
-  const codeMap = new Map<number, string>();
-
-  for (const item of data) {
-    const level = getLevel(item.i);
-    if (level > 3) continue; // 跳过街道级别
-
-    const code = String(item.i);
-    const parentCode = item.p === 0 ? null : String(item.p);
-    
-    codeMap.set(item.i, code);
-
-    regions.push({
-      code,
-      name: item.n,
-      parentCode,
-      level,
-      pinyin: item.y || null,
-    });
-  }
-
-  console.log(`📊 解析完成：共 ${regions.length} 条地区数据`);
+  console.log(`📊 数据文件共 ${regions.length} 条地区数据`);
   console.log(`   省级: ${regions.filter(r => r.level === 1).length}`);
   console.log(`   市级: ${regions.filter(r => r.level === 2).length}`);
   console.log(`   区级: ${regions.filter(r => r.level === 3).length}`);
