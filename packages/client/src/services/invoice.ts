@@ -63,6 +63,7 @@ export interface InvoiceData {
   invoiceOrders?: InvoiceOrder[];
   logs?: InvoiceLog[];
   files?: InvoiceFile[];
+  _count?: { invoiceOrders: number };
 }
 
 export interface InvoiceListResponse {

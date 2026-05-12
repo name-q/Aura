@@ -137,9 +137,9 @@ const InvoicePage: React.FC = () => {
                   <span className="font-caption text-caption text-on-surface-variant">
                     {formatDate(invoice.createdAt)}
                   </span>
-                  {invoice.invoiceOrders && invoice.invoiceOrders.length > 0 && (
+                  {(invoice._count?.invoiceOrders || 0) > 0 && (
                     <span className="font-caption text-caption text-on-surface-variant">
-                      {invoice.invoiceOrders.length} 个订单
+                      {invoice._count?.invoiceOrders} 个订单
                     </span>
                   )}
                 </div>
