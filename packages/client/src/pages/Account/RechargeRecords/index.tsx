@@ -1,38 +1,145 @@
-import React, { useState, useEffect } from 'react';
-import { balanceService, RechargeApplication } from '../../../services/balance';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Icon } from '../../../components/ui/Icon';
+import { Pagination } from '../../../components/ui/Pagination';
+import { balanceService, type RechargeApplication } from '../../../services/balance';
 import { toast } from '../../../components/ui/Toast';
+import { formatMoney } from '../../../utils/money';
 
-const statusConfig: Record<string, { label: string; className: string }> = {
-  PENDING: { label: '审核中', className: 'text-yellow-600' },
-  APPROVED: { label: '已通过', className: 'text-green-600' },
-  REJECTED: { label: '已驳回', className: 'text-error' },
+const statusConfig: Record<string, { label: string; className: string; bgClass: string }> = {
+  PENDING: { label: '待审核', className: 'text-yellow-700', bgClass: 'bg-yellow-50' },
+  APPROVED: { label: '已完成', className: 'text-green-700', bgClass: 'bg-green-50' },
+  REJECTED: { label: '已驳回', className: 'text-error', bgClass: 'bg-red-50' },
 };
+
+const statusOptions = [
+  { value: '', label: '全部状态' },
+  { value: 'PENDING', label: '待审核' },
+  { value: 'APPROVED', label: '已完成' },
+  { value: 'REJECTED', label: '已驳回' },
+];
 
 const RechargeRecordsPage: React.FC = () => {
   const [records, setRecords] = useState<RechargeApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const pageSize = 20;
 
-  useEffect(() => {
+  const fetchRecords = useCallback(async () => {
     setLoading(true);
-    balanceService.getRechargeRecords({ page, pageSize })
-      .then((res) => {
-        setRecords(res.list);
-        setTotal(res.total);
-      })
-      .catch((e) => toast.error(e?.message || '获取充值记录失败'))
-      .finally(() => setLoading(false));
-  }, [page]);
+    try {
+      const res = await balanceService.getRechargeRecords({
+        page,
+        pageSize,
+        status: status || undefined,
+      });
+      setRecords(res.list);
+      setTotal(res.total);
+    } catch (e: any) {
+      toast.error(e?.message || '获取充值记录失败');
+    } finally {
+      setLoading(false);
+    }
+  }, [page, status]);
 
-  const totalPages = Math.ceil(total / pageSize);
+  useEffect(() => {
+    fetchRecords();
+  }, [fetchRecords]);
+
+  const handleFilter = () => {
+    setPage(1);
+    fetchRecords();
+  };
+
+  // 按日期过滤（前端过滤，因为后端已支持 status 但不一定支持日期范围）
+  const filteredRecords = records.filter((record) => {
+    if (!startDate && !endDate) return true;
+    const recordDate = new Date(record.createdAt).toISOString().split('T')[0];
+    if (startDate && recordDate < startDate) return false;
+    if (endDate && recordDate > endDate) return false;
+    return true;
+  });
 
   return (
     <div className="flex flex-col gap-stack-md">
-      <h2 className="font-h3 text-h3 text-primary">充值记录</h2>
+      {/* Header */}
+      <div>
+        <h1 className="font-h2 text-h2 text-primary mb-2">充值记录</h1>
+        <p className="text-on-surface-variant font-body-md">查看您的历史账户充值记录与当前状态</p>
+      </div>
 
-      <section className="bg-surface-container-lowest border border-surface-variant rounded-lg overflow-hidden">
+      {/* Filter Bar */}
+      <div className="bg-surface-container-lowest p-6 rounded-xl border border-surface-variant">
+        <div className="flex flex-wrap items-end gap-6">
+          {/* Date Range */}
+          <div className="flex-1 min-w-[280px]">
+            <label className="block font-caption text-caption text-on-surface-variant mb-2 uppercase tracking-wider">
+              选择日期范围
+            </label>
+            <div className="flex items-center gap-3">
+              <div className="relative flex-1">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">
+                  <Icon name="calendar_today" size={16} />
+                </span>
+                <input
+                  className="w-full h-11 pl-10 pr-4 rounded-lg border border-outline-variant bg-surface-bright focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-body-md text-body-md text-on-surface transition-all"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
+              </div>
+              <span className="text-on-surface-variant font-caption">至</span>
+              <div className="relative flex-1">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">
+                  <Icon name="calendar_today" size={16} />
+                </span>
+                <input
+                  className="w-full h-11 pl-10 pr-4 rounded-lg border border-outline-variant bg-surface-bright focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-body-md text-body-md text-on-surface transition-all"
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Status Filter */}
+          <div className="w-48">
+            <label className="block font-caption text-caption text-on-surface-variant mb-2 uppercase tracking-wider">
+              状态筛选
+            </label>
+            <div className="relative">
+              <select
+                className="w-full h-11 px-4 rounded-lg border border-outline-variant bg-surface-bright focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-body-md text-body-md text-on-surface appearance-none transition-all"
+                value={status}
+                onChange={(e) => { setStatus(e.target.value); setPage(1); }}
+              >
+                {statusOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">
+                <Icon name="expand_more" size={20} />
+              </span>
+            </div>
+          </div>
+
+          {/* Filter Button */}
+          <button
+            onClick={handleFilter}
+            className="h-11 px-6 bg-primary text-on-primary rounded-lg font-label-sm text-label-sm hover:opacity-90 transition-opacity flex items-center gap-2"
+          >
+            <Icon name="filter_list" size={18} />
+            筛选
+          </button>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="bg-surface-container-lowest rounded-xl border border-surface-variant overflow-hidden">
         {/* Table Header */}
         <div className="hidden md:grid grid-cols-4 gap-4 px-6 py-4 bg-surface-container-low border-b border-surface-variant">
           <span className="font-label-sm text-label-sm text-on-surface-variant">日期</span>
@@ -44,11 +151,14 @@ const RechargeRecordsPage: React.FC = () => {
         {/* Table Body */}
         {loading ? (
           <div className="px-6 py-8 text-center text-on-surface-variant">加载中...</div>
-        ) : records.length === 0 ? (
-          <div className="px-6 py-8 text-center text-on-surface-variant">暂无充值记录</div>
+        ) : filteredRecords.length === 0 ? (
+          <div className="px-6 py-12 text-center text-on-surface-variant">
+            <Icon name="receipt_long" size={48} className="mx-auto mb-4 text-outline" />
+            <p className="font-body-md text-body-md">暂无充值记录</p>
+          </div>
         ) : (
-          records.map((record) => {
-            const status = statusConfig[record.status] || { label: record.status, className: 'text-gray-500' };
+          filteredRecords.map((record) => {
+            const statusInfo = statusConfig[record.status] || { label: record.status, className: 'text-gray-500', bgClass: 'bg-gray-50' };
             return (
               <div
                 key={record.id}
@@ -58,10 +168,12 @@ const RechargeRecordsPage: React.FC = () => {
                   {new Date(record.createdAt).toLocaleString('zh-CN')}
                 </span>
                 <span className="font-body-md text-body-md text-primary font-medium">
-                  +¥{Number(record.amount).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                  {formatMoney(record.amount, '+¥')}
                 </span>
-                <span className={`font-label-sm text-label-sm ${status.className}`}>
-                  {status.label}
+                <span>
+                  <span className={`inline-block px-2.5 py-0.5 rounded font-caption text-caption font-medium ${statusInfo.className} ${statusInfo.bgClass}`}>
+                    {statusInfo.label}
+                  </span>
                 </span>
                 <span className="font-body-md text-body-md text-on-surface-variant">
                   {record.remark || '-'}
@@ -70,29 +182,16 @@ const RechargeRecordsPage: React.FC = () => {
             );
           })
         )}
-      </section>
+      </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center gap-2 mt-4">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-            className="px-3 py-1 border border-surface-variant rounded text-label-sm disabled:opacity-50 hover:bg-surface-container-low transition-colors"
-          >
-            上一页
-          </button>
-          <span className="font-caption text-caption text-on-surface-variant">
-            {page} / {totalPages}
-          </span>
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-            className="px-3 py-1 border border-surface-variant rounded text-label-sm disabled:opacity-50 hover:bg-surface-container-low transition-colors"
-          >
-            下一页
-          </button>
-        </div>
+      {!loading && total > pageSize && (
+        <Pagination
+          current={page}
+          total={total}
+          pageSize={pageSize}
+          onChange={setPage}
+        />
       )}
     </div>
   );

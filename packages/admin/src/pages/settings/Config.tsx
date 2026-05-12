@@ -1,28 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Card, Form, Input, InputNumber, Button, message, Spin, Space, Typography,
+  Card, Form, Input, InputNumber, Button, message, Spin, Space, Typography, Tabs,
 } from 'antd';
 import { SaveOutlined } from '@ant-design/icons';
-import { getSettings, updateSettings } from '@/services/settings';
+import { getSettings, updateSettings, updateFinanceSettings } from '@/services/settings';
 import './Config.less';
 
 const { Text } = Typography;
 
 const ConfigPage: React.FC = () => {
   const [form] = Form.useForm();
+  const [financeForm] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [financeSubmitting, setFinanceSubmitting] = useState(false);
 
   const fetchConfig = async () => {
     setLoading(true);
     try {
       const res: any = await getSettings();
-      // 后端返回按 group 分组的对象 { general: {...}, order: {...}, ... }
-      // 需要合并为扁平对象
       const data = res.data || {};
       const flat: Record<string, any> = {};
       if (typeof data === 'object') {
-        // 如果是分组格式
         for (const group of Object.values(data)) {
           if (typeof group === 'object' && group !== null) {
             Object.assign(flat, group);
@@ -37,6 +36,15 @@ const ConfigPage: React.FC = () => {
         }
       }
       form.setFieldsValue(Object.keys(flat).length > 0 ? flat : data);
+
+      // 设置财务表单
+      financeForm.setFieldsValue({
+        bankAccountName: flat.bankAccountName || '',
+        bankName: flat.bankName || '',
+        bankAccountNo: flat.bankAccountNo || '',
+        billingDay: flat.billingDay ? Number(flat.billingDay) : 1,
+        initialCredit: flat.initialCredit ? Number(flat.initialCredit) : 30000,
+      });
     } catch (e: any) {
       message.error(e.message || '获取配置失败');
     } finally {
@@ -61,20 +69,26 @@ const ConfigPage: React.FC = () => {
     }
   };
 
-  return (
-    <div className="config-page">
-      <Card bordered={false}>
-        <div className="page-header">
-          <h3>基础设置</h3>
-          <Text type="secondary">配置商城基本信息和运营规则</Text>
-        </div>
+  const handleFinanceSave = async () => {
+    try {
+      const values = await financeForm.validateFields();
+      setFinanceSubmitting(true);
+      await updateFinanceSettings(values);
+      message.success('财务配置保存成功');
+    } catch (e: any) {
+      if (e.message) message.error(e.message);
+    } finally {
+      setFinanceSubmitting(false);
+    }
+  };
 
+  const tabItems = [
+    {
+      key: 'general',
+      label: '基础设置',
+      children: (
         <Spin spinning={loading}>
-          <Form
-            form={form}
-            layout="vertical"
-            requiredMark="optional"
-          >
+          <Form form={form} layout="vertical" requiredMark="optional">
             {/* 基本信息 */}
             <div className="config-section">
               <div className="section-title">商城信息</div>
@@ -159,6 +173,81 @@ const ConfigPage: React.FC = () => {
             </div>
           </Form>
         </Spin>
+      ),
+    },
+    {
+      key: 'finance',
+      label: '财务配置',
+      children: (
+        <Spin spinning={loading}>
+          <Form form={financeForm} layout="vertical" requiredMark="optional">
+            <div className="config-section">
+              <div className="section-title">收款账户信息</div>
+              <Form.Item
+                name="bankAccountName"
+                label="收款账户名"
+                rules={[{ required: true, message: '请输入收款账户名' }]}
+              >
+                <Input placeholder="如 AURA MALL 零售有限公司" maxLength={100} />
+              </Form.Item>
+              <Form.Item
+                name="bankName"
+                label="开户银行"
+                rules={[{ required: true, message: '请输入开户银行' }]}
+              >
+                <Input placeholder="如 招商银行 上海分行" maxLength={100} />
+              </Form.Item>
+              <Form.Item
+                name="bankAccountNo"
+                label="银行账号"
+                rules={[{ required: true, message: '请输入银行账号' }]}
+              >
+                <Input placeholder="如 6225 8800 1234 5678" maxLength={30} />
+              </Form.Item>
+            </div>
+
+            <div className="config-section">
+              <div className="section-title">结账规则</div>
+              <Form.Item
+                name="billingDay"
+                label="结账日（每月几号）"
+                rules={[{ required: true, message: '请输入结账日' }]}
+                extra="每月该日期为结账日，余额不足时禁止余额支付"
+              >
+                <InputNumber min={1} max={28} style={{ width: '100%' }} placeholder="如 1" />
+              </Form.Item>
+              <Form.Item
+                name="initialCredit"
+                label="初始额度（元）"
+                rules={[{ required: true, message: '请输入初始额度' }]}
+                extra="余额低于此额度时，结账日将禁止余额支付"
+              >
+                <InputNumber min={0} precision={2} style={{ width: '100%' }} placeholder="如 30000" />
+              </Form.Item>
+            </div>
+
+            <div className="form-actions">
+              <Space>
+                <Button type="primary" icon={<SaveOutlined />} onClick={handleFinanceSave} loading={financeSubmitting}>
+                  保存财务配置
+                </Button>
+                <Button onClick={() => fetchConfig()}>重置</Button>
+              </Space>
+            </div>
+          </Form>
+        </Spin>
+      ),
+    },
+  ];
+
+  return (
+    <div className="config-page">
+      <Card bordered={false}>
+        <div className="page-header">
+          <h3>系统设置</h3>
+          <Text type="secondary">配置商城基本信息、运营规则和财务参数</Text>
+        </div>
+        <Tabs items={tabItems} />
       </Card>
     </div>
   );

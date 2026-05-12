@@ -9,6 +9,7 @@ import {
   FileType2, ChevronDown, Inbox, BellOff,
   Plus, MapPinOff, Pencil, Trash2, Minus, RefreshCw, Building,
   LayoutGrid, Camera, Receipt, SearchX, BadgeCheck,
+  Copy, Landmark, Upload, Calendar, Filter,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -40,11 +41,14 @@ const iconMap: Record<string, LucideIcon> = {
   edit: Pencil,
   delete: Trash2,
   remove: Minus,
+  content_copy: Copy,
+  filter_list: Filter,
 
   // 文件/文档
   description: FileText,
   picture_as_pdf: FileType2,
   receipt_long: Receipt,
+  upload: Upload,
 
   // 状态/提示
   error_outline: AlertCircle,
@@ -59,12 +63,14 @@ const iconMap: Record<string, LucideIcon> = {
   location_on: MapPin,
   location_off: MapPinOff,
   account_balance_wallet: Wallet,
+  account_balance: Landmark,
   package: Package,
   inventory_2: Box,
 
   // 图片/媒体
   image: Image,
   photo_camera: Camera,
+  calendar_today: Calendar,
 
   // 安全
   lock: Lock,

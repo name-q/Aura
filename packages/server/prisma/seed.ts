@@ -137,6 +137,11 @@ async function main() {
     { key: 'copyright', value: '© 2025 Aura 灵光', group: 'general' },
     { key: 'icp', value: '', group: 'general' },
     { key: 'stockAlertThreshold', value: '10', group: 'inventory' },
+    { key: 'bankAccountName', value: 'AURA MALL 零售有限公司', group: 'finance' },
+    { key: 'bankName', value: '招商银行 上海分行', group: 'finance' },
+    { key: 'bankAccountNo', value: '6225 8800 1234 5678', group: 'finance' },
+    { key: 'billingDay', value: '1', group: 'finance' },
+    { key: 'initialCredit', value: '30000', group: 'finance' },
   ];
 
   for (const config of configs) {

@@ -35,4 +35,22 @@ router.get('/', async (_req: Request, res: Response) => {
   }
 });
 
+// GET /api/client/config/finance - 获取财务配置（银行转账信息、结账日、初始额度）
+router.get('/finance', async (_req: Request, res: Response) => {
+  try {
+    const configs = await prisma.systemConfig.findMany({
+      where: { group: 'finance' },
+    });
+
+    const result: Record<string, string> = {};
+    for (const item of configs) {
+      result[item.key] = item.value;
+    }
+
+    success(res, result);
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
 export default router;

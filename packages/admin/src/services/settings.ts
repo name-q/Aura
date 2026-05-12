@@ -47,6 +47,14 @@ export interface SystemConfig {
   icp: string;
 }
 
+export interface FinanceConfig {
+  bankAccountName: string;
+  bankName: string;
+  bankAccountNo: string;
+  billingDay: number;
+  initialCredit: number;
+}
+
 export const getSettings = () => request.get('/settings');
 
 export const updateSettings = (data: Partial<SystemConfig>) => {
@@ -54,6 +62,14 @@ export const updateSettings = (data: Partial<SystemConfig>) => {
   const items = Object.entries(data)
     .filter(([_, value]) => value !== undefined && value !== null)
     .map(([key, value]) => ({ key, value: String(value) }));
+  return request.put('/settings', { items });
+};
+
+/** 更新财务配置（带 group 字段） */
+export const updateFinanceSettings = (data: Partial<FinanceConfig>) => {
+  const items = Object.entries(data)
+    .filter(([_, value]) => value !== undefined && value !== null)
+    .map(([key, value]) => ({ key, value: String(value), group: 'finance' }));
   return request.put('/settings', { items });
 };
 
