@@ -34,7 +34,8 @@ api.interceptors.response.use(
     return res;
   },
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    if (status === 401) {
       localStorage.removeItem('aura_token');
       // 如果当前已在 auth 页面，不跳转，避免死循环
       const isAuthPage = AUTH_ROUTES.some((route) =>
@@ -44,20 +45,30 @@ api.interceptors.response.use(
         window.location.href = '/login?expired=1';
       }
     }
-    return Promise.reject(error.response?.data || error);
+    // 将 HTTP status 附加到 reject 的 error 对象上，供 getErrorMessage 判断
+    const data = error.response?.data || {};
+    return Promise.reject({ ...data, _httpStatus: status });
   }
 );
 
 /**
  * 从 catch 块的 error 中提取后端返回的错误消息
- * 后端格式: { code: 400, data: null, message: "具体错误原因" }
+ * - code=400 (业务错误): 显示后端 message
+ * - code=500 (服务器错误): 不暴露技术细节，使用 fallback
  * @param error - catch 块中的 error 对象
- * @param fallback - 后端未返回 message 时的兜底文案
+ * @param fallback - 兜底文案
  */
 export function getErrorMessage(error: unknown, fallback: string): string {
-  if (error && typeof error === 'object' && 'message' in error) {
-    const msg = (error as { message?: string }).message;
-    if (msg && msg !== 'ok') return msg;
+  if (error && typeof error === 'object') {
+    const err = error as { message?: string; code?: number; _httpStatus?: number };
+    // 500 错误不暴露后端技术性 message
+    if (err._httpStatus === 500 || err.code === 500) {
+      return fallback || '请求失败，请稍后重试';
+    }
+    // 400 等业务错误，显示后端返回的 message
+    if (err.message && err.message !== 'ok') {
+      return err.message;
+    }
   }
   return fallback;
 }

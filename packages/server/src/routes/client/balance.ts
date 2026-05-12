@@ -25,6 +25,9 @@ const rechargeSchema = z.object({
 router.get('/', async (req: Request, res: Response) => {
   try {
     const enterpriseId = req.client!.enterpriseId;
+    if (!enterpriseId) {
+      return fail(res, '请先完善企业信息', 400);
+    }
 
     const enterprise = await prisma.enterprise.findUnique({
       where: { id: enterpriseId },
@@ -48,6 +51,10 @@ router.get('/', async (req: Request, res: Response) => {
 router.get('/records', async (req: Request, res: Response) => {
   try {
     const enterpriseId = req.client!.enterpriseId;
+    if (!enterpriseId) {
+      return fail(res, '请先完善企业信息', 400);
+    }
+
     const page = qn(req.query.page, 1);
     const pageSize = qn(req.query.pageSize, 20);
     const type = qs(req.query.type);
@@ -84,6 +91,10 @@ router.post('/recharge', async (req: Request, res: Response) => {
     const { amount, proofImage, remark } = parsed.data;
     const enterpriseId = req.client!.enterpriseId;
 
+    if (!enterpriseId) {
+      return fail(res, '请先完善企业信息', 400);
+    }
+
     const application = await prisma.rechargeApplication.create({
       data: {
         enterpriseId,
@@ -93,7 +104,6 @@ router.post('/recharge', async (req: Request, res: Response) => {
         status: 'PENDING',
       },
     });
-
 
     // 通知：充值申请
     const enterprise = await prisma.enterprise.findUnique({ where: { id: enterpriseId }, select: { name: true } });
@@ -114,10 +124,18 @@ router.post('/recharge', async (req: Request, res: Response) => {
 router.get('/recharge-records', async (req: Request, res: Response) => {
   try {
     const enterpriseId = req.client!.enterpriseId;
+    if (!enterpriseId) {
+      return fail(res, '请先完善企业信息', 400);
+    }
+
     const page = qn(req.query.page, 1);
     const pageSize = qn(req.query.pageSize, 20);
+    const status = qs(req.query.status);
 
     const where: Prisma.RechargeApplicationWhereInput = { enterpriseId };
+    if (status) {
+      where.status = status as any;
+    }
 
     const [total, list] = await Promise.all([
       prisma.rechargeApplication.count({ where }),
