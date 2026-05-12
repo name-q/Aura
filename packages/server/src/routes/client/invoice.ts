@@ -1,9 +1,9 @@
 import { Router, Request, Response } from 'express';
-import { PrismaClient, Prisma } from '@prisma/client';
+import { PrismaClient, Prisma, InvoiceStatus } from '@prisma/client';
 import { z } from 'zod';
 import { clientAuth } from '../../middlewares/clientAuth.js';
 import { success, fail, paginated } from '../../utils/response.js';
-import { qn } from '../../utils/query.js';
+import { qn, qs } from '../../utils/query.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -17,6 +17,11 @@ const createInvoiceSchema = z.object({
   type: z.enum(['NORMAL', 'SPECIAL'], { errorMap: () => ({ message: '发票类型无效' }) }),
   title: z.string().min(1, '发票抬头不能为空'),
   taxNo: z.string().optional(),
+  bankName: z.string().optional(),
+  bankAccount: z.string().optional(),
+  companyAddr: z.string().optional(),
+  companyPhone: z.string().optional(),
+  userRemark: z.string().optional(),
 });
 
 // ==================== Routes ====================
@@ -27,13 +32,19 @@ router.get('/', async (req: Request, res: Response) => {
     const enterpriseId = req.client!.enterpriseId;
     const page = qn(req.query.page, 1);
     const pageSize = qn(req.query.pageSize, 20);
+    const status = qs(req.query.status);
 
     const where: Prisma.InvoiceWhereInput = { enterpriseId };
+    if (status) where.status = status as InvoiceStatus;
 
     const [total, list] = await Promise.all([
       prisma.invoice.count({ where }),
       prisma.invoice.findMany({
         where,
+        include: {
+          files: true,
+          _count: { select: { invoiceOrders: true } },
+        },
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * pageSize,
         take: pageSize,
@@ -53,6 +64,11 @@ router.get('/:id', async (req: Request, res: Response) => {
 
     const invoice = await prisma.invoice.findUnique({
       where: { id: req.params.id },
+      include: {
+        invoiceOrders: { orderBy: { orderNo: 'asc' } },
+        logs: { orderBy: { createdAt: 'desc' } },
+        files: { orderBy: { uploadedAt: 'desc' } },
+      },
     });
 
     if (!invoice || invoice.enterpriseId !== enterpriseId) {
@@ -73,16 +89,30 @@ router.post('/', async (req: Request, res: Response) => {
       return fail(res, parsed.error.errors[0].message);
     }
 
-    const { orderIds, type, title, taxNo } = parsed.data;
+    const { orderIds, type, title, taxNo, bankName, bankAccount, companyAddr, companyPhone, userRemark } = parsed.data;
     const enterpriseId = req.client!.enterpriseId;
     const userId = req.client!.userId;
 
-    // 校验订单存在且属于当前用户，且状态为已完成
+    // 专票校验
+    if (type === 'SPECIAL') {
+      if (!bankName || !bankAccount || !companyAddr || !companyPhone) {
+        return fail(res, '专用发票需填写开户银行、银行账号、公司地址和公司电话');
+      }
+    }
+
+    // 校验订单存在且属于当前用户，且状态允许开票
     const orders = await prisma.order.findMany({
       where: {
         id: { in: orderIds },
         userId,
         status: { in: ['COMPLETED', 'PENDING_SHIPMENT', 'SHIPPED'] },
+      },
+      include: {
+        items: {
+          include: {
+            sku: { select: { id: true, taxRate: true } },
+          },
+        },
       },
     });
 
@@ -94,22 +124,126 @@ router.post('/', async (req: Request, res: Response) => {
       return fail(res, '部分订单不存在或状态不允许开票');
     }
 
-    // 计算开票总金额
-    let totalAmount = new Prisma.Decimal(0);
-    for (const order of orders) {
-      totalAmount = totalAmount.add(order.totalAmount);
+    // 重复开票校验：同一订单只能关联一张未拒绝的发票
+    const existingInvoiceOrders = await prisma.invoiceOrder.findMany({
+      where: {
+        orderId: { in: orderIds },
+        invoice: { status: { not: 'REJECTED' } },
+      },
+      select: { orderId: true, invoice: { select: { id: true } } },
+    });
+
+    if (existingInvoiceOrders.length > 0) {
+      const duplicateOrderIds = [...new Set(existingInvoiceOrders.map((io) => io.orderId))];
+      return fail(res, `订单已关联未拒绝的发票，不可重复开票`);
     }
 
-    const invoice = await prisma.invoice.create({
-      data: {
-        enterpriseId,
-        orderIds: orderIds as any,
-        amount: totalAmount,
-        type,
-        title,
-        taxNo: taxNo || null,
-        status: 'PENDING',
-      },
+    // 计算每个订单的税额和总金额
+    let totalAmount = new Prisma.Decimal(0);
+    let totalTaxAmount = new Prisma.Decimal(0);
+
+    const invoiceOrdersData: {
+      orderId: string;
+      orderNo: string;
+      amount: Prisma.Decimal;
+      taxAmount: Prisma.Decimal;
+      itemsSnapshot: any;
+    }[] = [];
+
+    for (const order of orders) {
+      let orderTaxAmount = new Prisma.Decimal(0);
+      const itemsSnapshot: any[] = [];
+
+      for (const item of order.items) {
+        const taxRate = item.sku.taxRate;
+        // taxAmount = price * qty * taxRate / (100 + taxRate)
+        const itemTax = item.price
+          .mul(item.quantity)
+          .mul(taxRate)
+          .div(100 + taxRate);
+
+        orderTaxAmount = orderTaxAmount.add(itemTax);
+
+        itemsSnapshot.push({
+          productName: item.productName,
+          specs: item.specsSnapshot,
+          price: item.price.toString(),
+          quantity: item.quantity,
+          taxRate,
+          taxAmount: itemTax.toFixed(2),
+          image: item.image,
+        });
+      }
+
+      totalAmount = totalAmount.add(order.totalAmount);
+      totalTaxAmount = totalTaxAmount.add(orderTaxAmount);
+
+      invoiceOrdersData.push({
+        orderId: order.id,
+        orderNo: order.orderNo,
+        amount: order.totalAmount,
+        taxAmount: new Prisma.Decimal(orderTaxAmount.toFixed(2)),
+        itemsSnapshot,
+      });
+    }
+
+    // 获取用户信息用于日志
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { username: true, realName: true, phone: true },
+    });
+    const operatorName = user?.realName || user?.phone || user?.username || userId;
+
+    // 创建发票 + InvoiceOrder + InvoiceLog
+    const invoice = await prisma.$transaction(async (tx) => {
+      const inv = await tx.invoice.create({
+        data: {
+          enterpriseId,
+          orderIds: orderIds as any,
+          amount: totalAmount,
+          taxAmount: new Prisma.Decimal(totalTaxAmount.toFixed(2)),
+          type,
+          title,
+          taxNo: taxNo || null,
+          bankName: bankName || null,
+          bankAccount: bankAccount || null,
+          companyAddr: companyAddr || null,
+          companyPhone: companyPhone || null,
+          userRemark: userRemark || null,
+          status: 'PENDING',
+        },
+      });
+
+      // 创建 InvoiceOrder 关联
+      await tx.invoiceOrder.createMany({
+        data: invoiceOrdersData.map((item) => ({
+          invoiceId: inv.id,
+          orderId: item.orderId,
+          orderNo: item.orderNo,
+          amount: item.amount,
+          taxAmount: item.taxAmount,
+          itemsSnapshot: item.itemsSnapshot,
+        })),
+      });
+
+      // 写入操作日志
+      await tx.invoiceLog.create({
+        data: {
+          invoiceId: inv.id,
+          action: 'CREATED',
+          operatorId: userId,
+          operatorName,
+          content: {
+            orderIds,
+            type,
+            title,
+            amount: totalAmount.toString(),
+            taxAmount: totalTaxAmount.toFixed(2),
+          },
+        },
+      });
+
+      return inv;
     });
 
     success(res, invoice, '开票申请已提交');
