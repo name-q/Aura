@@ -16,6 +16,8 @@ const OrderList = lazy(() => import('@/pages/orders'));
 const EnterpriseList = lazy(() => import('@/pages/enterprises'));
 const RechargePage = lazy(() => import('@/pages/finance/Recharge'));
 const RecordsPage = lazy(() => import('@/pages/finance/Records'));
+const InvoiceList = lazy(() => import('@/pages/invoices'));
+const InvoiceDetail = lazy(() => import('@/pages/invoices/Detail'));
 const RolesPage = lazy(() => import('@/pages/settings/Roles'));
 const ConfigPage = lazy(() => import('@/pages/settings/Config'));
 const UsersPage = lazy(() => import('@/pages/settings/Users'));
@@ -78,7 +80,8 @@ const App: React.FC = () => {
                 <Route path="enterprises" element={<EnterpriseList />} />
                 <Route path="finance/recharge" element={<RechargePage />} />
                 <Route path="finance/records" element={<RecordsPage />} />
-                <Route path="invoices" element={<div>发票管理 - 开发中</div>} />
+                <Route path="invoices" element={<InvoiceList />} />
+                <Route path="invoices/:id" element={<InvoiceDetail />} />
                 <Route path="notifications" element={<NotificationList />} />
                 <Route path="settings/general" element={<ConfigPage />} />
                 <Route path="settings/roles" element={<RolesPage />} />
