@@ -172,7 +172,7 @@ router.post('/login', async (req: Request, res: Response) => {
     const user = await prisma.user.findFirst({
       where: {
         OR: [{ phone }, { username: phone }],
-        role: { name: 'client' },
+        role: { name: { in: ['client', 'customer'] } },
       },
       include: { enterprise: true, role: true },
     });
@@ -235,7 +235,7 @@ router.post('/forgot-password', async (req: Request, res: Response) => {
     const { email } = parsed.data;
 
     const user = await prisma.user.findFirst({
-      where: { email, role: { name: 'client' } },
+      where: { email, role: { name: { in: ['client', 'customer'] } } },
     });
 
     // 无论用户是否存在，都返回成功（防止邮箱枚举）
