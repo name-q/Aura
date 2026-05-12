@@ -25,6 +25,10 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchUnreadCount = useCallback(async () => {
+    // 未登录时跳过请求，避免触发 401 导致跳转循环
+    const token = localStorage.getItem('aura_token');
+    if (!token) return;
+
     try {
       const res = await notificationService.getUnreadCount();
       setUnreadCount(res.count);

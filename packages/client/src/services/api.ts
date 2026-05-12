@@ -33,7 +33,10 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('aura_token');
-      window.location.href = '/login';
+      // 防止在 login 页面死循环跳转
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error.response?.data || error);
   }
