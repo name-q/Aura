@@ -128,7 +128,6 @@ enum ProductStatus {
 }
 
 model ProductSku {
-
   id        String  @id @default(cuid())
   productId String  @map("product_id")
   specs     Json    // e.g. {"颜色": "黑色", "尺寸": "L"}
@@ -137,6 +136,7 @@ model ProductSku {
   image     String?
   barcode   String?
   status    Boolean @default(true)
+  taxRate   Int     @default(13) @map("tax_rate") // 税率百分比，默认13%
 
   product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems OrderItem[]
@@ -298,18 +298,27 @@ enum RechargeStatus {
 model Invoice {
   id           String        @id @default(cuid())
   enterpriseId String        @map("enterprise_id")
-  orderIds     Json          @map("order_ids")
+  orderIds     Json          @map("order_ids") // 保留兼容
   amount       Decimal       @db.Decimal(10, 2)
+  taxAmount    Decimal?      @map("tax_amount") @db.Decimal(10, 2) // 总税额
   type         InvoiceType   @default(NORMAL)
   title        String
   taxNo        String?       @map("tax_no")
+  bankName     String?       @map("bank_name") // 开户银行（专票）
+  bankAccount  String?       @map("bank_account") // 银行账号（专票）
+  companyAddr  String?       @map("company_addr") // 公司地址（专票）
+  companyPhone String?       @map("company_phone") // 公司电话（专票）
+  userRemark   String?       @map("user_remark") // 用户备注
   status       InvoiceStatus @default(PENDING)
-  fileUrl      String?       @map("file_url")
+  fileUrl      String?       @map("file_url") // 保留兼容
   remark       String?
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
 
-  enterprise Enterprise @relation(fields: [enterpriseId], references: [id])
+  enterprise    Enterprise     @relation(fields: [enterpriseId], references: [id])
+  invoiceOrders InvoiceOrder[]
+  logs          InvoiceLog[]
+  files         InvoiceFile[]
 
   @@map("invoices")
 }
@@ -324,6 +333,59 @@ enum InvoiceStatus {
   APPROVED
   ISSUED
   REJECTED
+}
+
+// 发票-订单明细关联
+model InvoiceOrder {
+  id            String  @id @default(cuid())
+  invoiceId     String  @map("invoice_id")
+  orderId       String  @map("order_id")
+  orderNo       String  @map("order_no")
+  amount        Decimal @db.Decimal(10, 2)
+  taxAmount     Decimal @map("tax_amount") @db.Decimal(10, 2)
+  itemsSnapshot Json    @map("items_snapshot") // 商品明细快照
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("invoice_orders")
+}
+
+// 发票操作轨迹
+model InvoiceLog {
+  id           String          @id @default(cuid())
+  invoiceId    String          @map("invoice_id")
+  action       InvoiceAction
+  operatorId   String          @map("operator_id")
+  operatorName String          @map("operator_name")
+  content      Json?           // 操作详情
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("invoice_logs")
+}
+
+enum InvoiceAction {
+  CREATED
+  APPROVED
+  REJECTED
+  ISSUED
+  UPDATED
+  UPLOADED
+}
+
+// 发票文件
+model InvoiceFile {
+  id         String   @id @default(cuid())
+  invoiceId  String   @map("invoice_id")
+  fileUrl    String   @map("file_url")
+  fileName   String   @map("file_name")
+  uploadedBy String   @map("uploaded_by")
+  uploadedAt DateTime @default(now()) @map("uploaded_at")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("invoice_files")
 }
 
 // ==================== 地区 ====================
