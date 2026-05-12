@@ -3,90 +3,60 @@ import { readFileSync } from 'fs';
 
 const prisma = new PrismaClient();
 
-interface AreaNode {
+interface AreaItem {
   n: string; // name
+  i: number; // code (numeric)
+  p: number; // parent code (0 = top level)
   y: string; // pinyin initial
-  c?: Record<string, AreaNode>; // children
 }
 
-type AreaData = Record<string, AreaNode>;
+function getLevel(code: number): number {
+  const str = String(code);
+  if (str.length <= 2) return 1; // 省
+  if (str.length <= 4) return 2; // 市
+  if (str.length <= 6) return 3; // 区
+  return 4; // 街道
+}
 
 async function main() {
   console.log('🌍 开始导入地区数据...');
 
   // 读取数据源文件
-  const filePath = '/Users/apple/Downloads/area_format_object.level4.js';
+  const filePath = '/Users/apple/Downloads/area_format_array.level4.js';
   const raw = readFileSync(filePath, 'utf-8');
 
-  // 提取 data 对象
-  const dataMatch = raw.match(/var\s+data\s*=\s*(\{[\s\S]*?\});\s*(?:var|function|return|\n\s*\n)/);
+  // 提取 data 数组 - 匹配 var data=[...]; 模式
+  const dataMatch = raw.match(/var\s+data\s*=\s*(\[[\s\S]*?\]);\s*(?:return|var|\n)/);
   if (!dataMatch) {
-    throw new Error('无法从源文件中提取 data 对象');
+    throw new Error('无法从源文件中提取 data 数组');
   }
 
-  const data: AreaData = new Function(`return ${dataMatch[1]}`)();
+  // 解析 JSON（数据中的 key 没有引号，用 Function 执行）
+  const data: AreaItem[] = new Function(`return ${dataMatch[1]}`)();
+  console.log(`📄 源文件共 ${data.length} 条记录`);
 
+  // 只取前3级（省/市/区），跳过街道
   const regions: { code: string; name: string; parentCode: string | null; level: number; pinyin: string | null }[] = [];
 
-  // 使用 Map 去重（保留第一个出现的）
-  const codeSet = new Set<string>();
+  // 建立编码到 code 字符串的映射，用于查找父级
+  const codeMap = new Map<number, string>();
 
-  // 遍历省级
-  for (const [provinceFullCode, province] of Object.entries(data)) {
-    // 省级编码：取前2位
-    const provinceCode = provinceFullCode.substring(0, 2);
-    if (!codeSet.has(provinceCode)) {
-      codeSet.add(provinceCode);
-      regions.push({
-        code: provinceCode,
-        name: province.n,
-        parentCode: null,
-        level: 1,
-        pinyin: province.y || null,
-      });
-    }
+  for (const item of data) {
+    const level = getLevel(item.i);
+    if (level > 3) continue; // 跳过街道级别
 
-    // 遍历市级
-    if (province.c) {
-      for (const [cityFullCode, city] of Object.entries(province.c)) {
-        // 市级编码：使用完整4位编码（原始 code 前4位）
-        // 对于省直辖县级市（如海南各市县），使用完整6位编码避免冲突
-        let cityCode = cityFullCode.substring(0, 4);
-        if (codeSet.has(cityCode)) {
-          // 冲突时使用完整6位编码
-          cityCode = cityFullCode.substring(0, 6);
-        }
-        if (!codeSet.has(cityCode)) {
-          codeSet.add(cityCode);
-          regions.push({
-            code: cityCode,
-            name: city.n,
-            parentCode: provinceCode,
-            level: 2,
-            pinyin: city.y || null,
-          });
-        }
+    const code = String(item.i);
+    const parentCode = item.p === 0 ? null : String(item.p);
+    
+    codeMap.set(item.i, code);
 
-        // 遍历区级（只取6位编码的，跳过街道级别）
-        if (city.c) {
-          for (const [districtFullCode, district] of Object.entries(city.c)) {
-            if (districtFullCode.length === 6) {
-              const districtCode = districtFullCode;
-              if (!codeSet.has(districtCode)) {
-                codeSet.add(districtCode);
-                regions.push({
-                  code: districtCode,
-                  name: district.n,
-                  parentCode: cityCode,
-                  level: 3,
-                  pinyin: district.y || null,
-                });
-              }
-            }
-          }
-        }
-      }
-    }
+    regions.push({
+      code,
+      name: item.n,
+      parentCode,
+      level,
+      pinyin: item.y || null,
+    });
   }
 
   console.log(`📊 解析完成：共 ${regions.length} 条地区数据`);
@@ -96,6 +66,7 @@ async function main() {
 
   // 清空旧数据
   await prisma.region.deleteMany();
+  console.log('🗑️  已清空旧数据');
 
   // 批量插入（分批，每批 500 条）
   const batchSize = 500;
@@ -106,6 +77,12 @@ async function main() {
   }
 
   console.log('🎉 地区数据导入完成！');
+
+  // 验证
+  const count = await prisma.region.count();
+  const provinces = await prisma.region.findMany({ where: { level: 1 }, take: 5 });
+  console.log(`\n📋 验证：数据库共 ${count} 条记录`);
+  console.log('   前5个省份:', provinces.map(p => `${p.name}(${p.code})`).join(', '));
 }
 
 main()
