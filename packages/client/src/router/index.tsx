@@ -20,6 +20,8 @@ const Recharge = lazy(() => import('../pages/Account/Recharge'));
 const RechargeRecords = lazy(() => import('../pages/Account/RechargeRecords'));
 const Orders = lazy(() => import('../pages/Account/Orders'));
 const Invoice = lazy(() => import('../pages/Account/Invoice'));
+const InvoiceApply = lazy(() => import('../pages/Account/Invoice/Apply'));
+const InvoiceDetail = lazy(() => import('../pages/Account/Invoice/Detail'));
 const Security = lazy(() => import('../pages/Account/Security'));
 const Company = lazy(() => import('../pages/Account/Company'));
 const OrderDetail = lazy(() => import('../pages/Order/Detail'));
@@ -76,6 +78,8 @@ const router = createBrowserRouter([
           { path: 'recharge-records', element: withSuspense(RechargeRecords) },
           { path: 'orders', element: withSuspense(Orders) },
           { path: 'invoice', element: withSuspense(Invoice) },
+          { path: 'invoice/apply', element: withSuspense(InvoiceApply) },
+          { path: 'invoice/:id', element: withSuspense(InvoiceDetail) },
           { path: 'security', element: withSuspense(Security) },
           { path: 'company', element: withSuspense(Company) },
         ],

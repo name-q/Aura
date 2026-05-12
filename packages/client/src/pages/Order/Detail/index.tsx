@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/ui/Icon';
 import { Tabs } from '../../../components/ui/Tabs';
 import { Button } from '../../../components/ui/Button';
@@ -22,7 +22,7 @@ const statusLabelMap: Record<string, string> = {
 
 const OrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const [activeTab, setActiveTab] = useState('overview');
+  const navigate = useNavigate();  const [activeTab, setActiveTab] = useState('overview');
   const [order, setOrder] = useState<OrderData | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -171,6 +171,11 @@ const OrderDetailPage: React.FC = () => {
                 申请退款
               </Button>
             </>
+          )}
+          {['PENDING_SHIPMENT', 'SHIPPED', 'COMPLETED'].includes(order.status) && (
+            <Button variant="outline" onClick={() => navigate(`/account/invoice/apply?orderIds=${order.id}`)}>
+              申请开票
+            </Button>
           )}
           {order.status === 'COMPLETED' && (
             <Button variant="outline" onClick={() => { setRefundReason(''); setRefundModalOpen(true); }}>

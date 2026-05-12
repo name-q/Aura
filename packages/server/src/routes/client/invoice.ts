@@ -57,6 +57,67 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
+
+// GET /api/client/invoices/orders/available - 获取可开票的订单列表
+router.get('/orders/available', async (req: Request, res: Response) => {
+  try {
+    const userId = req.client!.userId;
+    const enterpriseId = req.client!.enterpriseId;
+
+    // 获取已开票的订单ID（未拒绝的）
+    const existingInvoiceOrders = await prisma.invoiceOrder.findMany({
+      where: {
+        invoice: {
+          enterpriseId,
+          status: { not: 'REJECTED' },
+        },
+      },
+      select: { orderId: true },
+    });
+
+    const invoicedOrderIds = new Set(existingInvoiceOrders.map((io) => io.orderId));
+
+    // 获取可开票的订单
+    const orders = await prisma.order.findMany({
+      where: {
+        userId,
+        status: { in: ['COMPLETED', 'PENDING_SHIPMENT', 'SHIPPED'] },
+      },
+      include: {
+        items: {
+          include: {
+            sku: { select: { taxRate: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // 过滤掉已开票的
+    const available = orders
+      .filter((o) => !invoicedOrderIds.has(o.id))
+      .map((order) => ({
+        id: order.id,
+        orderNo: order.orderNo,
+        totalAmount: order.totalAmount.toString(),
+        status: order.status,
+        createdAt: order.createdAt,
+        items: order.items.map((item) => ({
+          productName: item.productName,
+          specsSnapshot: item.specsSnapshot,
+          price: item.price.toString(),
+          quantity: item.quantity,
+          taxRate: item.sku?.taxRate ?? 13,
+          image: item.image,
+        })),
+      }));
+
+    success(res, available);
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
 // GET /api/client/invoices/:id - 发票详情
 router.get('/:id', async (req: Request, res: Response) => {
   try {
