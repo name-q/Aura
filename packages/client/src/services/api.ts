@@ -41,7 +41,7 @@ api.interceptors.response.use(
         window.location.pathname.startsWith(route)
       );
       if (!isAuthPage) {
-        window.location.href = '/login';
+        window.location.href = '/login?expired=1';
       }
     }
     return Promise.reject(error.response?.data || error);

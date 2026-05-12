@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { toast } from '../../components/ui/Toast';
 import { useUserStore } from '../../stores/user';
@@ -13,7 +13,15 @@ const Login: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const login = useUserStore((s) => s.login);
+
+  // 如果是被 401 踢出来的，显示提示
+  React.useEffect(() => {
+    if (searchParams.get('expired') === '1') {
+      toast.warning('登录已过期，请重新登录');
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
