@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { parseAmount } from '../../../utils/money';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../../components/ui/Icon';
 import { Tabs } from '../../../components/ui/Tabs';
@@ -213,7 +214,7 @@ const OrdersPage: React.FC = () => {
   };
 
   const formatPrice = (price: string | number) => {
-    const num = typeof price === 'string' ? parseFloat(price) : price;
+    const num = parseAmount(price);
     return num.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
   };
 

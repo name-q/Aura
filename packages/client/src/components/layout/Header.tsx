@@ -78,7 +78,7 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
             <li key={item.path}>
               <Link
                 to={item.path}
-                className={`font-manrope text-sm font-medium tracking-tight px-2 py-1 rounded transition-all duration-200 ease-in-out ${
+                className={`text-sm font-medium tracking-tight px-2 py-1 rounded transition-all duration-200 ease-in-out ${
                   isActive(item.path)
                     ? 'text-black font-bold border-b-2 border-black'
                     : 'text-gray-500 hover:text-black hover:bg-gray-50'

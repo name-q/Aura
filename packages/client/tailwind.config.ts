@@ -2,6 +2,18 @@ import type { Config } from 'tailwindcss';
 import forms from '@tailwindcss/forms';
 import containerQueries from '@tailwindcss/container-queries';
 
+const systemFontStack = [
+  '-apple-system',
+  'BlinkMacSystemFont',
+  '"Segoe UI"',
+  'Roboto',
+  '"Helvetica Neue"',
+  'Arial',
+  '"PingFang SC"',
+  '"Microsoft YaHei"',
+  'sans-serif',
+];
+
 const config: Config = {
   darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -73,14 +85,13 @@ const config: Config = {
         'container-max': '1280px',
       },
       fontFamily: {
-        'h1': ['Manrope', 'sans-serif'],
-        'h2': ['Manrope', 'sans-serif'],
-        'h3': ['Manrope', 'sans-serif'],
-        'body-md': ['Inter', 'sans-serif'],
-        'body-lg': ['Inter', 'sans-serif'],
-        'caption': ['Inter', 'sans-serif'],
-        'label-sm': ['Inter', 'sans-serif'],
-        'manrope': ['Manrope', 'sans-serif'],
+        'h1': systemFontStack,
+        'h2': systemFontStack,
+        'h3': systemFontStack,
+        'body-md': systemFontStack,
+        'body-lg': systemFontStack,
+        'caption': systemFontStack,
+        'label-sm': systemFontStack,
       },
       fontSize: {
         'h1': ['40px', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '700' }],

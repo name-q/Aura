@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatMoney } from '../../utils/money';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
@@ -196,7 +197,7 @@ const CheckoutPage: React.FC = () => {
             <h3 className="font-h3 text-h3 text-primary mb-4">支付方式</h3>
             <div className="flex flex-col gap-3">
               {[
-                { key: 'balance', label: '账户余额', desc: `可用余额 ¥${parseFloat(balance).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}` },
+                { key: 'balance', label: '账户余额', desc: `可用余额 ¥${formatMoney(balance, '')}` },
                 { key: 'bank', label: '企业网银', desc: '对公转账' },
                 { key: 'alipay', label: '支付宝', desc: '企业支付宝' },
               ].map((method) => (

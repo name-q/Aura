@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { parseAmount } from '../../utils/money';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { useUserStore } from '../../stores/user';
@@ -38,9 +39,9 @@ const Dashboard: React.FC = () => {
   const displayPhone = profile?.phone || user?.phone || '';
   const displayEmail = profile?.email || user?.email || '';
 
-  const formatBalance = (val: string) => {
-    const num = parseFloat(val);
-    if (isNaN(num)) return '0.00';
+  const formatBalance = (val: string): string => {
+    const num = parseAmount(val);
+    
     return num.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
   };
 

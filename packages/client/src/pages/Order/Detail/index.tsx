@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { parseAmount, multiplyMoney } from '../../../utils/money';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/ui/Icon';
 import { Tabs } from '../../../components/ui/Tabs';
@@ -96,9 +97,9 @@ const OrderDetailPage: React.FC = () => {
     }
   };
 
-  const formatPrice = (price: string | number) => {
-    const num = typeof price === 'string' ? parseFloat(price) : price;
-    return num.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
+  const formatPrice = (price: string | number): string => {
+    const num = parseAmount(price);
+    return num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
   if (loading) {
@@ -293,7 +294,7 @@ const OrderDetailPage: React.FC = () => {
                     </p>
                   </div>
                   <span className="font-body-md text-body-md text-primary font-medium">
-                    ¥{formatPrice(parseFloat(item.price) * item.quantity)}
+                    ¥{multiplyMoney(item.price, item.quantity)}
                   </span>
                 </div>
               ))}
@@ -324,7 +325,7 @@ const OrderDetailPage: React.FC = () => {
           orderItems={order.items.map((item) => ({
             name: item.productName,
             spec: Object.values(item.specsSnapshot || {}).join(' / '),
-            price: parseFloat(item.price),
+            price: parseAmount(item.price),
             quantity: item.quantity,
             image: item.image || undefined,
           }))}
@@ -342,14 +343,14 @@ const OrderDetailPage: React.FC = () => {
             status: order.refund.status === 'PENDING' ? 'pending' : order.refund.status === 'APPROVED' ? 'approved' : 'rejected',
             reason: order.refund.reason,
             message: order.refund.remark || '',
-            amount: parseFloat(order.refund.amount),
+            amount: parseAmount(order.refund.amount),
             applyTime: new Date(order.refund.createdAt).toLocaleString('zh-CN'),
             attachments: 0,
           }}
           orderItems={order.items.map((item) => ({
             name: item.productName,
             spec: Object.values(item.specsSnapshot || {}).join(' / '),
-            price: parseFloat(item.price),
+            price: parseAmount(item.price),
             quantity: item.quantity,
             image: item.image || undefined,
             isRefundTarget: true,

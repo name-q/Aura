@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { parseAmount } from '../../../utils/money';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/ui/Icon';
 import { Tag } from '../../../components/ui/Tag';
@@ -73,7 +74,7 @@ const InvoicePage: React.FC = () => {
   };
 
   const formatAmount = (amount: string | number) => {
-    const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+    const num = parseAmount(amount);
     return num.toLocaleString('zh-CN', { minimumFractionDigits: 2 });
   };
 

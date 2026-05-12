@@ -1,12 +1,6 @@
 import React, { useState } from 'react';
 import { Icon } from '../../components/ui/Icon';
-
-interface Message {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  products?: Product[];
-}
+import api from '../../services/api';
 
 interface Product {
   id: string;
@@ -16,60 +10,49 @@ interface Product {
   image: string;
 }
 
-const mockProducts: Product[] = [
-  {
-    id: '1',
-    name: 'Herman Miller Aeron 高管版',
-    description: '经典旗舰款，全网布设计，提供极致的透气性与动态脊椎支撑。适合长时间伏案工作。',
-    price: 12800,
-    image: '',
-  },
-  {
-    id: '2',
-    name: 'Steelcase Gesture 真皮定制版',
-    description: '专为多设备办公设计，顶级真皮包裹，完美适应各种坐姿。彰显高管办公室的沉稳气场。',
-    price: 15500,
-    image: '',
-  },
-];
-
-const initialMessages: Message[] = [
-  {
-    id: '1',
-    role: 'user',
-    content: '帮我找一些适合高管办公室的人体工学椅',
-  },
-  {
-    id: '2',
-    role: 'assistant',
-    content: '为您推荐以下几款适合高管办公室的高端人体工学椅，兼具顶级支撑力与极简商务美学：',
-    products: mockProducts,
-  },
-];
+interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  products?: Product[];
+}
 
 const AIGuidePage: React.FC = () => {
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSend = () => {
-    if (!input.trim()) return;
-    const newMessage: Message = {
+  const handleSend = async () => {
+    if (!input.trim() || loading) return;
+    const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
       content: input.trim(),
     };
-    setMessages((prev) => [...prev, newMessage]);
+    setMessages((prev) => [...prev, userMessage]);
     setInput('');
+    setLoading(true);
 
-    // Simulate AI response
-    setTimeout(() => {
+    try {
+      const res = await api.post('/client/ai-guide', { message: userMessage.content });
+      const data = res as { content?: string; products?: Product[] };
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: '正在为您搜索相关商品，请稍候...',
+        content: data.content || '暂时无法为您推荐，请稍后再试。',
+        products: data.products,
       };
       setMessages((prev) => [...prev, aiResponse]);
-    }, 800);
+    } catch {
+      const errorResponse: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: '抱歉，服务暂时不可用，请稍后再试。',
+      };
+      setMessages((prev) => [...prev, errorResponse]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -83,6 +66,17 @@ const AIGuidePage: React.FC = () => {
     <main className="flex-grow flex flex-col items-center w-full max-w-4xl mx-auto px-6 py-stack-lg relative min-h-[calc(100vh-64px)]">
       {/* Chat Area */}
       <div className="w-full flex-grow flex flex-col justify-end gap-stack-md mb-stack-lg overflow-y-auto pb-48">
+        {messages.length === 0 && (
+          <div className="flex flex-col items-center justify-center flex-grow text-center">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+              <Icon name="smart_toy" size={32} className="text-primary" />
+            </div>
+            <h2 className="font-h3 text-h3 text-primary mb-2">AI 采购助手</h2>
+            <p className="font-body-md text-body-md text-on-surface-variant max-w-md">
+              告诉我您的采购需求，我会为您推荐合适的商品。
+            </p>
+          </div>
+        )}
         {messages.map((msg) => (
           <div key={msg.id}>
             {msg.role === 'user' ? (
@@ -117,7 +111,7 @@ const AIGuidePage: React.FC = () => {
                                 src={product.image}
                               />
                             ) : (
-                              <Icon name="chair" size={64} className="text-outline" />
+                              <Icon name="image" size={64} className="text-outline" />
                             )}
                           </div>
                           <div className="p-5 flex flex-col flex-grow">
@@ -146,6 +140,20 @@ const AIGuidePage: React.FC = () => {
             )}
           </div>
         ))}
+        {loading && (
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center">
+              <Icon name="smart_toy" size={18} />
+            </div>
+            <div className="bg-surface-container-lowest px-4 py-3 rounded-xl border border-surface-variant">
+              <div className="flex gap-1">
+                <span className="w-2 h-2 bg-on-surface-variant/40 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                <span className="w-2 h-2 bg-on-surface-variant/40 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                <span className="w-2 h-2 bg-on-surface-variant/40 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Input Area (Fixed at bottom) */}
@@ -165,7 +173,8 @@ const AIGuidePage: React.FC = () => {
             />
             <button
               onClick={handleSend}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-primary text-on-primary rounded hover:opacity-90 transition-opacity flex items-center justify-center"
+              disabled={loading}
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-primary text-on-primary rounded hover:opacity-90 transition-opacity flex items-center justify-center disabled:opacity-50"
             >
               <Icon name="arrow_upward" size={20} />
             </button>

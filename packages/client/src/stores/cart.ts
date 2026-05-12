@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { parseAmount } from '@/utils/money';
 import { persist } from 'zustand/middleware';
 import type { CartItem } from '@/types';
 import api from '@/services/api';
@@ -133,7 +134,7 @@ export const useCartStore = create<CartState>()(
             name: item.productName || item.name || '',
             image: item.image || item.productImage || '',
             specs: item.specs || item.specsSnapshot || {},
-            price: typeof item.price === 'string' ? parseFloat(item.price) : (item.price ?? 0),
+            price: parseAmount(item.price),
             quantity: item.quantity || 1,
             stock: item.stock ?? 999,
             checked: true,

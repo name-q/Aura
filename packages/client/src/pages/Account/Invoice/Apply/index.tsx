@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { parseAmount, yuanToCent } from '../../../../utils/money';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../../../components/ui/Icon';
 import { Input } from '../../../../components/ui/Input';
@@ -61,19 +62,19 @@ const InvoiceApplyPage: React.FC = () => {
     return availableOrders.filter((o) => selectedOrderIds.includes(o.id));
   }, [availableOrders, selectedOrderIds]);
 
-  // 计算合计金额和税额
+  // 计算合计金额和税额（以分为单位避免浮点误差）
   const { totalAmount, totalTaxAmount } = useMemo(() => {
-    let amount = 0;
-    let tax = 0;
+    let amountCent = 0;
+    let taxCent = 0;
     for (const order of selectedOrders) {
-      amount += parseFloat(order.totalAmount);
+      amountCent += yuanToCent(order.totalAmount);
       for (const item of order.items) {
-        const itemTotal = parseFloat(item.price) * item.quantity;
-        const itemTax = (itemTotal * item.taxRate) / (100 + item.taxRate);
-        tax += itemTax;
+        const itemTotalCent = yuanToCent(item.price) * item.quantity;
+        const itemTaxCent = Math.round((itemTotalCent * item.taxRate) / (100 + item.taxRate));
+        taxCent += itemTaxCent;
       }
     }
-    return { totalAmount: amount, totalTaxAmount: tax };
+    return { totalAmount: amountCent / 100, totalTaxAmount: taxCent / 100 };
   }, [selectedOrders]);
 
   const toggleOrder = (orderId: string) => {
@@ -271,7 +272,7 @@ const InvoiceApplyPage: React.FC = () => {
                           {order.orderNo}
                         </span>
                         <span className="font-label-sm text-label-sm text-primary">
-                          ¥{parseFloat(order.totalAmount).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                          ¥{parseAmount(order.totalAmount).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -316,7 +317,7 @@ const InvoiceApplyPage: React.FC = () => {
               <tbody>
                 {selectedOrders.map((order) =>
                   order.items.map((item, idx) => {
-                    const itemTotal = parseFloat(item.price) * item.quantity;
+                    const itemTotal = parseAmount(item.price) * item.quantity;
                     const itemTax = (itemTotal * item.taxRate) / (100 + item.taxRate);
                     return (
                       <tr key={`${order.id}-${idx}`} className="border-b border-surface-variant/50">
@@ -329,7 +330,7 @@ const InvoiceApplyPage: React.FC = () => {
                           )}
                         </td>
                         <td className="py-3 pr-4 text-right font-body-md text-body-md">{item.quantity}</td>
-                        <td className="py-3 pr-4 text-right font-body-md text-body-md">¥{parseFloat(item.price).toFixed(2)}</td>
+                        <td className="py-3 pr-4 text-right font-body-md text-body-md">¥{parseAmount(item.price).toFixed(2)}</td>
                         <td className="py-3 pr-4 text-right font-body-md text-body-md">{item.taxRate}%</td>
                         <td className="py-3 text-right font-body-md text-body-md">¥{itemTax.toFixed(2)}</td>
                       </tr>
