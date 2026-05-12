@@ -1,0 +1,71 @@
+.invoice-detail-page {
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+  }
+
+  .detail-content {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 16px;
+    align-items: start;
+
+    @media (max-width: 1200px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .detail-main {
+    min-width: 0;
+  }
+
+  .detail-sidebar {
+    .timeline-card {
+      position: sticky;
+      top: 80px;
+    }
+  }
+
+  .info-card {
+    border-radius: 12px;
+
+    .amount-value {
+      font-weight: 700;
+      font-size: 16px;
+      color: #111;
+    }
+
+    .order-summary {
+      margin-bottom: 8px;
+    }
+  }
+
+  .edit-form {
+    .edit-form-item {
+      margin-bottom: 16px;
+
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        color: #555;
+        margin-bottom: 6px;
+      }
+    }
+  }
+}
+
+.invoice-detail-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 50vh;
+}
