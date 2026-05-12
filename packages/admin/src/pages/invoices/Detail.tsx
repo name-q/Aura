@@ -14,6 +14,7 @@ import {
 } from '@/services/invoice';
 import { uploadImage } from '@/services/product';
 import InvoiceTimeline from '@/components/InvoiceTimeline';
+import { usePermission } from '@/hooks/usePermission';
 import type { ColumnsType } from 'antd/es/table';
 import type { UploadProps } from 'antd/es/upload';
 import dayjs from 'dayjs';
@@ -45,6 +46,10 @@ const InvoiceDetail: React.FC = () => {
   const [uploadLoading, setUploadLoading] = useState(false);
   const [editModal, setEditModal] = useState(false);
   const [editForm, setEditForm] = useState<Partial<Invoice>>({});
+  const { hasPermission } = usePermission();
+  const canAudit = hasPermission('invoice:audit');
+  const canEdit = hasPermission('invoice:edit');
+  const canUpload = hasPermission('invoice:upload');
 
   const fetchDetail = async () => {
     if (!id) return;
@@ -189,11 +194,13 @@ const InvoiceDetail: React.FC = () => {
           <Button type="link" size="small" href={record.fileUrl} target="_blank">
             查看
           </Button>
-          <Popconfirm title="确认删除此文件？" onConfirm={() => handleDeleteFile(record.id)}>
-            <Button type="link" size="small" danger icon={<DeleteOutlined />}>
-              删除
-            </Button>
-          </Popconfirm>
+          {canUpload && (
+            <Popconfirm title="确认删除此文件？" onConfirm={() => handleDeleteFile(record.id)}>
+              <Button type="link" size="small" danger icon={<DeleteOutlined />}>
+                删除
+              </Button>
+            </Popconfirm>
+          )}
         </Space>
       ),
     },
@@ -213,7 +220,7 @@ const InvoiceDetail: React.FC = () => {
           </Tag>
         </Space>
         <Space>
-          {invoice.status === 'PENDING' && (
+          {canAudit && invoice.status === 'PENDING' && (
             <>
               <Button
                 type="primary"
@@ -231,23 +238,25 @@ const InvoiceDetail: React.FC = () => {
               </Button>
             </>
           )}
-          <Button
-            icon={<EditOutlined />}
-            onClick={() => {
-              setEditForm({
-                title: invoice.title,
-                taxNo: invoice.taxNo,
-                remark: invoice.remark,
-                bankName: invoice.bankName,
-                bankAccount: invoice.bankAccount,
-                companyAddr: invoice.companyAddr,
-                companyPhone: invoice.companyPhone,
-              });
-              setEditModal(true);
-            }}
-          >
-            编辑信息
-          </Button>
+          {canEdit && (
+            <Button
+              icon={<EditOutlined />}
+              onClick={() => {
+                setEditForm({
+                  title: invoice.title,
+                  taxNo: invoice.taxNo,
+                  remark: invoice.remark,
+                  bankName: invoice.bankName,
+                  bankAccount: invoice.bankAccount,
+                  companyAddr: invoice.companyAddr,
+                  companyPhone: invoice.companyPhone,
+                });
+                setEditModal(true);
+              }}
+            >
+              编辑信息
+            </Button>
+          )}
         </Space>
       </div>
 
@@ -330,7 +339,7 @@ const InvoiceDetail: React.FC = () => {
             className="info-card"
             style={{ marginTop: 16 }}
             extra={
-              (invoice.status === 'APPROVED' || invoice.status === 'ISSUED') && (
+              canUpload && (invoice.status === 'APPROVED' || invoice.status === 'ISSUED') && (
                 <Upload
                   customRequest={handleUpload}
                   showUploadList={false}

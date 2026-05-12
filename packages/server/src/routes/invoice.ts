@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient, InvoiceStatus, InvoiceType, Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { authenticate } from '../middlewares/auth.js';
+import { authenticate, authorize } from '../middlewares/auth.js';
 import { success, fail, paginated } from '../utils/response.js';
 import { qs, qn } from '../utils/query.js';
 
@@ -11,7 +11,7 @@ const prisma = new PrismaClient();
 router.use(authenticate);
 
 // ==================== 发票列表 ====================
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', authorize('invoice:view'), async (req: Request, res: Response) => {
   try {
     const page = qn(req.query.page, 1);
     const pageSize = qn(req.query.pageSize, 20);
@@ -54,7 +54,7 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 // ==================== 发票详情 ====================
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', authorize('invoice:view'), async (req: Request, res: Response) => {
   try {
     const invoice = await prisma.invoice.findUnique({
       where: { id: req.params.id },
@@ -80,7 +80,7 @@ const auditSchema = z.object({
   remark: z.string().optional(),
 });
 
-router.post('/:id/audit', async (req: Request, res: Response) => {
+router.post('/:id/audit', authorize('invoice:audit'), async (req: Request, res: Response) => {
   try {
     const parsed = auditSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -138,7 +138,7 @@ const updateInvoiceSchema = z.object({
   remark: z.string().optional(),
 });
 
-router.put('/:id', async (req: Request, res: Response) => {
+router.put('/:id', authorize('invoice:edit'), async (req: Request, res: Response) => {
   try {
     const parsed = updateInvoiceSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -198,7 +198,7 @@ const uploadFileSchema = z.object({
   fileName: z.string().min(1, '文件名不能为空'),
 });
 
-router.post('/:id/files', async (req: Request, res: Response) => {
+router.post('/:id/files', authorize('invoice:upload'), async (req: Request, res: Response) => {
   try {
     const parsed = uploadFileSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -254,7 +254,7 @@ router.post('/:id/files', async (req: Request, res: Response) => {
 });
 
 // ==================== 删除发票文件 ====================
-router.delete('/:id/files/:fileId', async (req: Request, res: Response) => {
+router.delete('/:id/files/:fileId', authorize('invoice:upload'), async (req: Request, res: Response) => {
   try {
     const { id, fileId } = req.params;
 
