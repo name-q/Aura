@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import router from './router';
+import './styles/fonts.css';
 import './styles/global.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

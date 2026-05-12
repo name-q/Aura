@@ -107,8 +107,8 @@ describe('API Service - Interceptors', () => {
     it('should remove token and redirect on 401 error', async () => {
       localStorage.setItem('aura_token', 'expired-token');
 
-      // Mock window.location
-      const mockLocation = { href: '' } as Location;
+      // Mock window.location with pathname
+      const mockLocation = { href: '', pathname: '/dashboard' } as Location;
       Object.defineProperty(window, 'location', {
         value: mockLocation,
         writable: true,
@@ -128,6 +128,33 @@ describe('API Service - Interceptors', () => {
       await expect(api.get('/test')).rejects.toBeDefined();
       expect(localStorage.getItem('aura_token')).toBeNull();
       expect(mockLocation.href).toBe('/login');
+    });
+
+    it('should not redirect on 401 when already on auth page', async () => {
+      localStorage.setItem('aura_token', 'expired-token');
+
+      // Mock window.location on login page
+      const mockLocation = { href: '', pathname: '/login' } as Location;
+      Object.defineProperty(window, 'location', {
+        value: mockLocation,
+        writable: true,
+      });
+
+      vi.resetModules();
+      const { default: api } = await import('../api');
+
+      const mockAdapter = vi.fn().mockRejectedValue({
+        response: {
+          status: 401,
+          data: { message: 'Unauthorized' },
+        },
+      });
+      api.defaults.adapter = mockAdapter;
+
+      await expect(api.get('/test')).rejects.toBeDefined();
+      expect(localStorage.getItem('aura_token')).toBeNull();
+      // Should NOT redirect since we're already on login
+      expect(mockLocation.href).toBe('');
     });
 
     it('should reject with error data on non-401 errors', async () => {
