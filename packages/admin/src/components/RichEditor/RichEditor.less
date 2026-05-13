@@ -89,6 +89,7 @@
     position: relative;
     display: flex;
     padding: 24px;
+    padding-left: 56px; // Extra left padding to accommodate drag handle
     padding-bottom: 40px;
   }
 
@@ -442,12 +443,14 @@
   }
 }
 
-// Drag handle - vertically centered with block
+// Drag handle - positioned in the left padding area
 .drag-handle {
   position: absolute;
-  left: -4px;
+  left: 20px;
   z-index: 30;
   transition: opacity 0.15s;
+  // Larger hover area via padding
+  padding: 4px 8px 4px 4px;
 
   &-btn {
     width: 20px;

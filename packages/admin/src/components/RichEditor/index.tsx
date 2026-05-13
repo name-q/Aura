@@ -58,7 +58,7 @@ const RichEditor: React.FC<RichEditorProps> = ({
         dropcursor: false,
         gapcursor: false,
         heading: { levels: [1, 2, 3] },
-        codeBlock: false, // Remove code block
+        codeBlock: false,
       }),
       Placeholder.configure({ placeholder }),
       CharacterCount.configure(maxLength ? { limit: maxLength } : {}),
@@ -144,52 +144,49 @@ const RichEditor: React.FC<RichEditorProps> = ({
     return () => { editor.off('update', handleUpdate); };
   }, [editor]);
 
-  // Drag handle on hover with delay
+  // Clear hide timer helper
+  const clearHideTimer = useCallback(() => {
+    if (dragHideTimer.current) {
+      clearTimeout(dragHideTimer.current);
+      dragHideTimer.current = null;
+    }
+  }, []);
+
+  // Schedule hide with delay
+  const scheduleHide = useCallback(() => {
+    clearHideTimer();
+    dragHideTimer.current = setTimeout(() => {
+      setDragHandle((prev) => ({ ...prev, visible: false }));
+    }, 300);
+  }, [clearHideTimer]);
+
+  // Drag handle on hover
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
       if (!editor || !editorContainerRef.current) return;
 
       const pos = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
       if (!pos) {
-        // Don't hide immediately if handle is being hovered
-        if (!dragHandleHovering) {
-          if (dragHideTimer.current) clearTimeout(dragHideTimer.current);
-          dragHideTimer.current = setTimeout(() => {
-            setDragHandle((prev) => ({ ...prev, visible: false }));
-          }, 300);
-        }
+        if (!dragHandleHovering) scheduleHide();
         return;
       }
 
       const resolvedPos = editor.state.doc.resolve(pos.pos);
       const depth = resolvedPos.depth;
       if (depth < 1) {
-        if (!dragHandleHovering) {
-          if (dragHideTimer.current) clearTimeout(dragHideTimer.current);
-          dragHideTimer.current = setTimeout(() => {
-            setDragHandle((prev) => ({ ...prev, visible: false }));
-          }, 300);
-        }
+        if (!dragHandleHovering) scheduleHide();
         return;
       }
       const blockPos = resolvedPos.before(1);
       const node = editor.state.doc.nodeAt(blockPos);
       if (!node) {
-        if (!dragHandleHovering) {
-          if (dragHideTimer.current) clearTimeout(dragHideTimer.current);
-          dragHideTimer.current = setTimeout(() => {
-            setDragHandle((prev) => ({ ...prev, visible: false }));
-          }, 300);
-        }
+        if (!dragHandleHovering) scheduleHide();
         return;
       }
 
       const dom = editor.view.nodeDOM(blockPos);
       if (dom && dom instanceof HTMLElement) {
-        if (dragHideTimer.current) {
-          clearTimeout(dragHideTimer.current);
-          dragHideTimer.current = null;
-        }
+        clearHideTimer();
         const containerRect = editorContainerRef.current.getBoundingClientRect();
         const nodeRect = dom.getBoundingClientRect();
         setDragHandle({
@@ -200,16 +197,14 @@ const RichEditor: React.FC<RichEditorProps> = ({
         });
       }
     },
-    [editor, dragHandleHovering],
+    [editor, dragHandleHovering, scheduleHide, clearHideTimer],
   );
 
   const handleMouseLeave = useCallback(() => {
     if (!dragHandleHovering) {
-      dragHideTimer.current = setTimeout(() => {
-        setDragHandle((prev) => ({ ...prev, visible: false }));
-      }, 300);
+      scheduleHide();
     }
-  }, [dragHandleHovering]);
+  }, [dragHandleHovering, scheduleHide]);
 
   const charCount = editor?.storage.characterCount?.characters() ?? 0;
 

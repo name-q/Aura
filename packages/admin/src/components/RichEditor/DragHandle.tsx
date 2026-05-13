@@ -14,29 +14,26 @@ interface DragHandleProps {
 }
 
 const DragHandle: React.FC<DragHandleProps> = ({ editor, pos, visible, top, height, onHoverChange }) => {
-  const [isHovering, setIsHovering] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isHoveringRef = useRef(false);
 
   const handleMouseEnter = useCallback(() => {
-    if (hideTimer.current) {
-      clearTimeout(hideTimer.current);
-      hideTimer.current = null;
-    }
-    setIsHovering(true);
+    isHoveringRef.current = true;
     onHoverChange?.(true);
   }, [onHoverChange]);
 
   const handleMouseLeave = useCallback(() => {
     if (dropdownOpen) return;
-    hideTimer.current = setTimeout(() => {
-      setIsHovering(false);
-      onHoverChange?.(false);
-    }, 300);
+    isHoveringRef.current = false;
+    onHoverChange?.(false);
   }, [dropdownOpen, onHoverChange]);
 
-  const show = visible || isHovering;
-  if (!show) return null;
+  const handleDropdownChange = useCallback((open: boolean) => {
+    setDropdownOpen(open);
+    if (!open && !isHoveringRef.current) {
+      onHoverChange?.(false);
+    }
+  }, [onHoverChange]);
 
   const menuItems: MenuProps['items'] = [
     {
@@ -89,7 +86,12 @@ const DragHandle: React.FC<DragHandleProps> = ({ editor, pos, visible, top, heig
   return (
     <div
       className="drag-handle"
-      style={{ top: centeredTop }}
+      style={{
+        top: centeredTop,
+        // Use opacity + pointer-events instead of conditional render
+        opacity: visible ? 1 : 0,
+        pointerEvents: visible ? 'auto' : 'none',
+      }}
       contentEditable={false}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
@@ -98,7 +100,7 @@ const DragHandle: React.FC<DragHandleProps> = ({ editor, pos, visible, top, heig
         menu={{ items: menuItems }}
         trigger={['click']}
         placement="bottomLeft"
-        onOpenChange={(open) => setDropdownOpen(open)}
+        onOpenChange={handleDropdownChange}
       >
         <button className="drag-handle-btn" draggable data-drag-handle>
           <GripVertical size={14} />

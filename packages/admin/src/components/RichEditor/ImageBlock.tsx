@@ -5,6 +5,7 @@ import { Modal } from 'antd';
 import {
   Crop as CropIcon,
   RotateCw,
+  RotateCcw,
   AlignLeft,
   AlignCenter,
   AlignRight,
@@ -19,8 +20,8 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
   const [isResizing, setIsResizing] = useState(false);
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [crop, setCrop] = useState<Crop>();
-  const imgRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const cropImgRef = useRef<HTMLImageElement>(null);
   const startPos = useRef({ x: 0, y: 0, width: 0 });
 
   const alignmentStyle: React.CSSProperties = {
@@ -34,15 +35,17 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
     e.preventDefault();
     e.stopPropagation();
     setIsResizing(true);
-    const currentWidth = containerRef.current?.offsetWidth || width || 400;
+    // Use getBoundingClientRect for accurate width (works even after rotation)
+    const currentWidth = containerRef.current?.getBoundingClientRect().width || width || 400;
     startPos.current = { x: e.clientX, y: e.clientY, width: currentWidth };
 
     const handleMouseMove = (ev: MouseEvent) => {
       const dx = ev.clientX - startPos.current.x;
-      // Fix: direction determines sign. Left-side handles invert dx.
       const isLeftHandle = direction.includes('w');
+      // Left handle: drag left (negative dx) = expand, drag right (positive dx) = shrink
+      // Right handle: drag right (positive dx) = expand, drag left (negative dx) = shrink
       const effectiveDx = isLeftHandle ? -dx : dx;
-      const newWidth = Math.max(100, startPos.current.width + effectiveDx);
+      const newWidth = Math.max(100, Math.round(startPos.current.width + effectiveDx));
       updateAttributes({ width: newWidth });
     };
 
@@ -56,11 +59,13 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
     document.addEventListener('mouseup', handleMouseUp);
   }, [width, updateAttributes]);
 
-  const handleRotate = useCallback(() => {
-    // Fix: Use simple 90-degree increments, no animation jump
-    const currentRotation = rotation || 0;
-    const nextRotation = currentRotation + 90;
-    updateAttributes({ rotation: nextRotation % 360 });
+  // Fix: rotation accumulates without % 360, so CSS transition animates correctly
+  const handleRotateRight = useCallback(() => {
+    updateAttributes({ rotation: (rotation || 0) + 90 });
+  }, [rotation, updateAttributes]);
+
+  const handleRotateLeft = useCallback(() => {
+    updateAttributes({ rotation: (rotation || 0) - 90 });
   }, [rotation, updateAttributes]);
 
   const handleAlignment = useCallback((align: Alignment) => {
@@ -68,13 +73,14 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
   }, [updateAttributes]);
 
   const handleCropConfirm = useCallback(async () => {
-    if (!crop || !imgRef.current) return;
-    const image = imgRef.current;
+    if (!crop || !cropImgRef.current) return;
+    // Use the modal's image ref for accurate dimensions
+    const image = cropImgRef.current;
     const canvas = document.createElement('canvas');
     const scaleX = image.naturalWidth / image.width;
     const scaleY = image.naturalHeight / image.height;
 
-    // Fix: Use crop dimensions for canvas size (the cropped region)
+    // Canvas size = cropped region in natural pixels
     const cropWidth = crop.width * scaleX;
     const cropHeight = crop.height * scaleY;
     canvas.width = cropWidth;
@@ -83,7 +89,6 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Fix: Draw only the cropped region onto the canvas
     ctx.drawImage(
       image,
       crop.x * scaleX,
@@ -97,7 +102,10 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
     );
 
     const croppedUrl = canvas.toDataURL('image/png');
-    updateAttributes({ src: croppedUrl, width: Math.round(crop.width) });
+    // Don't force width - let the cropped image display at natural size
+    // but cap it at the current container width
+    const displayWidth = Math.min(Math.round(cropWidth), containerRef.current?.getBoundingClientRect().width || 800);
+    updateAttributes({ src: croppedUrl, width: displayWidth });
     setCropModalOpen(false);
     setCrop(undefined);
   }, [crop, updateAttributes]);
@@ -116,7 +124,6 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
         }}
       >
         <img
-          ref={imgRef}
           src={src}
           alt={alt || ''}
           style={{
@@ -138,12 +145,15 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
               />
             ))}
 
-            {/* Image toolbar with lucide-react icons */}
+            {/* Image toolbar */}
             <div className="image-toolbar">
               <button onClick={() => setCropModalOpen(true)} title="裁剪">
                 <CropIcon size={15} />
               </button>
-              <button onClick={handleRotate} title="旋转90°">
+              <button onClick={handleRotateLeft} title="左旋转90°">
+                <RotateCcw size={15} />
+              </button>
+              <button onClick={handleRotateRight} title="右旋转90°">
                 <RotateCw size={15} />
               </button>
               <span className="toolbar-divider" />
@@ -192,7 +202,7 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
         {src && (
           <ReactCrop crop={crop} onChange={(c) => setCrop(c)}>
             <img
-              ref={imgRef}
+              ref={cropImgRef}
               src={src}
               alt="crop"
               style={{ maxWidth: '100%', display: 'block' }}
