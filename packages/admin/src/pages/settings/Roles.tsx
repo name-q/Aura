@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Table, Button, Space, Card, message, Modal, Form, Input, Checkbox, Popconfirm, Tag, Typography,
+  Table, Button, Space, Card, message, Modal, Form, Input, Checkbox, Popconfirm, Tag, Typography, Tooltip,
 } from 'antd';
 import {
-  PlusOutlined, EditOutlined, DeleteOutlined, SafetyOutlined,
+  PlusOutlined, EditOutlined, DeleteOutlined, SafetyOutlined, LockOutlined, CheckCircleOutlined,
 } from '@ant-design/icons';
 import {
   getRoles, createRole, updateRole, deleteRole, getPermissions,
@@ -57,8 +57,11 @@ const RolesPage: React.FC = () => {
   };
 
   const handleEdit = (record: Role) => {
+    if (record.name === 'admin') {
+      message.warning('管理员角色不可编辑');
+      return;
+    }
     setEditingRole(record);
-    // 处理权限数据：如果是 ["*"] 则展开为所有权限
     let perms = Array.isArray(record.permissions) ? record.permissions : [];
     if (perms.includes('*')) {
       perms = permissions.map((p) => p.key);
@@ -108,11 +111,13 @@ const RolesPage: React.FC = () => {
   };
 
   // 按 group 分组权限
-  const permissionGroups = permissions.reduce<Record<string, Permission[]>>((acc, p) => {
-    if (!acc[p.group]) acc[p.group] = [];
-    acc[p.group].push(p);
-    return acc;
-  }, {});
+  const permissionGroups = useMemo(() => {
+    return permissions.reduce<Record<string, Permission[]>>((acc, p) => {
+      if (!acc[p.group]) acc[p.group] = [];
+      acc[p.group].push(p);
+      return acc;
+    }, {});
+  }, [permissions]);
 
   const groupLabels: Record<string, string> = {
     dashboard: '仪表盘',
@@ -122,20 +127,27 @@ const RolesPage: React.FC = () => {
     order: '订单管理',
     enterprise: '企业管理',
     finance: '财务管理',
+    invoice: '发票管理',
     user: '用户管理',
     role: '角色管理',
     setting: '系统设置',
   };
 
+  const isAdminRole = (record: Role) => record.name === 'admin';
 
   const columns: ColumnsType<Role> = [
     {
       title: '角色名称',
       dataIndex: 'name',
-      render: (name: string) => (
+      render: (name: string, record: Role) => (
         <Space>
-          <SafetyOutlined style={{ color: '#8c8c8c' }} />
+          {isAdminRole(record) ? (
+            <LockOutlined style={{ color: '#faad14' }} />
+          ) : (
+            <SafetyOutlined style={{ color: '#8c8c8c' }} />
+          )}
           <Text strong>{name}</Text>
+          {isAdminRole(record) && <Tag color="gold" style={{ marginLeft: 4 }}>系统</Tag>}
         </Space>
       ),
     },
@@ -146,12 +158,28 @@ const RolesPage: React.FC = () => {
       render: (v: string) => v || <Text type="secondary">-</Text>,
     },
     {
-      title: '权限数',
+      title: '权限',
       dataIndex: 'permissions',
-      width: 100,
-      render: (perms: string[]) => {
-        if (perms?.includes('*')) return <Tag color="gold">全部权限</Tag>;
-        return <Tag color="blue">{perms?.length || 0} 项</Tag>;
+      width: 140,
+      render: (perms: string[], record: Role) => {
+        if (perms?.includes('*') || isAdminRole(record)) {
+          return <Tag color="gold">全部权限</Tag>;
+        }
+        const count = perms?.length || 0;
+        if (count === 0) return <Tag>无权限</Tag>;
+        // 统一显示数量，hover 显示详情
+        const totalCount = permissions.length;
+        if (count >= totalCount && totalCount > 0) {
+          return <Tag color="gold">全部权限 ({count})</Tag>;
+        }
+        return (
+          <Tooltip title={perms.map(p => {
+            const found = permissions.find(item => item.key === p);
+            return found ? found.label : p;
+          }).join('、')}>
+            <Tag color="blue">{count} 项权限</Tag>
+          </Tooltip>
+        );
       },
     },
     {
@@ -163,22 +191,100 @@ const RolesPage: React.FC = () => {
     {
       title: '操作',
       width: 150,
-      render: (_, record) => (
-        <Space size="small">
-          <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>
-            编辑
-          </Button>
-          {!record.isSystem && (
-            <Popconfirm title="确定删除该角色？" onConfirm={() => handleDelete(record.id)}>
-              <Button type="link" size="small" danger icon={<DeleteOutlined />}>
-                删除
+      render: (_, record) => {
+        if (isAdminRole(record)) {
+          return (
+            <Tooltip title="管理员角色不可编辑">
+              <Button type="link" size="small" disabled icon={<LockOutlined />}>
+                受保护
               </Button>
-            </Popconfirm>
-          )}
-        </Space>
-      ),
+            </Tooltip>
+          );
+        }
+        return (
+          <Space size="small">
+            <Button type="link" size="small" icon={<EditOutlined />} onClick={() => handleEdit(record)}>
+              编辑
+            </Button>
+            {!record.isSystem && (
+              <Popconfirm title="确定删除该角色？" onConfirm={() => handleDelete(record.id)}>
+                <Button type="link" size="small" danger icon={<DeleteOutlined />}>
+                  删除
+                </Button>
+              </Popconfirm>
+            )}
+          </Space>
+        );
+      },
     },
   ];
+
+  // 全选/取消全选
+  const allPermKeys = useMemo(() => permissions.map(p => p.key), [permissions]);
+
+  const PermissionFormItem: React.FC = () => {
+    const selectedPerms: string[] = Form.useWatch('permissions', form) || [];
+    const isAllSelected = selectedPerms.length >= allPermKeys.length && allPermKeys.length > 0;
+
+    const handleSelectAll = () => {
+      if (isAllSelected) {
+        form.setFieldsValue({ permissions: [] });
+      } else {
+        form.setFieldsValue({ permissions: [...allPermKeys] });
+      }
+    };
+
+    return (
+      <Form.Item name="permissions" label="权限配置">
+        <div className="permission-config">
+          <div className="permission-header">
+            <Button
+              size="small"
+              type={isAllSelected ? 'primary' : 'default'}
+              icon={isAllSelected ? <CheckCircleOutlined /> : undefined}
+              onClick={handleSelectAll}
+            >
+              {isAllSelected ? '取消全选' : '全选'}
+            </Button>
+            <Text type="secondary" style={{ marginLeft: 12 }}>
+              已选 {selectedPerms.length} / {allPermKeys.length} 项权限
+            </Text>
+          </div>
+          {/* 全选时只显示汇总，不展开所有勾选框 */}
+          {isAllSelected ? (
+            <div className="permission-all-selected">
+              <CheckCircleOutlined style={{ color: '#52c41a', fontSize: 24 }} />
+              <Text style={{ marginLeft: 8 }}>已选择全部 {allPermKeys.length} 项权限</Text>
+            </div>
+          ) : (
+            <Checkbox.Group value={selectedPerms} onChange={(vals) => form.setFieldsValue({ permissions: vals })}>
+              {Object.keys(permissionGroups).length > 0 ? (
+                <div className="permission-groups">
+                  {Object.entries(permissionGroups).map(([group, perms]) => (
+                    <div key={group} className="permission-group">
+                      <div className="group-label">{groupLabels[group] || group}</div>
+                      <div className="permission-items">
+                        {perms.map((p) => (
+                          <Checkbox key={p.key} value={p.key}>{p.label}</Checkbox>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <Space direction="vertical">
+                  <Checkbox value="product:view">商品查看</Checkbox>
+                  <Checkbox value="product:edit">商品编辑</Checkbox>
+                  <Checkbox value="order:view">订单查看</Checkbox>
+                  <Checkbox value="order:edit">订单处理</Checkbox>
+                </Space>
+              )}
+            </Checkbox.Group>
+          )}
+        </div>
+      </Form.Item>
+    );
+  };
 
   return (
     <div className="roles-page">
@@ -221,37 +327,7 @@ const RolesPage: React.FC = () => {
           <Form.Item name="description" label="角色描述">
             <Input.TextArea rows={2} placeholder="描述该角色的职责范围" maxLength={100} />
           </Form.Item>
-          <Form.Item name="permissions" label="权限配置">
-            <Checkbox.Group style={{ width: '100%' }}>
-              {Object.keys(permissionGroups).length > 0 ? (
-                <div className="permission-groups">
-                  {Object.entries(permissionGroups).map(([group, perms]) => (
-                    <div key={group} className="permission-group">
-                      <div className="group-label">{groupLabels[group] || group}</div>
-                      <div className="permission-items">
-                        {perms.map((p) => (
-                          <Checkbox key={p.key} value={p.key}>{p.label}</Checkbox>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <Space direction="vertical">
-                  <Checkbox value="product:view">商品查看</Checkbox>
-                  <Checkbox value="product:edit">商品编辑</Checkbox>
-                  <Checkbox value="order:view">订单查看</Checkbox>
-                  <Checkbox value="order:edit">订单处理</Checkbox>
-                  <Checkbox value="finance:view">财务查看</Checkbox>
-                  <Checkbox value="finance:recharge">财务操作</Checkbox>
-                  <Checkbox value="enterprise:view">企业查看</Checkbox>
-                  <Checkbox value="enterprise:edit">企业管理</Checkbox>
-                  <Checkbox value="setting:view">设置查看</Checkbox>
-                  <Checkbox value="setting:edit">设置修改</Checkbox>
-                </Space>
-              )}
-            </Checkbox.Group>
-          </Form.Item>
+          <PermissionFormItem />
         </Form>
       </Modal>
     </div>
