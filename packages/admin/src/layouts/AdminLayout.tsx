@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Layout, Menu, Avatar, Dropdown, Popover, Badge, List, Button, Typography } from 'antd';
+import type { MenuProps } from 'antd';
 import {
   DashboardOutlined,
   ShoppingOutlined,
@@ -21,6 +22,7 @@ import {
   UndoOutlined,
 } from '@ant-design/icons';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { usePermission } from '@/hooks/usePermission';
 import {
   getNotifications,
   getUnreadCount,
@@ -34,41 +36,76 @@ import './AdminLayout.less';
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
 
-const menuItems = [
+type MenuItem = Required<MenuProps>['items'][number] & {
+  key: string;
+  permission?: string;
+  children?: MenuItem[];
+};
+
+const menuItems: MenuItem[] = [
   { key: '/dashboard', icon: <DashboardOutlined />, label: '工作台' },
   {
     key: '/products',
     icon: <ShoppingOutlined />,
     label: '商品管理',
+    permission: 'product:view',
     children: [
-      { key: '/products/list', label: '商品列表' },
-      { key: '/products/categories', label: '分类管理' },
-      { key: '/products/inventory', label: '库存管理' },
+      { key: '/products/list', label: '商品列表', permission: 'product:view' },
+      { key: '/products/categories', label: '分类管理', permission: 'category:view' },
+      { key: '/products/inventory', label: '库存管理', permission: 'inventory:view' },
     ],
   },
-  { key: '/orders', icon: <OrderedListOutlined />, label: '订单管理' },
-  { key: '/enterprises', icon: <TeamOutlined />, label: '企业客户' },
+  { key: '/orders', icon: <OrderedListOutlined />, label: '订单管理', permission: 'order:view' },
+  { key: '/enterprises', icon: <TeamOutlined />, label: '企业客户', permission: 'enterprise:view' },
   {
     key: '/finance',
     icon: <WalletOutlined />,
     label: '资金管理',
+    permission: 'finance:recharge',
     children: [
-      { key: '/finance/recharge', label: '充值审核' },
-      { key: '/finance/records', label: '资金流水' },
+      { key: '/finance/recharge', label: '充值审核', permission: 'finance:recharge' },
+      { key: '/finance/records', label: '资金流水', permission: 'finance:recharge' },
     ],
   },
-  { key: '/invoices', icon: <FileTextOutlined />, label: '发票管理' },
+  { key: '/invoices', icon: <FileTextOutlined />, label: '发票管理', permission: 'invoice:view' },
   {
     key: '/settings',
     icon: <SettingOutlined />,
     label: '系统设置',
+    permission: 'system:config',
     children: [
-      { key: '/settings/general', label: '基础设置' },
-      { key: '/settings/roles', label: '角色权限' },
-      { key: '/settings/users', label: '用户管理' },
+      { key: '/settings/general', label: '基础设置', permission: 'system:config' },
+      { key: '/settings/roles', label: '角色权限', permission: 'system:role' },
+      { key: '/settings/users', label: '用户管理', permission: 'system:user' },
     ],
   },
 ];
+
+/**
+ * 根据权限过滤菜单项
+ */
+function filterMenuByPermission(
+  items: MenuItem[],
+  hasPermission: (code: string) => boolean
+): MenuItem[] {
+  return items.reduce<MenuItem[]>((acc, item) => {
+    // 无 permission 字段的菜单项对所有人可见
+    if (item.permission && !hasPermission(item.permission)) {
+      return acc;
+    }
+
+    if (item.children) {
+      const filteredChildren = filterMenuByPermission(item.children, hasPermission);
+      // 如果子菜单全部被过滤掉，则父菜单也不显示
+      if (filteredChildren.length === 0) return acc;
+      acc.push({ ...item, children: filteredChildren });
+    } else {
+      acc.push(item);
+    }
+
+    return acc;
+  }, []);
+}
 
 /** 通知类型图标映射 */
 const typeIconMap: Record<NotificationType, React.ReactNode> = {
@@ -100,6 +137,13 @@ const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuthStore();
+  const { hasPermission } = usePermission();
+
+  // 根据权限过滤菜单
+  const filteredMenuItems = useMemo(
+    () => filterMenuByPermission(menuItems, hasPermission),
+    [hasPermission]
+  );
 
   // 通知相关状态
   const [unreadCount, setUnreadCount] = useState(0);
@@ -201,8 +245,8 @@ const AdminLayout: React.FC = () => {
 
   // 计算当前选中和展开的菜单
   const selectedKeys = [location.pathname];
-  const openKeys = menuItems
-    .filter((item) => 'children' in item && item.children?.some((c) => location.pathname.startsWith(c.key)))
+  const openKeys = filteredMenuItems
+    .filter((item) => item.children && item.children.some((c) => c && typeof c.key === 'string' && location.pathname.startsWith(c.key)))
     .map((item) => item.key);
 
   const notificationContent = (
@@ -287,7 +331,7 @@ const AdminLayout: React.FC = () => {
           mode="inline"
           selectedKeys={selectedKeys}
           defaultOpenKeys={openKeys}
-          items={menuItems}
+          items={filteredMenuItems}
           onClick={handleMenuClick}
           className="admin-menu"
         />
