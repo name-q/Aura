@@ -1,12 +1,18 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Input, Button, Tag, Switch, Upload, InputNumber, Dropdown, message } from 'antd';
-import { PlusOutlined, DeleteOutlined, SettingOutlined } from '@ant-design/icons';
+import { Input, Switch, Upload, InputNumber, Dropdown, message } from 'antd';
+import { Plus, X, Trash2, RotateCcw, ChevronDown, ChevronRight, ImagePlus } from 'lucide-react';
 import type { UploadProps } from 'antd/es/upload';
+import type { MenuProps } from 'antd';
 import './SkuMatrix.less';
 
 export interface SpecDimension {
   name: string;
   values: string[];
+}
+
+export interface TechParam {
+  key: string;
+  value: string;
 }
 
 export interface SkuRow {
@@ -16,7 +22,9 @@ export interface SkuRow {
   stock: number;
   skuCode: string;
   image?: string;
+  taxRate?: number | null;
   status: boolean;
+  techParams?: TechParam[];
 }
 
 export interface SkuMatrixProps {
@@ -28,8 +36,9 @@ export interface SkuMatrixProps {
 const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload }) => {
   const [specs, setSpecs] = useState<SpecDimension[]>(value?.specs || []);
   const [skus, setSkus] = useState<SkuRow[]>(value?.skus || []);
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [inheritPrice, setInheritPrice] = useState(false);
 
-  // Sync from external value
   useEffect(() => {
     if (value) {
       setSpecs(value.specs);
@@ -37,7 +46,6 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
     }
   }, [value]);
 
-  // Emit changes
   const emitChange = useCallback(
     (newSpecs: SpecDimension[], newSkus: SkuRow[]) => {
       onChange?.({ specs: newSpecs, skus: newSkus });
@@ -45,7 +53,7 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
     [onChange],
   );
 
-  // Generate SKU combinations from specs (Cartesian product)
+  // Generate SKU combinations (Cartesian product)
   const generateSkus = useCallback(
     (newSpecs: SpecDimension[]) => {
       if (newSpecs.length === 0 || newSpecs.every((s) => s.values.length === 0)) {
@@ -79,12 +87,14 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
             (s) => Object.values(s.specs).join('-') === comboKey,
           );
           return existing || {
-            key: comboKey + '-' + Date.now(),
+            key: comboKey + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
             specs: combo,
             price: null,
             stock: 0,
             skuCode: '',
+            taxRate: null,
             status: true,
+            techParams: [],
           };
         });
         emitChange(newSpecs, newSkus);
@@ -94,7 +104,7 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
     [emitChange],
   );
 
-  // Spec dimension operations
+  // Spec operations
   const addSpecDimension = () => {
     const newSpecs = [...specs, { name: `规格名${specs.length + 1}`, values: [] }];
     setSpecs(newSpecs);
@@ -105,17 +115,16 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
     const updated = [...specs];
     updated[index] = { ...updated[index], name };
     setSpecs(updated);
-    // Regenerate SKUs with new spec names
     generateSkus(updated);
   };
 
-  const addSpecValue = (dimIndex: number, value: string) => {
-    if (!value.trim()) return;
+  const addSpecValue = (dimIndex: number, val: string) => {
+    if (!val.trim()) return;
     const updated = [...specs];
-    if (!updated[dimIndex].values.includes(value.trim())) {
+    if (!updated[dimIndex].values.includes(val.trim())) {
       updated[dimIndex] = {
         ...updated[dimIndex],
-        values: [...updated[dimIndex].values, value.trim()],
+        values: [...updated[dimIndex].values, val.trim()],
       };
       setSpecs(updated);
       generateSkus(updated);
@@ -139,36 +148,120 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
   };
 
   // SKU field update
-  const updateSkuField = (key: string, field: keyof SkuRow, val: any) => {
+  const updateSkuField = (key: string, field: keyof SkuRow, val: unknown) => {
     const newSkus = skus.map((s) => (s.key === key ? { ...s, [field]: val } : s));
     setSkus(newSkus);
     emitChange(specs, newSkus);
   };
 
-  // Batch operations
-  const batchSetPrice = () => {
-    const priceStr = window.prompt('批量设置价格 (¥)');
-    if (priceStr === null) return;
-    const price = Number(priceStr);
-    if (isNaN(price)) { message.error('请输入有效数字'); return; }
-    const newSkus = skus.map((s) => ({ ...s, price }));
+  // Tech params
+  const toggleExpand = (key: string) => {
+    setExpandedRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const addTechParam = (skuKey: string) => {
+    const newSkus = skus.map((s) => {
+      if (s.key !== skuKey) return s;
+      return {
+        ...s,
+        techParams: [...(s.techParams || []), { key: '', value: '' }],
+      };
+    });
     setSkus(newSkus);
     emitChange(specs, newSkus);
   };
 
-  const batchSetStock = () => {
-    const stockStr = window.prompt('批量设置库存');
-    if (stockStr === null) return;
-    const stock = Number(stockStr);
-    if (isNaN(stock)) { message.error('请输入有效数字'); return; }
-    const newSkus = skus.map((s) => ({ ...s, stock }));
+  const updateTechParam = (skuKey: string, paramIdx: number, field: 'key' | 'value', val: string) => {
+    const newSkus = skus.map((s) => {
+      if (s.key !== skuKey) return s;
+      const params = [...(s.techParams || [])];
+      params[paramIdx] = { ...params[paramIdx], [field]: val };
+      return { ...s, techParams: params };
+    });
     setSkus(newSkus);
     emitChange(specs, newSkus);
   };
+
+  const removeTechParam = (skuKey: string, paramIdx: number) => {
+    const newSkus = skus.map((s) => {
+      if (s.key !== skuKey) return s;
+      return { ...s, techParams: (s.techParams || []).filter((_, i) => i !== paramIdx) };
+    });
+    setSkus(newSkus);
+    emitChange(specs, newSkus);
+  };
+
+  // Batch operations
+  const batchMenuItems: MenuProps['items'] = [
+    {
+      key: 'price',
+      label: '批量设置价格',
+      onClick: () => {
+        const priceStr = window.prompt('批量设置价格 (¥)');
+        if (priceStr === null) return;
+        const price = Number(priceStr);
+        if (isNaN(price)) { message.error('请输入有效数字'); return; }
+        const newSkus = skus.map((s) => ({ ...s, price }));
+        setSkus(newSkus);
+        emitChange(specs, newSkus);
+      },
+    },
+    {
+      key: 'stock',
+      label: '批量设置库存',
+      onClick: () => {
+        const stockStr = window.prompt('批量设置库存');
+        if (stockStr === null) return;
+        const stock = Number(stockStr);
+        if (isNaN(stock)) { message.error('请输入有效数字'); return; }
+        const newSkus = skus.map((s) => ({ ...s, stock }));
+        setSkus(newSkus);
+        emitChange(specs, newSkus);
+      },
+    },
+    {
+      key: 'tax',
+      label: '批量设置税点',
+      onClick: () => {
+        const taxStr = window.prompt('批量设置税点 (%)');
+        if (taxStr === null) return;
+        const taxRate = Number(taxStr);
+        if (isNaN(taxRate)) { message.error('请输入有效数字'); return; }
+        const newSkus = skus.map((s) => ({ ...s, taxRate }));
+        setSkus(newSkus);
+        emitChange(specs, newSkus);
+      },
+    },
+    { type: 'divider' },
+    {
+      key: 'allOn',
+      label: '全部上架',
+      onClick: () => {
+        const newSkus = skus.map((s) => ({ ...s, status: true }));
+        setSkus(newSkus);
+        emitChange(specs, newSkus);
+      },
+    },
+    {
+      key: 'allOff',
+      label: '全部下架',
+      onClick: () => {
+        const newSkus = skus.map((s) => ({ ...s, status: false }));
+        setSkus(newSkus);
+        emitChange(specs, newSkus);
+      },
+    },
+  ];
 
   const handleReset = () => {
     setSpecs([]);
     setSkus([]);
+    setExpandedRows(new Set());
     emitChange([], []);
   };
 
@@ -186,14 +279,15 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
             />
             <div className="spec-dim-values">
               {dim.values.map((val, valIdx) => (
-                <Tag
-                  key={val}
-                  closable
-                  onClose={() => removeSpecValue(dimIdx, valIdx)}
-                  className="spec-value-tag"
-                >
+                <span key={val} className="spec-value-chip">
                   {val}
-                </Tag>
+                  <button
+                    className="spec-value-remove"
+                    onClick={() => removeSpecValue(dimIdx, valIdx)}
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
               ))}
               <Input
                 className="spec-add-value-input"
@@ -206,25 +300,23 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
                 }}
               />
             </div>
-            <Button
-              type="text"
-              size="small"
-              danger
-              icon={<DeleteOutlined />}
+            <button
+              className="spec-dim-delete"
               onClick={() => removeSpecDimension(dimIdx)}
-            />
+            >
+              <Trash2 size={14} />
+            </button>
           </div>
         ))}
         <div className="spec-actions">
-          <Button
-            type="dashed"
-            size="small"
-            icon={<PlusOutlined />}
-            onClick={addSpecDimension}
-            className="add-dimension-btn"
-          >
-            添加新规格组
-          </Button>
+          <button className="add-dimension-btn" onClick={addSpecDimension}>
+            <Plus size={14} /> 添加新规格组
+          </button>
+          {specs.length > 0 && (
+            <button className="reset-btn" onClick={handleReset}>
+              <RotateCcw size={14} /> 重置规则
+            </button>
+          )}
         </div>
       </div>
 
@@ -241,97 +333,164 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
                 <th className="col-code">SKU编码</th>
                 <th className="col-price">价格 (¥)</th>
                 <th className="col-stock">库存</th>
+                <th className="col-tax">税点 (%)</th>
                 <th className="col-status">状态</th>
+                <th className="col-expand"></th>
               </tr>
             </thead>
             <tbody>
               {skus.map((sku) => (
-                <tr key={sku.key}>
-                  <td className="col-img">
-                    <Upload
-                      accept="image/*"
-                      showUploadList={false}
-                      customRequest={onImageUpload}
-                      onChange={({ file }) => {
-                        if (file.status === 'done') {
-                          updateSkuField(sku.key, 'image', (file.response as any)?.url);
-                        }
-                      }}
-                    >
-                      <div className="sku-thumb">
-                        {sku.image ? (
-                          <img src={sku.image} alt="" />
+                <React.Fragment key={sku.key}>
+                  <tr className={expandedRows.has(sku.key) ? 'row-expanded' : ''}>
+                    <td className="col-img">
+                      <Upload
+                        accept="image/*"
+                        showUploadList={false}
+                        customRequest={onImageUpload}
+                        onChange={({ file }) => {
+                          if (file.status === 'done') {
+                            updateSkuField(sku.key, 'image', (file.response as { url?: string })?.url);
+                          }
+                        }}
+                      >
+                        <div className="sku-thumb">
+                          {sku.image ? (
+                            <img src={sku.image} alt="" />
+                          ) : (
+                            <ImagePlus size={14} />
+                          )}
+                        </div>
+                      </Upload>
+                    </td>
+                    {specs.map((dim) => (
+                      <td key={dim.name} className="col-spec">{sku.specs[dim.name]}</td>
+                    ))}
+                    <td className="col-code">
+                      <Input
+                        size="small"
+                        value={sku.skuCode}
+                        onChange={(e) => updateSkuField(sku.key, 'skuCode', e.target.value)}
+                        placeholder="SKU编码"
+                      />
+                    </td>
+                    <td className="col-price">
+                      <InputNumber
+                        size="small"
+                        min={0}
+                        precision={0}
+                        value={sku.price}
+                        onChange={(v) => updateSkuField(sku.key, 'price', v)}
+                        placeholder="价格"
+                        style={{ width: '100%' }}
+                        controls={false}
+                        disabled={inheritPrice}
+                      />
+                    </td>
+                    <td className="col-stock">
+                      <InputNumber
+                        size="small"
+                        min={0}
+                        value={sku.stock}
+                        onChange={(v) => updateSkuField(sku.key, 'stock', v || 0)}
+                        style={{ width: '100%' }}
+                        controls={false}
+                      />
+                    </td>
+                    <td className="col-tax">
+                      <InputNumber
+                        size="small"
+                        min={0}
+                        max={100}
+                        precision={1}
+                        value={sku.taxRate}
+                        onChange={(v) => updateSkuField(sku.key, 'taxRate', v)}
+                        placeholder="税点"
+                        style={{ width: '100%' }}
+                        controls={false}
+                      />
+                    </td>
+                    <td className="col-status">
+                      <Switch
+                        size="small"
+                        checked={sku.status}
+                        onChange={(v) => updateSkuField(sku.key, 'status', v)}
+                      />
+                    </td>
+                    <td className="col-expand">
+                      <button
+                        className="expand-btn"
+                        onClick={() => toggleExpand(sku.key)}
+                        title="技术参数"
+                      >
+                        {expandedRows.has(sku.key) ? (
+                          <ChevronDown size={16} />
                         ) : (
-                          <PlusOutlined />
+                          <ChevronRight size={16} />
                         )}
-                      </div>
-                    </Upload>
-                  </td>
-                  {specs.map((dim) => (
-                    <td key={dim.name} className="col-spec">{sku.specs[dim.name]}</td>
-                  ))}
-                  <td className="col-code">
-                    <Input
-                      size="small"
-                      value={sku.skuCode}
-                      onChange={(e) => updateSkuField(sku.key, 'skuCode', e.target.value)}
-                      placeholder="SKU编码"
-                    />
-                  </td>
-                  <td className="col-price">
-                    <InputNumber
-                      size="small"
-                      min={0}
-                      precision={0}
-                      value={sku.price}
-                      onChange={(v) => updateSkuField(sku.key, 'price', v)}
-                      placeholder="价格"
-                      style={{ width: '100%' }}
-                      controls={false}
-                    />
-                  </td>
-                  <td className="col-stock">
-                    <InputNumber
-                      size="small"
-                      min={0}
-                      value={sku.stock}
-                      onChange={(v) => updateSkuField(sku.key, 'stock', v || 0)}
-                      style={{ width: '100%' }}
-                      controls={false}
-                    />
-                  </td>
-                  <td className="col-status">
-                    <Switch
-                      size="small"
-                      checked={sku.status}
-                      onChange={(v) => updateSkuField(sku.key, 'status', v)}
-                    />
-                  </td>
-                </tr>
+                      </button>
+                    </td>
+                  </tr>
+                  {/* Expanded tech params */}
+                  {expandedRows.has(sku.key) && (
+                    <tr className="tech-params-row">
+                      <td colSpan={specs.length + 7}>
+                        <div className="tech-params-panel">
+                          <span className="tech-params-title">SKU 级详细技术参数</span>
+                          <div className="tech-params-grid">
+                            {(sku.techParams || []).map((param, idx) => (
+                              <div key={idx} className="tech-param-item">
+                                <Input
+                                  size="small"
+                                  className="tech-param-key"
+                                  value={param.key}
+                                  onChange={(e) => updateTechParam(sku.key, idx, 'key', e.target.value)}
+                                  placeholder="参数名"
+                                />
+                                <Input
+                                  size="small"
+                                  className="tech-param-value"
+                                  value={param.value}
+                                  onChange={(e) => updateTechParam(sku.key, idx, 'value', e.target.value)}
+                                  placeholder="参数值"
+                                />
+                                <button
+                                  className="tech-param-remove"
+                                  onClick={() => removeTechParam(sku.key, idx)}
+                                >
+                                  <X size={12} />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                          <button
+                            className="add-param-btn"
+                            onClick={() => addTechParam(sku.key)}
+                          >
+                            <Plus size={12} /> 添加参数
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </React.Fragment>
               ))}
             </tbody>
           </table>
 
-          {/* Batch actions footer */}
+          {/* Footer */}
           <div className="sku-matrix-footer">
             <label className="inherit-price-label">
-              <input type="checkbox" defaultChecked />
+              <input
+                type="checkbox"
+                checked={inheritPrice}
+                onChange={(e) => setInheritPrice(e.target.checked)}
+              />
               <span>启用 "继承 SPU 默认价格"</span>
             </label>
-            <Dropdown
-              menu={{
-                items: [
-                  { key: 'price', label: '批量设置价格', onClick: batchSetPrice },
-                  { key: 'stock', label: '批量设置库存', onClick: batchSetStock },
-                  { type: 'divider' },
-                  { key: 'reset', label: '重置规则', danger: true, onClick: handleReset },
-                ],
-              }}
-              trigger={['click']}
-            >
-              <Button type="text" size="small" icon={<SettingOutlined />}>
-                批量操作
-              </Button>
+            <Dropdown menu={{ items: batchMenuItems }} trigger={['click']}>
+              <button className="batch-btn">
+                批量操作 <ChevronDown size={14} />
+              </button>
             </Dropdown>
           </div>
         </div>

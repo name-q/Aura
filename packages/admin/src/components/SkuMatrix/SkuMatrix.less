@@ -24,16 +24,32 @@
         gap: 8px;
         align-items: center;
 
-        .spec-value-tag {
-          margin: 0;
-          border-radius: 2px;
-          border-color: #cfc4c5;
-          background: transparent;
-          font-size: 13px;
-          padding: 4px 12px;
-          display: flex;
+        .spec-value-chip {
+          display: inline-flex;
           align-items: center;
-          gap: 4px;
+          gap: 6px;
+          padding: 4px 12px;
+          border: 1px solid #cfc4c5;
+          border-radius: 2px;
+          font-size: 13px;
+          color: #1b1b1b;
+          background: transparent;
+
+          .spec-value-remove {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            background: none;
+            padding: 0;
+            cursor: pointer;
+            color: #7e7576;
+            transition: color 0.15s;
+
+            &:hover {
+              color: #e8533f;
+            }
+          }
         }
 
         .spec-add-value-input {
@@ -48,25 +64,61 @@
           }
         }
       }
+
+      .spec-dim-delete {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border: none;
+        background: transparent;
+        border-radius: 2px;
+        cursor: pointer;
+        color: #7e7576;
+        transition: all 0.15s;
+        flex-shrink: 0;
+
+        &:hover {
+          background: #fff0f0;
+          color: #e8533f;
+        }
+      }
     }
 
     .spec-actions {
       margin-top: 16px;
       padding-top: 16px;
       border-top: 1px dashed #cfc4c5;
+      display: flex;
+      align-items: center;
+      gap: 16px;
 
-      .add-dimension-btn {
+      .add-dimension-btn,
+      .reset-btn {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px dashed #cfc4c5;
+        background: transparent;
         border-radius: 2px;
+        padding: 6px 12px;
         font-size: 11px;
         font-weight: 700;
         letter-spacing: 0.05em;
         text-transform: uppercase;
         color: #4c4546;
+        cursor: pointer;
+        transition: all 0.15s;
 
         &:hover {
           color: #000;
           border-color: #000;
         }
+      }
+
+      .reset-btn {
+        border-style: solid;
       }
     }
   }
@@ -112,6 +164,10 @@
         &:hover {
           background: #f9f9f9;
         }
+
+        &.row-expanded {
+          background: #f9f9f9;
+        }
       }
 
       td {
@@ -144,8 +200,17 @@
       width: 80px;
     }
 
+    .col-tax {
+      width: 80px;
+    }
+
     .col-status {
       width: 60px;
+      text-align: center;
+    }
+
+    .col-expand {
+      width: 40px;
       text-align: center;
     }
 
@@ -161,9 +226,11 @@
       cursor: pointer;
       overflow: hidden;
       transition: border-color 0.2s;
+      color: #7e7576;
 
       &:hover {
         border-color: #000;
+        color: #000;
       }
 
       img {
@@ -171,10 +238,24 @@
         height: 100%;
         object-fit: cover;
       }
+    }
 
-      .anticon {
-        font-size: 14px;
-        color: #4c4546;
+    .expand-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      border-radius: 2px;
+      cursor: pointer;
+      color: #7e7576;
+      transition: all 0.15s;
+
+      &:hover {
+        background: #f3f3f3;
+        color: #000;
       }
     }
 
@@ -194,11 +275,106 @@
     }
   }
 
+  // Tech params expanded row
+  .tech-params-row {
+    background: #f9f9f9 !important;
+
+    &:hover {
+      background: #f9f9f9 !important;
+    }
+
+    td {
+      padding: 0 !important;
+    }
+  }
+
+  .tech-params-panel {
+    padding: 16px 24px;
+    border-left: 4px solid #000;
+    margin: 0;
+
+    .tech-params-title {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #4c4546;
+      margin-bottom: 12px;
+    }
+
+    .tech-params-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .tech-param-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e2e2;
+
+      .tech-param-key {
+        width: 100px;
+        flex-shrink: 0;
+        border-radius: 2px;
+        font-size: 12px;
+      }
+
+      .tech-param-value {
+        flex: 1;
+        border-radius: 2px;
+        font-size: 12px;
+      }
+
+      .tech-param-remove {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border: none;
+        background: transparent;
+        border-radius: 2px;
+        cursor: pointer;
+        color: #7e7576;
+        flex-shrink: 0;
+
+        &:hover {
+          color: #e8533f;
+        }
+      }
+    }
+
+    .add-param-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 12px;
+      border: 1px dashed #cfc4c5;
+      background: transparent;
+      border-radius: 2px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #4c4546;
+      cursor: pointer;
+      transition: all 0.15s;
+
+      &:hover {
+        color: #000;
+        border-color: #000;
+      }
+    }
+  }
+
   &-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 12px;
+    padding: 10px 12px;
     border-top: 1px solid #cfc4c5;
     background: #f3f3f3;
 
@@ -220,6 +396,25 @@
       }
 
       &:hover span {
+        color: #000;
+      }
+    }
+
+    .batch-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border: none;
+      background: transparent;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #4c4546;
+      cursor: pointer;
+      transition: color 0.15s;
+
+      &:hover {
         color: #000;
       }
     }
