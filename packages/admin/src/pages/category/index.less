@@ -1,50 +1,156 @@
-.icon-picker-dropdown {
-  max-height: 320px;
-  overflow-y: auto;
+.category-page {
+  .category-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
 
-  .icon-grid {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 4px;
+  .category-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 
-    .icon-item {
-      width: 40px;
-      height: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.2s;
-      border: 1px solid transparent;
+    h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
 
-      &:hover {
-        background: #f0f0f0;
+    .category-count {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #7e7576;
+      background: #f3f3f3;
+      padding: 2px 8px;
+      border-radius: 2px;
+    }
+  }
+
+  .category-tree-wrapper {
+    .tree-loading,
+    .tree-empty {
+      text-align: center;
+      padding: 48px 0;
+      color: #7e7576;
+      font-size: 13px;
+    }
+
+    // Override antd tree styles
+    .ant-tree {
+      background: transparent;
+
+      .ant-tree-treenode {
+        padding: 4px 0;
+        width: 100%;
+
+        &:hover {
+          .tree-node-actions {
+            opacity: 1;
+          }
+        }
       }
 
-      &.active {
-        background: #e6f4ff;
-        border-color: #1677ff;
+      .ant-tree-node-content-wrapper {
+        flex: 1;
+        border-radius: 2px;
+        padding: 6px 12px;
+        transition: background 0.1s;
+
+        &:hover {
+          background: #f9f9f9;
+        }
+      }
+
+      .ant-tree-switcher {
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
     }
   }
-}
 
-.icon-picker-trigger {
-  padding: 6px 12px;
-  border: 1px solid #d9d9d9;
-  border-radius: 8px;
-  cursor: pointer;
-  min-height: 36px;
-  display: flex;
-  align-items: center;
-  transition: border-color 0.2s;
+  .tree-node-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
 
-  &:hover {
-    border-color: #1677ff;
+    .tree-node-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      background: #f3f3f3;
+      border-radius: 4px;
+      flex-shrink: 0;
+      color: #4c4546;
+    }
+
+    .tree-node-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: #1b1b1b;
+    }
+
+    .tree-node-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      margin-right: 8px;
+
+      .status-badge {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 1px 6px;
+        border-radius: 2px;
+
+        &.disabled {
+          background: #fff0f0;
+          color: #e8533f;
+        }
+      }
+
+      .sort-badge {
+        font-size: 10px;
+        color: #7e7576;
+      }
+    }
+
+    .tree-node-actions {
+      opacity: 0;
+      transition: opacity 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
   }
 
-  .placeholder {
-    color: #bfbfbf;
+  .tree-action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: transparent;
+    border-radius: 2px;
+    cursor: pointer;
+    color: #7e7576;
+    transition: all 0.15s;
+
+    &:hover {
+      background: #f3f3f3;
+      color: #000;
+    }
+
+    &.danger:hover {
+      background: #fff0f0;
+      color: #e8533f;
+    }
   }
 }
