@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Form, Input, Button, Cascader, Upload, message, Switch, Tag, Select,
+  Form, Input, Button, Cascader, Upload, message, Select, Tag,
 } from 'antd';
 import {
-  ArrowLeftOutlined, PlusOutlined, DeleteOutlined, VideoCameraOutlined,
+  ArrowLeftOutlined, PlusOutlined, VideoCameraOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -12,22 +12,8 @@ import {
 } from '@/services/product';
 import type { UploadFile, UploadProps } from 'antd/es/upload';
 import RichEditor from '@/components/RichEditor';
+import SkuMatrix, { type SpecDimension, type SkuRow } from '@/components/SkuMatrix';
 import './ProductForm.less';
-
-interface SkuRow {
-  key: string;
-  specs: Record<string, string>;
-  price: number | null;
-  stock: number;
-  skuCode: string;
-  image?: string;
-  status: boolean;
-}
-
-interface SpecDimension {
-  name: string;
-  values: string[];
-}
 
 const ProductForm: React.FC = () => {
   const navigate = useNavigate();
@@ -38,8 +24,7 @@ const ProductForm: React.FC = () => {
   const [categoryTree, setCategoryTree] = useState<Category[]>([]);
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [, setVideoFile] = useState<UploadFile | null>(null);
-  const [skus, setSkus] = useState<SkuRow[]>([]);
-  const [specs, setSpecs] = useState<SpecDimension[]>([]);
+  const [skuData, setSkuData] = useState<{ specs: SpecDimension[]; skus: SkuRow[] }>({ specs: [], skus: [] });
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [detail, setDetail] = useState('');
@@ -48,11 +33,6 @@ const ProductForm: React.FC = () => {
     fetchCategoryTree();
     if (isEdit) fetchProduct();
   }, [id]);
-
-  // Generate SKU combinations when specs change
-  useEffect(() => {
-    generateSkus();
-  }, [specs]);
 
   const fetchCategoryTree = async () => {
     try {
@@ -86,7 +66,6 @@ const ProductForm: React.FC = () => {
         );
       }
       if (product.skus?.length) {
-        // Reconstruct specs from SKU data
         const specMap = new Map<string, Set<string>>();
         product.skus.forEach((sku: any) => {
           Object.entries(sku.specs || {}).forEach(([k, v]) => {
@@ -98,9 +77,9 @@ const ProductForm: React.FC = () => {
         specMap.forEach((values, name) => {
           reconstructedSpecs.push({ name, values: Array.from(values) });
         });
-        setSpecs(reconstructedSpecs);
-        setSkus(
-          product.skus.map((sku: any, idx: number) => ({
+        setSkuData({
+          specs: reconstructedSpecs,
+          skus: product.skus.map((sku: any, idx: number) => ({
             key: sku.id || String(idx),
             specs: sku.specs || {},
             price: Number(sku.price),
@@ -108,52 +87,12 @@ const ProductForm: React.FC = () => {
             skuCode: sku.barcode || '',
             image: sku.image,
             status: sku.status !== false,
-          }))
-        );
+          })),
+        });
       }
     } catch (e: any) {
       message.error(e.message);
     }
-  };
-
-  const generateSkus = () => {
-    if (specs.length === 0 || specs.every((s) => s.values.length === 0)) {
-      return;
-    }
-    // Cartesian product
-    const combinations: Record<string, string>[] = specs.reduce<Record<string, string>[]>(
-      (acc, dim) => {
-        if (dim.values.length === 0) return acc;
-        if (acc.length === 0) {
-          return dim.values.map((v) => ({ [dim.name]: v }));
-        }
-        const result: Record<string, string>[] = [];
-        acc.forEach((existing) => {
-          dim.values.forEach((v) => {
-            result.push({ ...existing, [dim.name]: v });
-          });
-        });
-        return result;
-      },
-      [],
-    );
-
-    setSkus((prev) => {
-      return combinations.map((combo) => {
-        const comboKey = Object.values(combo).join('-');
-        const existing = prev.find(
-          (s) => Object.values(s.specs).join('-') === comboKey,
-        );
-        return existing || {
-          key: comboKey + Date.now(),
-          specs: combo,
-          price: null,
-          stock: 0,
-          skuCode: '',
-          status: true,
-        };
-      });
-    });
   };
 
   const handleUpload: UploadProps['customRequest'] = async (options) => {
@@ -188,7 +127,7 @@ const ProductForm: React.FC = () => {
         categoryId,
         detail,
         tags,
-        skus: skus.map((s) => ({
+        skus: skuData.skus.map((s) => ({
           specs: s.specs,
           price: s.price || 0,
           stock: s.stock,
@@ -229,46 +168,6 @@ const ProductForm: React.FC = () => {
       label: c.name,
       children: c.children?.length ? convertCategoryTree(c.children) : undefined,
     }));
-  };
-
-  // Spec management
-  const addSpecDimension = () => {
-    setSpecs([...specs, { name: `规格名${specs.length + 1}`, values: [] }]);
-  };
-
-  const updateSpecName = (index: number, name: string) => {
-    const updated = [...specs];
-    updated[index] = { ...updated[index], name };
-    setSpecs(updated);
-  };
-
-  const addSpecValue = (dimIndex: number, value: string) => {
-    if (!value.trim()) return;
-    const updated = [...specs];
-    if (!updated[dimIndex].values.includes(value.trim())) {
-      updated[dimIndex] = {
-        ...updated[dimIndex],
-        values: [...updated[dimIndex].values, value.trim()],
-      };
-      setSpecs(updated);
-    }
-  };
-
-  const removeSpecValue = (dimIndex: number, valIndex: number) => {
-    const updated = [...specs];
-    updated[dimIndex] = {
-      ...updated[dimIndex],
-      values: updated[dimIndex].values.filter((_, i) => i !== valIndex),
-    };
-    setSpecs(updated);
-  };
-
-  const removeSpecDimension = (index: number) => {
-    setSpecs(specs.filter((_, i) => i !== index));
-  };
-
-  const updateSkuField = (key: string, field: keyof SkuRow, value: any) => {
-    setSkus(skus.map((s) => (s.key === key ? { ...s, [field]: value } : s)));
   };
 
   return (
@@ -397,144 +296,12 @@ const ProductForm: React.FC = () => {
           <section className="form-section">
             <div className="section-header">
               <h3>规格与SKU管理</h3>
-              <Button
-                type="text"
-                size="small"
-                onClick={() => { setSpecs([]); setSkus([]); }}
-              >
-                重置规则
-              </Button>
             </div>
-
-            {/* Spec dimensions */}
-            <div className="spec-dimensions">
-              {specs.map((dim, dimIdx) => (
-                <div key={dimIdx} className="spec-row">
-                  <Input
-                    className="spec-name-input"
-                    value={dim.name}
-                    onChange={(e) => updateSpecName(dimIdx, e.target.value)}
-                  />
-                  <div className="spec-values">
-                    {dim.values.map((val, valIdx) => (
-                      <Tag
-                        key={val}
-                        closable
-                        onClose={() => removeSpecValue(dimIdx, valIdx)}
-                      >
-                        {val}
-                      </Tag>
-                    ))}
-                    <Input
-                      className="spec-value-input"
-                      placeholder="添加属性"
-                      size="small"
-                      onPressEnter={(e) => {
-                        addSpecValue(dimIdx, (e.target as HTMLInputElement).value);
-                        (e.target as HTMLInputElement).value = '';
-                      }}
-                    />
-                  </div>
-                  <Button
-                    type="text"
-                    size="small"
-                    danger
-                    icon={<DeleteOutlined />}
-                    onClick={() => removeSpecDimension(dimIdx)}
-                  />
-                </div>
-              ))}
-              <Button
-                type="dashed"
-                size="small"
-                icon={<PlusOutlined />}
-                onClick={addSpecDimension}
-                className="add-spec-btn"
-              >
-                添加新规格组
-              </Button>
-            </div>
-
-            {/* SKU Table */}
-            {skus.length > 0 && (
-              <div className="sku-table-wrapper">
-                <table className="sku-table">
-                  <thead>
-                    <tr>
-                      <th className="col-img">图片</th>
-                      {specs.map((dim) => (
-                        <th key={dim.name}>{dim.name}</th>
-                      ))}
-                      <th className="col-code">SKU编码</th>
-                      <th className="col-price">价格 (¥)</th>
-                      <th className="col-stock">库存</th>
-                      <th className="col-status">状态</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {skus.map((sku) => (
-                      <tr key={sku.key}>
-                        <td className="col-img">
-                          <Upload
-                            accept="image/*"
-                            showUploadList={false}
-                            customRequest={handleUpload}
-                            onChange={({ file }) => {
-                              if (file.status === 'done') {
-                                updateSkuField(sku.key, 'image', file.response?.url);
-                              }
-                            }}
-                          >
-                            <div className="sku-img-cell">
-                              {sku.image ? (
-                                <img src={sku.image} alt="" />
-                              ) : (
-                                <PlusOutlined />
-                              )}
-                            </div>
-                          </Upload>
-                        </td>
-                        {specs.map((dim) => (
-                          <td key={dim.name}>{sku.specs[dim.name]}</td>
-                        ))}
-                        <td className="col-code">
-                          <Input
-                            size="small"
-                            value={sku.skuCode}
-                            onChange={(e) => updateSkuField(sku.key, 'skuCode', e.target.value)}
-                            placeholder="SKU编码"
-                          />
-                        </td>
-                        <td className="col-price">
-                          <Input
-                            size="small"
-                            type="number"
-                            value={sku.price ?? ''}
-                            onChange={(e) => updateSkuField(sku.key, 'price', e.target.value ? Number(e.target.value) : null)}
-                            placeholder="价格"
-                          />
-                        </td>
-                        <td className="col-stock">
-                          <Input
-                            size="small"
-                            type="number"
-                            value={sku.stock}
-                            onChange={(e) => updateSkuField(sku.key, 'stock', Number(e.target.value) || 0)}
-                          />
-                        </td>
-                        <td className="col-status">
-                          <Switch
-                            size="small"
-                            checked={sku.status}
-                            onChange={(v) => updateSkuField(sku.key, 'status', v)}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <SkuMatrix
+              value={skuData}
+              onChange={setSkuData}
+              onImageUpload={handleUpload}
+            />
           </section>
 
           {/* 4. Rich Text Description */}
@@ -560,21 +327,18 @@ const ProductForm: React.FC = () => {
           <div className="phone-frame">
             <div className="phone-notch" />
             <div className="phone-content">
-              {/* Image carousel preview */}
-              {fileList.length > 0 && fileList[0].url && (
+              {fileList.length > 0 && (fileList[0].url || fileList[0].thumbUrl) && (
                 <div className="preview-hero">
                   <img src={fileList[0].url || fileList[0].thumbUrl} alt="" />
                 </div>
               )}
-              {/* Product info */}
               <div className="preview-info">
                 <h4 className="preview-title">{form.getFieldValue('name') || '商品名称'}</h4>
                 <p className="preview-desc">{form.getFieldValue('description') || '商品描述'}</p>
-                {skus.length > 0 && skus[0].price && (
-                  <div className="preview-price">¥{skus[0].price}</div>
+                {skuData.skus.length > 0 && skuData.skus[0].price && (
+                  <div className="preview-price">¥{skuData.skus[0].price}</div>
                 )}
               </div>
-              {/* Rich text preview */}
               <div
                 className="preview-detail"
                 dangerouslySetInnerHTML={{ __html: detail }}
