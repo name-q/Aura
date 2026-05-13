@@ -60,6 +60,15 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
     editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
   }, [editor]);
 
+  const handleToggleBold = useCallback(() => {
+    // Fix: explicitly unset when active to avoid toggle bug with combined marks
+    if (editor.isActive('bold')) {
+      editor.chain().focus().unsetBold().run();
+    } else {
+      editor.chain().focus().setBold().run();
+    }
+  }, [editor]);
+
   const handleToggleUnderline = useCallback(() => {
     // Fix: explicitly unset when active to avoid toggle bug with combined marks
     if (editor.isActive('underline')) {
@@ -101,7 +110,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
 
       <ToolBtn
         active={editor.isActive('bold')}
-        onClick={() => editor.chain().focus().toggleBold().run()}
+        onClick={handleToggleBold}
         title="加粗"
       >
         <Bold size={15} />

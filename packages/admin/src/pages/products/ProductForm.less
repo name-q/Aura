@@ -352,3 +352,59 @@
   }
 
 }
+
+  // SPU fields section
+  .spu-fields {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(207, 196, 197, 0.5);
+
+    .spu-fields-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #4c4546;
+      margin-bottom: 12px;
+    }
+
+    .spu-fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 16px;
+    }
+
+    .spu-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+
+      label {
+        font-size: 12px;
+        font-weight: 500;
+        color: #4c4546;
+      }
+
+      .ant-input-number {
+        border-radius: 2px;
+        border-color: #cfc4c5;
+
+        &:hover,
+        &:focus-within {
+          border-color: #000;
+        }
+      }
+
+      .spu-status-switch {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 24px;
+
+        .spu-status-text {
+          font-size: 12px;
+          color: #4c4546;
+        }
+      }
+    }
+  }

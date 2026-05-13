@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Form, Input, Button, Cascader, Upload, message, Select, Tag,
+  Form, Input, Button, Cascader, Upload, message, Select, Tag, InputNumber, Switch,
 } from 'antd';
 import {
   ArrowLeftOutlined, PlusOutlined, VideoCameraOutlined,
@@ -29,6 +29,7 @@ const ProductForm: React.FC = () => {
   const [spuPrice, setSpuPrice] = useState<number | null>(null);
   const [spuStock, setSpuStock] = useState<number>(0);
   const [spuTaxRate, setSpuTaxRate] = useState<number | null>(null);
+  const [spuStatus, setSpuStatus] = useState<boolean>(true);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [detail, setDetail] = useState('');
@@ -59,6 +60,10 @@ const ProductForm: React.FC = () => {
         status: product.status,
       });
       setDetail(product.detail || '');
+      setSpuPrice(product.price != null ? Number(product.price) : null);
+      setSpuStock(product.stock ?? 0);
+      setSpuTaxRate(product.taxRate != null ? Number(product.taxRate) : null);
+      setSpuStatus(product.status !== false);
       if (product.images?.length) {
         setFileList(
           product.images.map((img: any) => ({
@@ -90,6 +95,7 @@ const ProductForm: React.FC = () => {
             stock: sku.stock,
             skuCode: sku.barcode || '',
             image: sku.image,
+            taxRate: sku.taxRate != null ? Number(sku.taxRate) : null,
             status: sku.status !== false,
           })),
         });
@@ -134,12 +140,14 @@ const ProductForm: React.FC = () => {
         price: spuPrice || 0,
         stock: spuStock,
         taxRate: spuTaxRate,
+        status: spuStatus,
         skus: skuData.skus.map((s) => ({
           specs: s.specs,
           price: s.price || 0,
           stock: s.stock,
           barcode: s.skuCode,
           image: s.image,
+          taxRate: s.taxRate,
           status: s.status,
         })),
         images,
@@ -257,10 +265,10 @@ const ProductForm: React.FC = () => {
             </Form>
           </section>
 
-          {/* 2. Media Management */}
+          {/* 2. SPU Management (renamed from "SPU 媒体管理") */}
           <section className="form-section">
             <div className="section-header">
-              <h3>SPU 媒体管理</h3>
+              <h3>SPU 管理</h3>
               <span className="section-hint">支持 JPG, PNG, MP4. 最大 50MB.</span>
             </div>
             <div className="media-grid">
@@ -297,6 +305,63 @@ const ProductForm: React.FC = () => {
                 </Upload>
               </div>
             </div>
+
+            {/* SPU-level fields: price, stock, taxRate, status */}
+            <div className="spu-fields">
+              <div className="spu-fields-title">SPU 基础配置</div>
+              <div className="spu-fields-grid">
+                <div className="spu-field">
+                  <label>价格 (¥)</label>
+                  <InputNumber
+                    size="small"
+                    min={0}
+                    precision={0}
+                    value={spuPrice}
+                    onChange={(v) => setSpuPrice(v)}
+                    placeholder="输入价格"
+                    style={{ width: '100%' }}
+                    controls={false}
+                  />
+                </div>
+                <div className="spu-field">
+                  <label>库存</label>
+                  <InputNumber
+                    size="small"
+                    min={0}
+                    value={spuStock}
+                    onChange={(v) => setSpuStock(v ?? 0)}
+                    placeholder="输入库存"
+                    style={{ width: '100%' }}
+                    controls={false}
+                  />
+                </div>
+                <div className="spu-field">
+                  <label>税点 (%)</label>
+                  <InputNumber
+                    size="small"
+                    min={0}
+                    max={100}
+                    precision={1}
+                    value={spuTaxRate}
+                    onChange={(v) => setSpuTaxRate(v)}
+                    placeholder="输入税点"
+                    style={{ width: '100%' }}
+                    controls={false}
+                  />
+                </div>
+                <div className="spu-field">
+                  <label>状态</label>
+                  <div className="spu-status-switch">
+                    <Switch
+                      size="small"
+                      checked={spuStatus}
+                      onChange={(v) => setSpuStatus(v)}
+                    />
+                    <span className="spu-status-text">{spuStatus ? '上架' : '下架'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
           </section>
 
           {/* 3. Spec & SKU */}
@@ -311,6 +376,7 @@ const ProductForm: React.FC = () => {
               spuPrice={spuPrice}
               spuStock={spuStock}
               spuTaxRate={spuTaxRate}
+              spuStatus={spuStatus}
               onSpuFieldChange={(field, val) => {
                 if (field === 'price') setSpuPrice(val);
                 else if (field === 'stock') setSpuStock(val as number ?? 0);

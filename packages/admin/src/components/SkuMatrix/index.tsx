@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Input, Switch, Upload, InputNumber, Dropdown, message } from 'antd';
-import { Plus, X, Trash2, RotateCcw, ChevronDown, ChevronRight, ImagePlus } from 'lucide-react';
+import { Plus, X, Trash2, RotateCcw, ChevronDown, ChevronRight, ImagePlus, RefreshCw } from 'lucide-react';
 import type { UploadProps } from 'antd/es/upload';
 import type { MenuProps } from 'antd';
 import './SkuMatrix.less';
@@ -39,6 +39,8 @@ export interface SkuMatrixProps {
   onSpuFieldChange?: (field: 'price' | 'stock' | 'taxRate', value: number | null) => void;
   /** SPU-level tax rate */
   spuTaxRate?: number | null;
+  /** SPU-level status */
+  spuStatus?: boolean;
 }
 
 const SkuMatrix: React.FC<SkuMatrixProps> = ({
@@ -48,12 +50,12 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
   spuPrice,
   spuStock,
   spuTaxRate,
+  spuStatus,
   onSpuFieldChange,
 }) => {
   const [specs, setSpecs] = useState<SpecDimension[]>(value?.specs || []);
   const [skus, setSkus] = useState<SkuRow[]>(value?.skus || []);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-  const [inheritPrice, setInheritPrice] = useState(false);
 
   useEffect(() => {
     if (value) {
@@ -168,6 +170,24 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
     const newSkus = skus.map((s) => (s.key === key ? { ...s, [field]: val } : s));
     setSkus(newSkus);
     emitChange(specs, newSkus);
+  };
+
+  // Sync SPU config to all SKUs
+  const handleSyncSpuConfig = () => {
+    if (skus.length === 0) {
+      message.warning('暂无 SKU 可同步');
+      return;
+    }
+    const newSkus = skus.map((s) => ({
+      ...s,
+      price: spuPrice ?? s.price,
+      stock: spuStock ?? s.stock,
+      taxRate: spuTaxRate ?? s.taxRate,
+      status: spuStatus ?? s.status,
+    }));
+    setSkus(newSkus);
+    emitChange(specs, newSkus);
+    message.success(`已将 SPU 配置同步到 ${newSkus.length} 个 SKU`);
   };
 
   // Tech params
@@ -338,33 +358,33 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
       {/* Spec Dimensions */}
       <div className="sku-matrix-specs">
         {specs.map((dim, dimIdx) => (
-          <div key={dimIdx} className="spec-dimension-row">
+          <div key={dimIdx} className="spec-dim-row">
             <Input
               className="spec-dim-name"
+              size="small"
               value={dim.name}
               onChange={(e) => updateSpecName(dimIdx, e.target.value)}
-              size="small"
+              placeholder="规格名"
             />
             <div className="spec-dim-values">
-              {dim.values.map((val, valIdx) => (
-                <span key={val} className="spec-value-chip">
+              {dim.values.map((val, vi) => (
+                <span key={vi} className="spec-value-tag">
                   {val}
                   <button
                     className="spec-value-remove"
-                    onClick={() => removeSpecValue(dimIdx, valIdx)}
+                    onClick={() => removeSpecValue(dimIdx, vi)}
                   >
-                    <X size={12} />
+                    <X size={10} />
                   </button>
                 </span>
               ))}
               <Input
-                className="spec-add-value-input"
-                placeholder="输入后按回车添加"
+                className="spec-value-input"
                 size="small"
+                placeholder="输入后按回车添加"
                 onPressEnter={(e) => {
-                  const target = e.target as HTMLInputElement;
-                  addSpecValue(dimIdx, target.value);
-                  target.value = '';
+                  addSpecValue(dimIdx, (e.target as HTMLInputElement).value);
+                  (e.target as HTMLInputElement).value = '';
                 }}
               />
             </div>
@@ -451,7 +471,6 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
                         placeholder="价格"
                         style={{ width: '100%' }}
                         controls={false}
-                        disabled={inheritPrice}
                       />
                     </td>
                     <td className="col-stock">
@@ -545,16 +564,11 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
             </tbody>
           </table>
 
-          {/* Footer */}
+          {/* Footer - replaced "继承SPU默认价格" with "一键同步SPU配置" */}
           <div className="sku-matrix-footer">
-            <label className="inherit-price-label">
-              <input
-                type="checkbox"
-                checked={inheritPrice}
-                onChange={(e) => setInheritPrice(e.target.checked)}
-              />
-              <span>启用 "继承 SPU 默认价格"</span>
-            </label>
+            <button className="sync-spu-btn" onClick={handleSyncSpuConfig}>
+              <RefreshCw size={14} /> 一键同步SPU配置
+            </button>
             <Dropdown menu={{ items: batchMenuItems }} trigger={['click']}>
               <button className="batch-btn">
                 批量操作 <ChevronDown size={14} />

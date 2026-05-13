@@ -2,7 +2,7 @@
   &-specs {
     margin-bottom: 24px;
 
-    .spec-dimension-row {
+    .spec-dim-row {
       display: flex;
       align-items: center;
       gap: 16px;
@@ -24,7 +24,7 @@
         gap: 8px;
         align-items: center;
 
-        .spec-value-chip {
+        .spec-value-tag {
           display: inline-flex;
           align-items: center;
           gap: 6px;
@@ -52,8 +52,8 @@
           }
         }
 
-        .spec-add-value-input {
-          width: 100px;
+        .spec-value-input {
+          width: 140px;
           border-style: dashed;
           border-radius: 2px;
           border-color: #cfc4c5;
@@ -378,25 +378,29 @@
     border-top: 1px solid #cfc4c5;
     background: #f3f3f3;
 
-    .inherit-price-label {
+    .sync-spu-btn {
       display: flex;
       align-items: center;
-      gap: 8px;
-      cursor: pointer;
+      gap: 6px;
+      border: 1px solid #000;
+      background: #000;
+      color: #fff;
+      border-radius: 2px;
+      padding: 6px 14px;
       font-size: 11px;
       font-weight: 700;
       letter-spacing: 0.05em;
       text-transform: uppercase;
-      color: #4c4546;
+      cursor: pointer;
+      transition: all 0.15s;
 
-      input[type="checkbox"] {
-        width: 12px;
-        height: 12px;
-        accent-color: #000;
+      &:hover {
+        background: #333;
+        border-color: #333;
       }
 
-      &:hover span {
-        color: #000;
+      &:active {
+        background: #000;
       }
     }
 
