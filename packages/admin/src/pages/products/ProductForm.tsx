@@ -13,6 +13,7 @@ import {
 import type { UploadFile, UploadProps } from 'antd/es/upload';
 import RichEditor from '@/components/RichEditor';
 import SkuMatrix, { type SpecDimension, type SkuRow } from '@/components/SkuMatrix';
+import MobilePreview from './MobilePreview';
 import './ProductForm.less';
 
 const ProductForm: React.FC = () => {
@@ -318,34 +319,13 @@ const ProductForm: React.FC = () => {
         </div>
 
         {/* Right Column: Mobile Preview */}
-        <div className="product-form-preview">
-          <div className="preview-label">
-            <span className="preview-line" />
-            <span className="preview-text">终端呈现预览</span>
-            <span className="preview-line" />
-          </div>
-          <div className="phone-frame">
-            <div className="phone-notch" />
-            <div className="phone-content">
-              {fileList.length > 0 && (fileList[0].url || fileList[0].thumbUrl) && (
-                <div className="preview-hero">
-                  <img src={fileList[0].url || fileList[0].thumbUrl} alt="" />
-                </div>
-              )}
-              <div className="preview-info">
-                <h4 className="preview-title">{form.getFieldValue('name') || '商品名称'}</h4>
-                <p className="preview-desc">{form.getFieldValue('description') || '商品描述'}</p>
-                {skuData.skus.length > 0 && skuData.skus[0].price && (
-                  <div className="preview-price">¥{skuData.skus[0].price}</div>
-                )}
-              </div>
-              <div
-                className="preview-detail"
-                dangerouslySetInnerHTML={{ __html: detail }}
-              />
-            </div>
-          </div>
-        </div>
+        <MobilePreview
+          name={form.getFieldValue('name') || ''}
+          description={form.getFieldValue('description') || ''}
+          images={fileList}
+          skuData={skuData}
+          detail={detail}
+        />
       </div>
     </div>
   );
