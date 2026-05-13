@@ -31,9 +31,25 @@ export interface SkuMatrixProps {
   value?: { specs: SpecDimension[]; skus: SkuRow[] };
   onChange?: (data: { specs: SpecDimension[]; skus: SkuRow[] }) => void;
   onImageUpload?: UploadProps['customRequest'];
+  /** SPU-level default price (shown in single-product mode or inherited) */
+  spuPrice?: number | null;
+  /** SPU-level default stock */
+  spuStock?: number;
+  /** Callback for SPU-level field changes (single-product mode) */
+  onSpuFieldChange?: (field: 'price' | 'stock' | 'taxRate', value: number | null) => void;
+  /** SPU-level tax rate */
+  spuTaxRate?: number | null;
 }
 
-const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload }) => {
+const SkuMatrix: React.FC<SkuMatrixProps> = ({
+  value,
+  onChange,
+  onImageUpload,
+  spuPrice,
+  spuStock,
+  spuTaxRate,
+  onSpuFieldChange,
+}) => {
   const [specs, setSpecs] = useState<SpecDimension[]>(value?.specs || []);
   const [skus, setSkus] = useState<SkuRow[]>(value?.skus || []);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
@@ -265,8 +281,60 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
     emitChange([], []);
   };
 
+  const isSingleMode = skus.length === 0;
+
   return (
     <div className="sku-matrix">
+      {/* Single product mode: show SPU-level price/stock/tax when no SKUs */}
+      {isSingleMode && (
+        <div className="sku-matrix-single">
+          <div className="single-mode-hint">
+            未添加规格时为单品模式，价格/库存/税点直接设置在 SPU 级别
+          </div>
+          <div className="single-mode-fields">
+            <div className="single-field">
+              <label>价格 (¥)</label>
+              <InputNumber
+                size="small"
+                min={0}
+                precision={0}
+                value={spuPrice}
+                onChange={(v) => onSpuFieldChange?.('price', v)}
+                placeholder="输入价格"
+                style={{ width: '100%' }}
+                controls={false}
+              />
+            </div>
+            <div className="single-field">
+              <label>库存</label>
+              <InputNumber
+                size="small"
+                min={0}
+                value={spuStock}
+                onChange={(v) => onSpuFieldChange?.('stock', v)}
+                placeholder="输入库存"
+                style={{ width: '100%' }}
+                controls={false}
+              />
+            </div>
+            <div className="single-field">
+              <label>税点 (%)</label>
+              <InputNumber
+                size="small"
+                min={0}
+                max={100}
+                precision={1}
+                value={spuTaxRate}
+                onChange={(v) => onSpuFieldChange?.('taxRate', v)}
+                placeholder="输入税点"
+                style={{ width: '100%' }}
+                controls={false}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Spec Dimensions */}
       <div className="sku-matrix-specs">
         {specs.map((dim, dimIdx) => (

@@ -26,6 +26,9 @@ const ProductForm: React.FC = () => {
   const [fileList, setFileList] = useState<UploadFile[]>([]);
   const [, setVideoFile] = useState<UploadFile | null>(null);
   const [skuData, setSkuData] = useState<{ specs: SpecDimension[]; skus: SkuRow[] }>({ specs: [], skus: [] });
+  const [spuPrice, setSpuPrice] = useState<number | null>(null);
+  const [spuStock, setSpuStock] = useState<number>(0);
+  const [spuTaxRate, setSpuTaxRate] = useState<number | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [detail, setDetail] = useState('');
@@ -128,6 +131,9 @@ const ProductForm: React.FC = () => {
         categoryId,
         detail,
         tags,
+        price: spuPrice || 0,
+        stock: spuStock,
+        taxRate: spuTaxRate,
         skus: skuData.skus.map((s) => ({
           specs: s.specs,
           price: s.price || 0,
@@ -302,6 +308,14 @@ const ProductForm: React.FC = () => {
               value={skuData}
               onChange={setSkuData}
               onImageUpload={handleUpload}
+              spuPrice={spuPrice}
+              spuStock={spuStock}
+              spuTaxRate={spuTaxRate}
+              onSpuFieldChange={(field, val) => {
+                if (field === 'price') setSpuPrice(val);
+                else if (field === 'stock') setSpuStock(val as number ?? 0);
+                else if (field === 'taxRate') setSpuTaxRate(val);
+              }}
             />
           </section>
 

@@ -420,3 +420,42 @@
     }
   }
 }
+
+// Single product mode (no specs)
+.sku-matrix-single {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1px solid #cfc4c5;
+  border-radius: 2px;
+  background: #f9f9f9;
+
+  .single-mode-hint {
+    font-size: 12px;
+    color: #7e7576;
+    margin-bottom: 16px;
+  }
+
+  .single-mode-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+
+  .single-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #4c4546;
+    }
+
+    .ant-input-number {
+      border-radius: 2px;
+    }
+  }
+}
