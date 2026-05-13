@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
-import CharacterCount from '@tiptap/extension-character-count';
 import TextAlign from '@tiptap/extension-text-align';
 import Color from '@tiptap/extension-color';
 import { TextStyle } from '@tiptap/extension-text-style';
@@ -16,7 +15,6 @@ import { ImageResize } from './extensions/ImageResize';
 import Toolbar from './Toolbar';
 import SlashCommandMenu from './SlashCommand';
 import TextBlockMenu from './TextBlockMenu';
-import DragHandle from './DragHandle';
 import './RichEditor.less';
 
 export interface RichEditorProps {
@@ -30,7 +28,7 @@ const RichEditor: React.FC<RichEditorProps> = ({
   value,
   onChange,
   placeholder = '在这里输入商品详情图文描述...',
-  maxLength,
+  // maxLength kept in props interface for API compatibility
 }) => {
   const [slashMenu, setSlashMenu] = useState({
     isOpen: false,
@@ -41,16 +39,7 @@ const RichEditor: React.FC<RichEditorProps> = ({
     visible: false,
     position: { top: 0, left: 0 },
   });
-  const [dragHandle, setDragHandle] = useState({
-    visible: false,
-    pos: 0,
-    top: 0,
-    height: 0,
-  });
-  const [dragHandleHovering, setDragHandleHovering] = useState(false);
-  const dragHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editorContainerRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
   const isInternalUpdate = useRef(false);
 
   const editor = useEditor({
@@ -60,9 +49,12 @@ const RichEditor: React.FC<RichEditorProps> = ({
         gapcursor: false,
         heading: { levels: [1, 2, 3] },
         codeBlock: false,
+        blockquote: false,
+        bulletList: false,
+        orderedList: false,
+        listItem: false,
       }),
       Placeholder.configure({ placeholder }),
-      CharacterCount.configure(maxLength ? { limit: maxLength } : {}),
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       TextStyle,
       Color,
@@ -145,97 +137,13 @@ const RichEditor: React.FC<RichEditorProps> = ({
     return () => { editor.off('update', handleUpdate); };
   }, [editor]);
 
-  // Clear hide timer helper
-  const clearHideTimer = useCallback(() => {
-    if (dragHideTimer.current) {
-      clearTimeout(dragHideTimer.current);
-      dragHideTimer.current = null;
-    }
-  }, []);
-
-  // Schedule hide with delay
-  const scheduleHide = useCallback(() => {
-    clearHideTimer();
-    dragHideTimer.current = setTimeout(() => {
-      setDragHandle((prev) => ({ ...prev, visible: false }));
-    }, 300);
-  }, [clearHideTimer]);
-
-  // Drag handle on hover — use bodyRef for positioning since DragHandle is inside body
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent) => {
-      if (!editor || !bodyRef.current) return;
-
-      const pos = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
-      if (!pos) {
-        if (!dragHandleHovering) scheduleHide();
-        return;
-      }
-
-      const resolvedPos = editor.state.doc.resolve(pos.pos);
-      const depth = resolvedPos.depth;
-      if (depth < 1) {
-        if (!dragHandleHovering) scheduleHide();
-        return;
-      }
-      const blockPos = resolvedPos.before(1);
-      const node = editor.state.doc.nodeAt(blockPos);
-      if (!node) {
-        if (!dragHandleHovering) scheduleHide();
-        return;
-      }
-
-      const dom = editor.view.nodeDOM(blockPos);
-      if (dom && dom instanceof HTMLElement) {
-        clearHideTimer();
-        // Use bodyRef rect so DragHandle top aligns correctly within .rich-editor-body
-        const bodyRect = bodyRef.current.getBoundingClientRect();
-        const nodeRect = dom.getBoundingClientRect();
-        setDragHandle({
-          visible: true,
-          pos: blockPos,
-          top: nodeRect.top - bodyRect.top,
-          height: nodeRect.height,
-        });
-      }
-    },
-    [editor, dragHandleHovering, scheduleHide, clearHideTimer],
-  );
-
-  const handleMouseLeave = useCallback(() => {
-    if (!dragHandleHovering) {
-      scheduleHide();
-    }
-  }, [dragHandleHovering, scheduleHide]);
-
-  const charCount = editor?.storage.characterCount?.characters() ?? 0;
-
   return (
     <div className="rich-editor" ref={editorContainerRef}>
       <div className="rich-editor-header">
         <Toolbar editor={editor} />
-        <div className="rich-editor-meta">
-          <span className="char-count">
-            字数: {charCount}
-            {maxLength ? ` / ${maxLength}` : ''}
-          </span>
-        </div>
       </div>
 
-      <div
-        className="rich-editor-body"
-        ref={bodyRef}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-      >
-        <DragHandle
-          editor={editor!}
-          pos={dragHandle.pos}
-          visible={dragHandle.visible && !!editor}
-          top={dragHandle.top}
-          height={dragHandle.height}
-          onHoverChange={setDragHandleHovering}
-        />
+      <div className="rich-editor-body">
         <EditorContent editor={editor} className="rich-editor-content" />
         <SlashCommandMenu
           editor={editor!}

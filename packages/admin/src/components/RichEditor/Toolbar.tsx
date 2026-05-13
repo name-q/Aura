@@ -5,15 +5,12 @@ import {
   Italic,
   Underline as UnderlineIcon,
   Strikethrough,
-  List,
-  ListOrdered,
   Link as LinkIcon,
   Image,
   Minus,
   AlignLeft,
   AlignCenter,
   AlignRight,
-  Quote,
   ChevronDown,
 } from 'lucide-react';
 import { Dropdown, Tooltip, Upload } from 'antd';
@@ -61,6 +58,15 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
       return;
     }
     editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+  }, [editor]);
+
+  const handleToggleUnderline = useCallback(() => {
+    // Fix: explicitly unset when active to avoid toggle bug with combined marks
+    if (editor.isActive('underline')) {
+      editor.chain().focus().unsetUnderline().run();
+    } else {
+      editor.chain().focus().setUnderline().run();
+    }
   }, [editor]);
 
   const ToolBtn: React.FC<{
@@ -111,7 +117,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
 
       <ToolBtn
         active={editor.isActive('underline')}
-        onClick={() => editor.chain().focus().toggleUnderline().run()}
+        onClick={handleToggleUnderline}
         title="下划线"
       >
         <UnderlineIcon size={15} />
@@ -128,37 +134,11 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
       <span className="toolbar-divider" />
 
       <ToolBtn
-        active={editor.isActive('bulletList')}
-        onClick={() => editor.chain().focus().toggleBulletList().run()}
-        title="无序列表"
-      >
-        <List size={15} />
-      </ToolBtn>
-
-      <ToolBtn
-        active={editor.isActive('orderedList')}
-        onClick={() => editor.chain().focus().toggleOrderedList().run()}
-        title="有序列表"
-      >
-        <ListOrdered size={15} />
-      </ToolBtn>
-
-      <span className="toolbar-divider" />
-
-      <ToolBtn
         active={editor.isActive('link')}
         onClick={handleInsertLink}
         title="链接"
       >
         <LinkIcon size={15} />
-      </ToolBtn>
-
-      <ToolBtn
-        active={editor.isActive('blockquote')}
-        onClick={() => editor.chain().focus().toggleBlockquote().run()}
-        title="引用"
-      >
-        <Quote size={15} />
       </ToolBtn>
 
       <ToolBtn

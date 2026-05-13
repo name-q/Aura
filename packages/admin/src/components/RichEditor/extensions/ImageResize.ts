@@ -1,5 +1,6 @@
 import { Node, mergeAttributes } from '@tiptap/react';
 import { ReactNodeViewRenderer } from '@tiptap/react';
+import type { DOMOutputSpec } from '@tiptap/pm/model';
 import { ImageBlockView } from '../ImageBlock';
 
 export interface ImageResizeOptions {
@@ -39,6 +40,7 @@ export const ImageResize = Node.create<ImageResizeOptions>({
       height: { default: null },
       alignment: { default: 'center' },
       rotation: { default: 0 },
+      link: { default: null },
     };
   },
 
@@ -46,8 +48,13 @@ export const ImageResize = Node.create<ImageResizeOptions>({
     return [{ tag: 'img[src]' }];
   },
 
-  renderHTML({ HTMLAttributes }: { HTMLAttributes: Record<string, unknown> }) {
-    return ['img', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)];
+  renderHTML({ HTMLAttributes }) {
+    const { link, ...imgAttrs } = HTMLAttributes;
+    const imgNode: DOMOutputSpec = ['img', mergeAttributes(this.options.HTMLAttributes, imgAttrs)];
+    if (link) {
+      return ['a', { href: link as string, target: '_blank', rel: 'noopener noreferrer' }, imgNode] as unknown as DOMOutputSpec;
+    }
+    return imgNode;
   },
 
   addNodeView() {

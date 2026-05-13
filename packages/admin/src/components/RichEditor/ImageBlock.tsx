@@ -10,13 +10,14 @@ import {
   AlignCenter,
   AlignRight,
   Maximize2,
+  Link as LinkIcon,
 } from 'lucide-react';
 import 'react-image-crop/dist/ReactCrop.css';
 
 type Alignment = 'left' | 'center' | 'right' | 'full';
 
 export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes, selected }) => {
-  const { src, alt, width, alignment = 'center', rotation = 0 } = node.attrs;
+  const { src, alt, width, alignment = 'center', rotation = 0, link } = node.attrs;
   const isResizingRef = useRef(false);
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const [crop, setCrop] = useState<Crop>();
@@ -71,6 +72,13 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
     updateAttributes({ alignment: align });
   }, [updateAttributes]);
 
+  const handleLink = useCallback(() => {
+    const currentLink = link || '';
+    const url = window.prompt('输入图片链接地址（留空则移除链接）', currentLink);
+    if (url === null) return; // cancelled
+    updateAttributes({ link: url || null });
+  }, [link, updateAttributes]);
+
   const handleCropConfirm = useCallback(async () => {
     if (!crop || !cropImgRef.current) return;
     const image = cropImgRef.current;
@@ -120,7 +128,6 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
           maxWidth: '100%',
           position: 'relative',
           display: 'flex',
-          // When rotated 90/270, add vertical padding to contain the rotated image
           ...(isVerticalRotation ? { paddingTop: '20%', paddingBottom: '20%' } : {}),
         }}
       >
@@ -130,14 +137,12 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
           style={{
             width: '100%',
             transform: rotation ? `rotate(${rotation}deg)` : undefined,
-            // No transition — rotation should be instant to avoid "spinning" glitch
           }}
           draggable={false}
         />
 
         {selected && !isVerticalRotation && (
           <>
-            {/* Resize handles — only show when not rotated 90/270 to avoid misalignment */}
             {(['nw', 'ne', 'sw', 'se', 'e', 'w'] as const).map((dir) => (
               <div
                 key={dir}
@@ -158,6 +163,10 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
             </button>
             <button onClick={handleRotateRight} title="右旋转90°">
               <RotateCw size={15} />
+            </button>
+            <span className="toolbar-divider" />
+            <button onClick={handleLink} title="添加链接" className={link ? 'active' : ''}>
+              <LinkIcon size={15} />
             </button>
             <span className="toolbar-divider" />
             <button

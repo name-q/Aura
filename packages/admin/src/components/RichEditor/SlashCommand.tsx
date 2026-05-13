@@ -6,9 +6,6 @@ import {
   Heading3,
   Image,
   Minus,
-  Quote,
-  List,
-  ListOrdered,
 } from 'lucide-react';
 
 export interface SlashCommandItem {
@@ -63,24 +60,6 @@ const defaultCommands: SlashCommandItem[] = [
     description: '水平分割线',
     icon: <Minus size={15} />,
     command: (editor) => editor.chain().focus().setHorizontalRule().run(),
-  },
-  {
-    title: '引用',
-    description: '引用块',
-    icon: <Quote size={15} />,
-    command: (editor) => editor.chain().focus().toggleBlockquote().run(),
-  },
-  {
-    title: '无序列表',
-    description: '项目符号列表',
-    icon: <List size={15} />,
-    command: (editor) => editor.chain().focus().toggleBulletList().run(),
-  },
-  {
-    title: '有序列表',
-    description: '编号列表',
-    icon: <ListOrdered size={15} />,
-    command: (editor) => editor.chain().focus().toggleOrderedList().run(),
   },
 ];
 

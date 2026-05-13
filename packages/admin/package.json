@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@ant-design/icons": "^5.6.1",
-    "@tiptap/extension-character-count": "^3.23.2",
     "@tiptap/extension-color": "^3.23.2",
     "@tiptap/extension-dropcursor": "^3.23.2",
     "@tiptap/extension-gapcursor": "^3.23.2",
