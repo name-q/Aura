@@ -27,6 +27,12 @@
       padding: 2px 8px;
       border-radius: 2px;
     }
+
+    .category-hint {
+      font-size: 12px;
+      color: #999;
+      margin-left: 4px;
+    }
   }
 
   .category-tree-wrapper {
@@ -50,6 +56,10 @@
           .tree-node-actions {
             opacity: 1;
           }
+
+          .tree-node-drag-handle {
+            opacity: 1;
+          }
         }
       }
 
@@ -69,6 +79,19 @@
         align-items: center;
         justify-content: center;
       }
+
+      // 拖拽相关样式
+      .ant-tree-treenode-draggable {
+        .ant-tree-draggable-icon {
+          display: none;
+        }
+      }
+
+      .ant-tree-treenode.drop-target {
+        > .ant-tree-node-content-wrapper {
+          background: #e6f4ff;
+        }
+      }
     }
   }
 
@@ -77,6 +100,23 @@
     align-items: center;
     gap: 8px;
     width: 100%;
+
+    .tree-node-drag-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      opacity: 0;
+      transition: opacity 0.15s;
+      color: #bbb;
+      cursor: grab;
+      flex-shrink: 0;
+
+      &:active {
+        cursor: grabbing;
+      }
+    }
 
     .tree-node-icon {
       display: flex;
@@ -88,6 +128,24 @@
       border-radius: 4px;
       flex-shrink: 0;
       color: #4c4546;
+    }
+
+    .tree-node-image {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #f9f9f9;
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
     }
 
     .tree-node-name {
@@ -113,11 +171,6 @@
           background: #fff0f0;
           color: #e8533f;
         }
-      }
-
-      .sort-badge {
-        font-size: 10px;
-        color: #7e7576;
       }
     }
 
@@ -152,5 +205,37 @@
       background: #fff0f0;
       color: #e8533f;
     }
+  }
+
+  .parent-path-info {
+    margin-bottom: 16px;
+    padding: 8px 12px;
+    background: #f6f6f6;
+    border-radius: 4px;
+    font-size: 13px;
+
+    .label {
+      color: #7e7576;
+    }
+
+    .path {
+      color: #1b1b1b;
+      font-weight: 500;
+    }
+  }
+
+  .upload-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    color: #999;
+    font-size: 12px;
+  }
+
+  .upload-hint {
+    font-size: 12px;
+    color: #999;
+    margin-top: 4px;
   }
 }

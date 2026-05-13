@@ -12,7 +12,7 @@ router.get('/categories', async (_req: Request, res: Response) => {
   try {
     const categories = await prisma.category.findMany({
       where: { status: true },
-      orderBy: { sort: 'desc' },
+      orderBy: { sort: 'asc' },
     });
 
     // 构建树形结构

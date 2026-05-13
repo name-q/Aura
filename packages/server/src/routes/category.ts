@@ -33,6 +33,21 @@ router.post('/', async (req: Request, res: Response) => {
     const category = await categoryService.create(req.body);
     success(res, category, '创建成功');
   } catch (e: any) {
+    fail(res, e.message, 400);
+  }
+});
+
+// 批量排序
+router.put('/batch/reorder', async (req: Request, res: Response) => {
+  try {
+    const { items } = req.body;
+    if (!Array.isArray(items) || items.length === 0) {
+      fail(res, '排序数据不能为空', 400);
+      return;
+    }
+    await categoryService.reorder(items);
+    success(res, null, '排序更新成功');
+  } catch (e: any) {
     fail(res, e.message, 500);
   }
 });
@@ -43,7 +58,7 @@ router.put('/:id', async (req: Request, res: Response) => {
     const category = await categoryService.update(req.params.id as string, req.body);
     success(res, category, '更新成功');
   } catch (e: any) {
-    fail(res, e.message, 500);
+    fail(res, e.message, 400);
   }
 });
 
@@ -56,5 +71,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
     fail(res, e.message, 400);
   }
 });
+
+
 
 export default router;

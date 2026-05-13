@@ -74,9 +74,11 @@ export interface Category {
   name: string;
   parentId?: string;
   icon?: string;
+  image?: string;
   sort: number;
   status: boolean;
   children?: Category[];
+  _count?: { products: number; children: number };
 }
 
 export function getCategories() {
@@ -97,6 +99,10 @@ export function updateCategory(id: string, data: any) {
 
 export function deleteCategory(id: string) {
   return request.delete(`/categories/${id}`);
+}
+
+export function reorderCategories(items: { id: string; sort: number }[]) {
+  return request.put('/categories/batch/reorder', { items });
 }
 
 // 上传
