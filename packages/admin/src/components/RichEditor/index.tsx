@@ -50,6 +50,7 @@ const RichEditor: React.FC<RichEditorProps> = ({
   const [dragHandleHovering, setDragHandleHovering] = useState(false);
   const dragHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editorContainerRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const isInternalUpdate = useRef(false);
 
   const editor = useEditor({
@@ -160,10 +161,10 @@ const RichEditor: React.FC<RichEditorProps> = ({
     }, 300);
   }, [clearHideTimer]);
 
-  // Drag handle on hover
+  // Drag handle on hover — use bodyRef for positioning since DragHandle is inside body
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
-      if (!editor || !editorContainerRef.current) return;
+      if (!editor || !bodyRef.current) return;
 
       const pos = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
       if (!pos) {
@@ -187,12 +188,13 @@ const RichEditor: React.FC<RichEditorProps> = ({
       const dom = editor.view.nodeDOM(blockPos);
       if (dom && dom instanceof HTMLElement) {
         clearHideTimer();
-        const containerRect = editorContainerRef.current.getBoundingClientRect();
+        // Use bodyRef rect so DragHandle top aligns correctly within .rich-editor-body
+        const bodyRect = bodyRef.current.getBoundingClientRect();
         const nodeRect = dom.getBoundingClientRect();
         setDragHandle({
           visible: true,
           pos: blockPos,
-          top: nodeRect.top - containerRect.top,
+          top: nodeRect.top - bodyRect.top,
           height: nodeRect.height,
         });
       }
@@ -222,6 +224,7 @@ const RichEditor: React.FC<RichEditorProps> = ({
 
       <div
         className="rich-editor-body"
+        ref={bodyRef}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
       >

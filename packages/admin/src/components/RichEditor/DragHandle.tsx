@@ -88,7 +88,6 @@ const DragHandle: React.FC<DragHandleProps> = ({ editor, pos, visible, top, heig
       className="drag-handle"
       style={{
         top: centeredTop,
-        // Use opacity + pointer-events instead of conditional render
         opacity: visible ? 1 : 0,
         pointerEvents: visible ? 'auto' : 'none',
       }}
