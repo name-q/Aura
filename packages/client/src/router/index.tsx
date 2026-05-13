@@ -30,6 +30,7 @@ const Purchase = lazy(() => import('../pages/Purchase'));
 const AiGuide = lazy(() => import('../pages/AiGuide'));
 const StaticPage = lazy(() => import('../pages/Static'));
 const Notification = lazy(() => import('../pages/Notification'));
+const Preview = lazy(() => import('../pages/Preview'));
 
 const Loading = () => (
   <div className="flex justify-center items-center min-h-[60vh]">
@@ -44,6 +45,11 @@ const withSuspense = (Component: React.LazyExoticComponent<React.ComponentType>)
 );
 
 const router = createBrowserRouter([
+  // Preview page - standalone, no layout (for admin iframe embedding)
+  {
+    path: '/preview/product',
+    element: withSuspense(Preview),
+  },
   // Auth pages with minimal layout
   {
     path: '/',

@@ -30,273 +30,36 @@
       letter-spacing: 0.05em;
       text-transform: uppercase;
       color: #4c4546;
-      white-space: nowrap;
     }
   }
 
   .phone-frame {
-    width: 320px;
-    height: 640px;
-    background: #000;
-    border: 8px solid #dadada;
-    border-radius: 40px;
-    position: relative;
+    width: 375px;
+    height: 667px;
+    border: 2px solid #1b1b1b;
+    border-radius: 32px;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    position: relative;
+    background: #fff;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
   }
 
   .phone-notch {
     position: absolute;
-    top: 8px;
+    top: 0;
     left: 50%;
     transform: translateX(-50%);
-    width: 96px;
+    width: 120px;
     height: 24px;
-    background: #dadada;
-    border-radius: 12px;
-    z-index: 20;
-  }
-
-  .phone-content {
-    flex: 1;
-    background: #fff;
-    overflow-y: auto;
-    padding-top: 40px;
-    padding-bottom: 56px;
-    position: relative;
-
-    &::-webkit-scrollbar {
-      width: 2px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background: #e2e2e2;
-      border-radius: 2px;
-    }
-  }
-
-  // Carousel
-  .preview-carousel {
-    width: 100%;
-    aspect-ratio: 1;
-    position: relative;
-    overflow: hidden;
-    background: #f3f3f3;
-
-    .carousel-image {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .carousel-dots {
-      position: absolute;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 4px;
-
-      .dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.5);
-        cursor: pointer;
-        transition: all 0.2s;
-
-        &.active {
-          background: #fff;
-          width: 16px;
-          border-radius: 3px;
-        }
-      }
-    }
-
-    .carousel-counter {
-      position: absolute;
-      bottom: 12px;
-      right: 12px;
-      background: rgba(0, 0, 0, 0.5);
-      color: #fff;
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 8px;
-    }
-  }
-
-  // Product info
-  .preview-product-info {
-    padding: 16px;
-
-    .preview-price-row {
-      margin-bottom: 8px;
-
-      .price-current {
-        font-size: 22px;
-        font-weight: 700;
-        color: #000;
-        letter-spacing: -0.02em;
-      }
-    }
-
-    .preview-name {
-      font-size: 15px;
-      font-weight: 600;
-      color: #000;
-      margin: 0 0 6px;
-      line-height: 1.4;
-    }
-
-    .preview-desc {
-      font-size: 12px;
-      color: #4c4546;
-      margin: 0;
-      line-height: 1.5;
-    }
-  }
-
-  // Spec selection
-  .preview-specs {
-    padding: 12px 16px;
-    border-top: 1px solid #f3f3f3;
-
-    .specs-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: #000;
-      margin-bottom: 10px;
-    }
-
-    .spec-group {
-      margin-bottom: 10px;
-
-      &:last-child {
-        margin-bottom: 0;
-      }
-
-      .spec-label {
-        font-size: 11px;
-        color: #4c4546;
-        display: block;
-        margin-bottom: 6px;
-      }
-
-      .spec-options {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-
-      .spec-option {
-        padding: 4px 10px;
-        border: 1px solid #cfc4c5;
-        border-radius: 2px;
-        background: transparent;
-        font-size: 11px;
-        color: #1b1b1b;
-        cursor: pointer;
-        transition: all 0.15s;
-
-        &:hover {
-          border-color: #000;
-        }
-
-        &.selected {
-          background: #000;
-          color: #fff;
-          border-color: #000;
-        }
-      }
-    }
-  }
-
-  // Detail section
-  .preview-detail-section {
-    .detail-divider {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      color: #7e7576;
-      font-size: 11px;
-
-      &::before,
-      &::after {
-        content: '';
-        flex: 1;
-        height: 1px;
-        background: #e2e2e2;
-      }
-
-      span {
-        padding: 0 12px;
-      }
-    }
-
-    .preview-detail-html {
-      padding: 0 16px 16px;
-      font-size: 12px;
-      line-height: 1.6;
-      color: #1b1b1b;
-
-      img {
-        max-width: 100%;
-        border-radius: 2px;
-        margin: 8px 0;
-      }
-
-      h1, h2, h3 {
-        color: #000;
-        margin-top: 12px;
-        margin-bottom: 6px;
-      }
-
-      h1 { font-size: 16px; }
-      h2 { font-size: 14px; }
-      h3 { font-size: 13px; }
-
-      ul, ol {
-        padding-left: 16px;
-        margin: 6px 0;
-      }
-    }
-  }
-
-  // Buy bar
-  .preview-buy-bar {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 48px;
-    background: #fff;
-    border-top: 1px solid #e2e2e2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 16px;
+    background: #1b1b1b;
+    border-radius: 0 0 12px 12px;
     z-index: 10;
+  }
 
-    .buy-bar-price {
-      font-size: 16px;
-      font-weight: 700;
-      color: #000;
-      letter-spacing: -0.02em;
-    }
-
-    .buy-bar-btn {
-      background: #000;
-      color: #fff;
-      border: none;
-      padding: 6px 16px;
-      border-radius: 2px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
+  .phone-iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
   }
 }

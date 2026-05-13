@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import type { UploadFile } from 'antd/es/upload';
 import type { SkuRow, SpecDimension } from '@/components/SkuMatrix';
 import './MobilePreview.less';
@@ -11,6 +11,11 @@ interface MobilePreviewProps {
   detail: string;
 }
 
+// Client preview URL (same host, different port in dev)
+const PREVIEW_URL = import.meta.env.DEV
+  ? 'http://localhost:5173/preview/product'
+  : '/preview/product';
+
 const MobilePreview: React.FC<MobilePreviewProps> = ({
   name,
   description,
@@ -18,17 +23,53 @@ const MobilePreview: React.FC<MobilePreviewProps> = ({
   skuData,
   detail,
 }) => {
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [selectedSpecs, setSelectedSpecs] = useState<Record<string, string>>({});
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const readyRef = useRef(false);
 
-  const validImages = images.filter((f) => f.status === 'done' && (f.url || f.thumbUrl));
+  const sendPreviewData = useCallback(() => {
+    if (!iframeRef.current?.contentWindow || !readyRef.current) return;
 
-  // Find matching SKU based on selected specs
-  const matchedSku = skuData.skus.find((sku) =>
-    Object.entries(selectedSpecs).every(([k, v]) => sku.specs[k] === v),
-  );
+    const validImages = images
+      .filter((f) => f.status === 'done' && (f.url || f.thumbUrl))
+      .map((f) => f.url || f.thumbUrl || '');
 
-  const displayPrice = matchedSku?.price ?? (skuData.skus[0]?.price || null);
+    const payload = {
+      name,
+      description,
+      images: validImages,
+      specs: skuData.specs,
+      skus: skuData.skus.map((sku) => ({
+        specs: sku.specs,
+        price: sku.price,
+        stock: sku.stock,
+        image: sku.image,
+        status: sku.status,
+      })),
+      detail,
+    };
+
+    iframeRef.current.contentWindow.postMessage(
+      { type: 'PRODUCT_PREVIEW_UPDATE', payload },
+      '*',
+    );
+  }, [name, description, images, skuData, detail]);
+
+  // Listen for iframe ready signal
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'PREVIEW_READY') {
+        readyRef.current = true;
+        sendPreviewData();
+      }
+    };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [sendPreviewData]);
+
+  // Send data whenever props change
+  useEffect(() => {
+    sendPreviewData();
+  }, [sendPreviewData]);
 
   return (
     <div className="mobile-preview">
@@ -40,89 +81,13 @@ const MobilePreview: React.FC<MobilePreviewProps> = ({
 
       <div className="phone-frame">
         <div className="phone-notch" />
-        <div className="phone-content">
-          {/* Image Carousel */}
-          {validImages.length > 0 && (
-            <div className="preview-carousel">
-              <img
-                src={validImages[currentImageIndex]?.url || validImages[currentImageIndex]?.thumbUrl}
-                alt=""
-                className="carousel-image"
-              />
-              {validImages.length > 1 && (
-                <div className="carousel-dots">
-                  {validImages.map((_, idx) => (
-                    <span
-                      key={idx}
-                      className={`dot ${idx === currentImageIndex ? 'active' : ''}`}
-                      onClick={() => setCurrentImageIndex(idx)}
-                    />
-                  ))}
-                </div>
-              )}
-              <span className="carousel-counter">
-                {currentImageIndex + 1}/{validImages.length}
-              </span>
-            </div>
-          )}
-
-          {/* Product Info */}
-          <div className="preview-product-info">
-            {displayPrice !== null && (
-              <div className="preview-price-row">
-                <span className="price-current">¥{displayPrice}</span>
-              </div>
-            )}
-            <h4 className="preview-name">{name || '商品名称'}</h4>
-            <p className="preview-desc">{description || '商品描述将显示在这里'}</p>
-          </div>
-
-          {/* Spec Selection */}
-          {skuData.specs.length > 0 && (
-            <div className="preview-specs">
-              <div className="specs-title">规格选择</div>
-              {skuData.specs.map((dim) => (
-                <div key={dim.name} className="spec-group">
-                  <span className="spec-label">{dim.name}</span>
-                  <div className="spec-options">
-                    {dim.values.map((val) => (
-                      <button
-                        key={val}
-                        className={`spec-option ${selectedSpecs[dim.name] === val ? 'selected' : ''}`}
-                        onClick={() =>
-                          setSelectedSpecs((prev) => ({ ...prev, [dim.name]: val }))
-                        }
-                      >
-                        {val}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Detail HTML */}
-          {detail && (
-            <div className="preview-detail-section">
-              <div className="detail-divider">
-                <span>图文详情</span>
-              </div>
-              <div
-                className="preview-detail-html"
-                dangerouslySetInnerHTML={{ __html: detail }}
-              />
-            </div>
-          )}
-
-          {/* Bottom Buy Bar */}
-          <div className="preview-buy-bar">
-            <div className="buy-bar-price">
-              {displayPrice !== null ? `¥${displayPrice}` : '待定价'}
-            </div>
-            <button className="buy-bar-btn">立即购买</button>
-          </div>
-        </div>
+        <iframe
+          ref={iframeRef}
+          src={PREVIEW_URL}
+          className="phone-iframe"
+          title="商品预览"
+          sandbox="allow-scripts allow-same-origin"
+        />
       </div>
     </div>
   );
