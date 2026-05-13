@@ -11,7 +11,7 @@ export interface HeaderProps {
 
 const navItems = [
   { label: '首页', path: '/' },
-  { label: '分类', path: '/search' },
+  { label: '分类', path: '/categories' },
   { label: '采购单', path: '/purchase' },
   { label: '结算单', path: '/checkout' },
   { label: 'AI 导购', path: '/ai-guide' },

@@ -7,6 +7,7 @@ import Register from '../pages/auth/Register';
 import ForgotPassword from '../pages/auth/ForgotPassword';
 
 const Home = lazy(() => import('../pages/Home'));
+const Categories = lazy(() => import('../pages/Categories'));
 const Search = lazy(() => import('../pages/Search'));
 const ProductDetail = lazy(() => import('../pages/ProductDetail'));
 const Cart = lazy(() => import('../pages/Cart'));
@@ -59,6 +60,7 @@ const router = createBrowserRouter([
     element: <MainLayout />,
     children: [
       { index: true, element: withSuspense(Home) },
+      { path: 'categories', element: withSuspense(Categories) },
       { path: 'search', element: withSuspense(Search) },
       { path: 'product/:id', element: withSuspense(ProductDetail) },
       { path: 'cart', element: withSuspense(Cart) },
