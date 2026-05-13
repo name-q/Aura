@@ -56,4 +56,10 @@ export const addressService = {
     const res = await api.put(`/client/addresses/${id}/default`);
     return res as unknown as Address;
   },
+
+  /** 批量更新排序（传入排序后的id数组） */
+  reorder: async (ids: string[]): Promise<Address[]> => {
+    const res = await api.put('/client/addresses/reorder', { ids });
+    return ensureArray<Address>(res);
+  },
 };

@@ -90,6 +90,7 @@ model Category {
   name     String
   parentId String?    @map("parent_id")
   icon     String?
+  image    String?
   sort     Int        @default(0)
   status   Boolean    @default(true)
 
@@ -417,6 +418,7 @@ model Address {
   cityCode     String? @map("city_code")
   districtCode String? @map("district_code")
   isDefault    Boolean @default(false) @map("is_default")
+  sort         Int     @default(0)
 
   user User @relation(fields: [userId], references: [id])
 

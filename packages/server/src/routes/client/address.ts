@@ -32,6 +32,10 @@ const addressSchema = z.object({
   { message: '省市区信息不完整，请传入 provinceCode/cityCode/districtCode 或 province/city/district' }
 );
 
+const reorderSchema = z.object({
+  ids: z.array(z.string()).min(1, '地址ID列表不能为空'),
+});
+
 // ==================== Helper ====================
 
 /** 根据 code 查询 Region 名称，填充地址文本字段 */
@@ -79,10 +83,53 @@ router.get('/', async (req: Request, res: Response) => {
 
     const list = await prisma.address.findMany({
       where: { userId },
-      orderBy: [{ isDefault: 'desc' }, { id: 'desc' }],
+      orderBy: [{ sort: 'asc' }, { isDefault: 'desc' }, { id: 'desc' }],
     });
 
     success(res, list);
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// PUT /api/client/addresses/reorder - 批量更新排序
+router.put('/reorder', async (req: Request, res: Response) => {
+  try {
+    const parsed = reorderSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const userId = req.client!.userId;
+    const { ids } = parsed.data;
+
+    // 验证所有地址都属于当前用户
+    const addresses = await prisma.address.findMany({
+      where: { id: { in: ids }, userId },
+      select: { id: true },
+    });
+
+    if (addresses.length !== ids.length) {
+      return fail(res, '部分地址不存在或无权操作', 403);
+    }
+
+    // 批量更新排序值，ids 数组的顺序即为排序顺序
+    await prisma.$transaction(
+      ids.map((id, index) =>
+        prisma.address.update({
+          where: { id },
+          data: { sort: index },
+        })
+      )
+    );
+
+    // 返回更新后的列表
+    const list = await prisma.address.findMany({
+      where: { userId },
+      orderBy: [{ sort: 'asc' }, { isDefault: 'desc' }, { id: 'desc' }],
+    });
+
+    success(res, list, '排序已更新');
   } catch (e: any) {
     fail(res, e.message, 500);
   }
@@ -106,6 +153,13 @@ router.post('/', async (req: Request, res: Response) => {
     const count = await prisma.address.count({ where: { userId } });
     const shouldBeDefault = count === 0 ? true : data.isDefault;
 
+    // 新地址排序值为当前最大值+1
+    const maxSort = await prisma.address.aggregate({
+      where: { userId },
+      _max: { sort: true },
+    });
+    const nextSort = (maxSort._max.sort ?? -1) + 1;
+
     // 如果设为默认，将其他地址取消默认
     if (shouldBeDefault) {
       await prisma.address.updateMany({
@@ -127,6 +181,7 @@ router.post('/', async (req: Request, res: Response) => {
         cityCode: regionData.cityCode,
         districtCode: regionData.districtCode,
         isDefault: shouldBeDefault,
+        sort: nextSort,
       },
     });
 
@@ -205,7 +260,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
     if (existing.isDefault) {
       const latest = await prisma.address.findFirst({
         where: { userId },
-        orderBy: { id: 'desc' },
+        orderBy: { sort: 'asc' },
       });
       if (latest) {
         await prisma.address.update({
