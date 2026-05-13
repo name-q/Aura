@@ -291,7 +291,7 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({ value, onChange, onImageUpload })
               ))}
               <Input
                 className="spec-add-value-input"
-                placeholder="添加属性"
+                placeholder="输入后按回车添加"
                 size="small"
                 onPressEnter={(e) => {
                   const target = e.target as HTMLInputElement;
