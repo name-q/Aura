@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { getErrorMessage } from '../../services/api';
 import { useParams, Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
@@ -6,7 +6,61 @@ import { Button } from '../../components/ui/Button';
 import { toast } from '../../components/ui/Toast';
 import { productService } from '../../services/product';
 import { useCartStore } from '../../stores/cart';
-import type { Product } from '../../types';
+import type { Product, ProductSku } from '../../types';
+
+/** 从 SKU 列表中提取规格维度和可选值 */
+function extractSpecs(skus: ProductSku[]) {
+  const specMap = new Map<string, Set<string>>();
+  skus.forEach((sku) => {
+    if (sku.specs && typeof sku.specs === 'object') {
+      Object.entries(sku.specs).forEach(([key, value]) => {
+        if (!specMap.has(key)) specMap.set(key, new Set());
+        specMap.get(key)!.add(value as string);
+      });
+    }
+  });
+  return Array.from(specMap.entries()).map(([name, values]) => ({
+    name,
+    values: Array.from(values),
+  }));
+}
+
+/** 根据已选规格找到匹配的 SKU */
+function findMatchedSku(
+  skus: ProductSku[],
+  selectedSpecs: Record<string, string>
+): ProductSku | null {
+  const selectedKeys = Object.keys(selectedSpecs).filter((k) => selectedSpecs[k]);
+  if (selectedKeys.length === 0) return null;
+
+  return (
+    skus.find((sku) => {
+      if (!sku.specs || typeof sku.specs !== 'object') return false;
+      return selectedKeys.every(
+        (key) => (sku.specs as Record<string, string>)[key] === selectedSpecs[key]
+      );
+    }) || null
+  );
+}
+
+/** 判断某个规格值是否可选（与已选的其他维度组合后有库存） */
+function isSpecValueAvailable(
+  skus: ProductSku[],
+  selectedSpecs: Record<string, string>,
+  specName: string,
+  specValue: string
+): boolean {
+  // 构造假设选中该值后的 specs
+  const hypothetical = { ...selectedSpecs, [specName]: specValue };
+  const selectedKeys = Object.keys(hypothetical).filter((k) => hypothetical[k]);
+
+  return skus.some((sku) => {
+    if (!sku.specs || typeof sku.specs !== 'object') return false;
+    const specs = sku.specs as Record<string, string>;
+    const matches = selectedKeys.every((key) => specs[key] === hypothetical[key]);
+    return matches && sku.stock > 0;
+  });
+}
 
 const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -15,6 +69,7 @@ const ProductDetailPage: React.FC = () => {
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [addingToCart, setAddingToCart] = useState(false);
+  const [selectedSpecs, setSelectedSpecs] = useState<Record<string, string>>({});
   const addItem = useCartStore((s) => s.addItem);
 
   useEffect(() => {
@@ -31,6 +86,82 @@ const ProductDetailPage: React.FC = () => {
     };
     fetchProduct();
   }, [id]);
+
+  // 从 SKU 列表提取规格维度
+  const specDimensions = useMemo(() => {
+    if (!product?.skus) return [];
+    return extractSpecs(product.skus);
+  }, [product?.skus]);
+
+  // 当前匹配的 SKU
+  const matchedSku = useMemo(() => {
+    if (!product?.skus) return null;
+    return findMatchedSku(product.skus, selectedSpecs);
+  }, [product?.skus, selectedSpecs]);
+
+  // 图片列表：SPU 主图 + SKU 图片联动
+  const displayImages = useMemo(() => {
+    if (!product) return [];
+    // SPU 主图列表（兼容 string[] 和 {url}[] 两种格式）
+    const spuImages: string[] = Array.isArray(product.images)
+      ? product.images.map((img: any) => (typeof img === 'string' ? img : img.url)).filter(Boolean)
+      : [];
+    return spuImages;
+  }, [product]);
+
+  // SKU 图片联动：当选中 SKU 有图片时，切换主图
+  useEffect(() => {
+    if (matchedSku?.image) {
+      // 检查 SKU 图片是否已在图片列表中
+      const skuImageIndex = displayImages.findIndex((img) => img === matchedSku.image);
+      if (skuImageIndex >= 0) {
+        setSelectedImage(skuImageIndex);
+      } else {
+        // SKU 图片不在列表中，切换到第一张（后面会在渲染时覆盖显示 SKU 图片）
+        setSelectedImage(-1); // -1 表示使用 SKU 独立图片
+      }
+    } else if (matchedSku && !matchedSku.image) {
+      // SKU 无图，fallback 到 SPU 第一张主图
+      setSelectedImage(0);
+    }
+  }, [matchedSku, displayImages]);
+
+  // 当前展示的主图 URL
+  const currentMainImage = useMemo(() => {
+    if (selectedImage === -1 && matchedSku?.image) {
+      return matchedSku.image;
+    }
+    return displayImages[selectedImage] || displayImages[0] || '';
+  }, [selectedImage, matchedSku, displayImages]);
+
+  // 当前价格（优先用匹配 SKU 的价格）
+  const currentPrice = useMemo(() => {
+    if (matchedSku) return Number(matchedSku.price);
+    if (!product) return 0;
+    return product.price ?? 0;
+  }, [matchedSku, product]);
+
+  // 当前库存
+  const currentStock = useMemo(() => {
+    if (matchedSku) return matchedSku.stock;
+    if (!product?.skus?.length) return product?.stock ?? 0;
+    // 未完全选择规格时，显示所有 SKU 库存总和
+    return product.skus.reduce((sum, sku) => sum + (sku.stock || 0), 0);
+  }, [matchedSku, product]);
+
+  // 选择规格值
+  const handleSelectSpec = (specName: string, specValue: string) => {
+    setSelectedSpecs((prev) => ({
+      ...prev,
+      [specName]: prev[specName] === specValue ? '' : specValue, // 点击已选的取消选择
+    }));
+  };
+
+  // 是否所有规格都已选择
+  const allSpecsSelected = useMemo(() => {
+    if (specDimensions.length === 0) return true;
+    return specDimensions.every((dim) => selectedSpecs[dim.name]);
+  }, [specDimensions, selectedSpecs]);
 
   if (loading) {
     return (
@@ -52,22 +183,27 @@ const ProductDetailPage: React.FC = () => {
     );
   }
 
-  // 安全访问数组属性
-  const images = Array.isArray(product.images) ? product.images : [];
   const skus = Array.isArray(product.skus) ? product.skus : [];
 
   const handleAddToCart = async () => {
+    // 有规格但未全选时提示
+    if (specDimensions.length > 0 && !allSpecsSelected) {
+      toast.error('请选择完整规格');
+      return;
+    }
+
     setAddingToCart(true);
     try {
+      const targetSku = matchedSku || skus[0];
       await addItem({
         productId: product.id,
-        skuId: skus[0]?.id || product.id,
+        skuId: targetSku?.id || product.id,
         name: product.name,
-        image: images[0] || '',
-        specs: skus[0]?.specs || {},
-        price: product.price,
+        image: targetSku?.image || displayImages[0] || '',
+        specs: targetSku?.specs || {},
+        price: currentPrice,
         quantity,
-        stock: product.stock ?? 0,
+        stock: currentStock,
       });
       toast.success('已加入购物车');
     } catch (err) {
@@ -92,22 +228,23 @@ const ProductDetailPage: React.FC = () => {
         {/* Image Gallery */}
         <div className="lg:w-1/2">
           <div className="aspect-square bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center p-8 mb-4">
-            {images.length > 0 ? (
+            {currentMainImage ? (
               <img
-                src={images[selectedImage] || images[0]}
+                src={currentMainImage}
                 alt={product.name}
-                className="w-full h-full object-contain mix-blend-multiply"
+                className="w-full h-full object-contain mix-blend-multiply transition-opacity duration-300"
               />
             ) : (
               <Icon name="image" size={64} className="text-on-surface-variant/30" />
             )}
           </div>
-          {images.length > 1 && (
-            <div className="flex gap-3">
-              {images.map((img, i) => (
+          {/* 缩略图列表 */}
+          {displayImages.length > 1 && (
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {displayImages.map((img, i) => (
                 <button
                   key={i}
-                  className={`w-16 h-16 rounded border p-1 transition-colors ${
+                  className={`w-16 h-16 rounded border p-1 flex-shrink-0 transition-colors ${
                     selectedImage === i
                       ? 'border-primary'
                       : 'border-surface-variant hover:border-primary/50'
@@ -117,6 +254,23 @@ const ProductDetailPage: React.FC = () => {
                   <img src={img} alt="" className="w-full h-full object-contain mix-blend-multiply" />
                 </button>
               ))}
+              {/* 如果当前 SKU 有独立图片且不在列表中，额外显示 */}
+              {matchedSku?.image && !displayImages.includes(matchedSku.image) && (
+                <button
+                  className={`w-16 h-16 rounded border p-1 flex-shrink-0 transition-colors ${
+                    selectedImage === -1
+                      ? 'border-primary'
+                      : 'border-surface-variant hover:border-primary/50'
+                  }`}
+                  onClick={() => setSelectedImage(-1)}
+                >
+                  <img
+                    src={matchedSku.image}
+                    alt="SKU"
+                    className="w-full h-full object-contain mix-blend-multiply"
+                  />
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -125,7 +279,9 @@ const ProductDetailPage: React.FC = () => {
         <div className="lg:w-1/2 flex flex-col gap-6">
           <div>
             <span className="font-caption text-caption text-on-surface-variant mb-2 block">
-              {product.category || ''}
+              {(typeof product.category === 'object' && product.category !== null
+                ? (product.category as any).name
+                : product.category) || ''}
             </span>
             <h1 className="font-h2 text-h2 text-primary mb-4">{product.name}</h1>
             <p className="font-body-md text-body-md text-on-surface-variant">
@@ -136,14 +292,81 @@ const ProductDetailPage: React.FC = () => {
           {/* Price */}
           <div className="flex items-baseline gap-3">
             <span className="font-h2 text-h2 text-primary">
-              ¥ {(product.price ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+              ¥ {currentPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
             </span>
-            {product.originalPrice && (
+            {product.originalPrice && !matchedSku && (
               <span className="font-body-md text-body-md text-on-surface-variant line-through">
                 ¥ {product.originalPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
               </span>
             )}
           </div>
+
+          {/* Stock info */}
+          <div className="font-caption text-caption text-on-surface-variant">
+            库存：{currentStock > 0 ? `${currentStock} 件` : '暂无库存'}
+          </div>
+
+          {/* SKU Selector */}
+          {specDimensions.length > 0 && (
+            <div className="flex flex-col gap-4">
+              {specDimensions.map((dim) => (
+                <div key={dim.name}>
+                  <label className="font-label-sm text-label-sm text-on-surface block mb-2">
+                    {dim.name}
+                    {selectedSpecs[dim.name] && (
+                      <span className="text-primary ml-2">: {selectedSpecs[dim.name]}</span>
+                    )}
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {dim.values.map((value) => {
+                      const isSelected = selectedSpecs[dim.name] === value;
+                      const isAvailable = isSpecValueAvailable(
+                        skus,
+                        selectedSpecs,
+                        dim.name,
+                        value
+                      );
+                      // 查找该规格值对应的 SKU 图片（用于带图规格按钮）
+                      const skuWithImage = skus.find(
+                        (sku) =>
+                          sku.image &&
+                          sku.specs &&
+                          (sku.specs as Record<string, string>)[dim.name] === value
+                      );
+
+                      return (
+                        <button
+                          key={value}
+                          disabled={!isAvailable}
+                          className={`
+                            relative flex items-center gap-2 px-4 py-2 rounded border transition-all
+                            font-label-sm text-label-sm
+                            ${
+                              isSelected
+                                ? 'border-primary bg-primary-fixed text-on-primary-fixed'
+                                : isAvailable
+                                  ? 'border-surface-variant text-on-surface hover:border-primary/50'
+                                  : 'border-surface-variant/50 text-on-surface-variant/40 cursor-not-allowed line-through'
+                            }
+                          `}
+                          onClick={() => isAvailable && handleSelectSpec(dim.name, value)}
+                        >
+                          {skuWithImage?.image && (
+                            <img
+                              src={skuWithImage.image}
+                              alt={value}
+                              className="w-6 h-6 rounded object-contain"
+                            />
+                          )}
+                          {value}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Quantity */}
           <div>
@@ -163,7 +386,8 @@ const ProductDetailPage: React.FC = () => {
               />
               <button
                 className="w-10 h-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
-                onClick={() => setQuantity(quantity + 1)}
+                onClick={() => setQuantity(Math.min(quantity + 1, currentStock || 999))}
+                disabled={quantity >= currentStock}
               >
                 <Icon name="add" size={18} />
               </button>
@@ -172,11 +396,16 @@ const ProductDetailPage: React.FC = () => {
 
           {/* Actions */}
           <div className="flex gap-4 pt-4">
-            <Button variant="primary" size="lg" onClick={handleAddToCart} disabled={addingToCart}>
+            <Button
+              variant="primary"
+              size="lg"
+              onClick={handleAddToCart}
+              disabled={addingToCart || currentStock === 0}
+            >
               <Icon name="add_shopping_cart" size={20} className="mr-2" />
-              {addingToCart ? '添加中...' : '加入购物车'}
+              {addingToCart ? '添加中...' : currentStock === 0 ? '暂无库存' : '加入购物车'}
             </Button>
-            <Button variant="outline" size="lg">
+            <Button variant="outline" size="lg" disabled={currentStock === 0}>
               立即购买
             </Button>
           </div>
