@@ -45,7 +45,10 @@ const RichEditor: React.FC<RichEditorProps> = ({
     visible: false,
     pos: 0,
     top: 0,
+    height: 0,
   });
+  const [dragHandleHovering, setDragHandleHovering] = useState(false);
+  const dragHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editorContainerRef = useRef<HTMLDivElement>(null);
   const isInternalUpdate = useRef(false);
 
@@ -55,6 +58,7 @@ const RichEditor: React.FC<RichEditorProps> = ({
         dropcursor: false,
         gapcursor: false,
         heading: { levels: [1, 2, 3] },
+        codeBlock: false, // Remove code block
       }),
       Placeholder.configure({ placeholder }),
       CharacterCount.configure(maxLength ? { limit: maxLength } : {}),
@@ -140,45 +144,72 @@ const RichEditor: React.FC<RichEditorProps> = ({
     return () => { editor.off('update', handleUpdate); };
   }, [editor]);
 
-  // Drag handle on hover
+  // Drag handle on hover with delay
   const handleMouseMove = useCallback(
     (e: React.MouseEvent) => {
       if (!editor || !editorContainerRef.current) return;
-      const editorEl = editorContainerRef.current.querySelector('.tiptap');
-      if (!editorEl) return;
 
       const pos = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
       if (!pos) {
-        setDragHandle((prev) => ({ ...prev, visible: false }));
+        // Don't hide immediately if handle is being hovered
+        if (!dragHandleHovering) {
+          if (dragHideTimer.current) clearTimeout(dragHideTimer.current);
+          dragHideTimer.current = setTimeout(() => {
+            setDragHandle((prev) => ({ ...prev, visible: false }));
+          }, 300);
+        }
         return;
       }
 
       const resolvedPos = editor.state.doc.resolve(pos.pos);
       const depth = resolvedPos.depth;
       if (depth < 1) {
-        setDragHandle((prev) => ({ ...prev, visible: false }));
+        if (!dragHandleHovering) {
+          if (dragHideTimer.current) clearTimeout(dragHideTimer.current);
+          dragHideTimer.current = setTimeout(() => {
+            setDragHandle((prev) => ({ ...prev, visible: false }));
+          }, 300);
+        }
         return;
       }
       const blockPos = resolvedPos.before(1);
       const node = editor.state.doc.nodeAt(blockPos);
       if (!node) {
-        setDragHandle((prev) => ({ ...prev, visible: false }));
+        if (!dragHandleHovering) {
+          if (dragHideTimer.current) clearTimeout(dragHideTimer.current);
+          dragHideTimer.current = setTimeout(() => {
+            setDragHandle((prev) => ({ ...prev, visible: false }));
+          }, 300);
+        }
         return;
       }
 
       const dom = editor.view.nodeDOM(blockPos);
       if (dom && dom instanceof HTMLElement) {
+        if (dragHideTimer.current) {
+          clearTimeout(dragHideTimer.current);
+          dragHideTimer.current = null;
+        }
         const containerRect = editorContainerRef.current.getBoundingClientRect();
         const nodeRect = dom.getBoundingClientRect();
         setDragHandle({
           visible: true,
           pos: blockPos,
           top: nodeRect.top - containerRect.top,
+          height: nodeRect.height,
         });
       }
     },
-    [editor],
+    [editor, dragHandleHovering],
   );
+
+  const handleMouseLeave = useCallback(() => {
+    if (!dragHandleHovering) {
+      dragHideTimer.current = setTimeout(() => {
+        setDragHandle((prev) => ({ ...prev, visible: false }));
+      }, 300);
+    }
+  }, [dragHandleHovering]);
 
   const charCount = editor?.storage.characterCount?.characters() ?? 0;
 
@@ -194,12 +225,18 @@ const RichEditor: React.FC<RichEditorProps> = ({
         </div>
       </div>
 
-      <div className="rich-editor-body" onMouseMove={handleMouseMove}>
+      <div
+        className="rich-editor-body"
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+      >
         <DragHandle
           editor={editor!}
           pos={dragHandle.pos}
           visible={dragHandle.visible && !!editor}
           top={dragHandle.top}
+          height={dragHandle.height}
+          onHoverChange={setDragHandleHovering}
         />
         <EditorContent editor={editor} className="rich-editor-content" />
         <SlashCommandMenu

@@ -74,17 +74,12 @@
     &.heading-btn {
       width: auto;
       padding: 0 8px;
-      gap: 2px;
+      gap: 4px;
       font-weight: 600;
       font-size: 16px;
 
       .heading-label {
         font-family: 'Manrope', sans-serif;
-      }
-
-      .dropdown-arrow {
-        font-size: 12px;
-        color: #7e7576;
       }
     }
   }
@@ -166,21 +161,6 @@
         font-family: monospace;
       }
 
-      pre {
-        background: #1b1b1b;
-        color: #e2e2e2;
-        border-radius: 4px;
-        padding: 16px;
-        margin: 12px 0;
-        overflow-x: auto;
-
-        code {
-          background: none;
-          padding: 0;
-          color: inherit;
-        }
-      }
-
       hr {
         border: none;
         border-top: 1px solid #e2e2e2;
@@ -248,8 +228,6 @@
   &-ne { top: -5px; right: -5px; cursor: ne-resize; }
   &-sw { bottom: -5px; left: -5px; cursor: sw-resize; }
   &-se { bottom: -5px; right: -5px; cursor: se-resize; }
-  &-n { top: -5px; left: 50%; transform: translateX(-50%); cursor: n-resize; }
-  &-s { bottom: -5px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
   &-e { top: 50%; right: -5px; transform: translateY(-50%); cursor: e-resize; }
   &-w { top: 50%; left: -5px; transform: translateY(-50%); cursor: w-resize; }
 }
@@ -339,8 +317,6 @@
     justify-content: center;
     background: #eeeeee;
     border-radius: 4px;
-    font-size: 13px;
-    font-weight: 600;
     color: #1b1b1b;
     flex-shrink: 0;
   }
@@ -466,17 +442,12 @@
   }
 }
 
-// Drag handle
+// Drag handle - vertically centered with block
 .drag-handle {
   position: absolute;
   left: -4px;
   z-index: 30;
-  opacity: 0;
   transition: opacity 0.15s;
-
-  .rich-editor-body:hover & {
-    opacity: 1;
-  }
 
   &-btn {
     width: 20px;

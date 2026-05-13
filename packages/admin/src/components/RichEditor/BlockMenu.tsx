@@ -1,11 +1,6 @@
 import type { Editor } from '@tiptap/react';
 import type { MenuProps } from 'antd';
-import {
-  CopyOutlined,
-  ScissorOutlined,
-  DeleteOutlined,
-  LinkOutlined,
-} from '@ant-design/icons';
+import { Copy, Scissors, Trash2, Link } from 'lucide-react';
 
 export interface BlockMenuProps {
   editor: Editor | null;
@@ -15,19 +10,19 @@ export function getBlockMenuItems(editor: Editor): MenuProps['items'] {
   return [
     {
       key: 'copy',
-      icon: <CopyOutlined />,
+      icon: <Copy size={14} />,
       label: '复制块',
       onClick: () => document.execCommand('copy'),
     },
     {
       key: 'cut',
-      icon: <ScissorOutlined />,
+      icon: <Scissors size={14} />,
       label: '剪切块',
       onClick: () => document.execCommand('cut'),
     },
     {
       key: 'link',
-      icon: <LinkOutlined />,
+      icon: <Link size={14} />,
       label: '复制链接',
       onClick: () => {
         const { from, to } = editor.state.selection;
@@ -38,7 +33,7 @@ export function getBlockMenuItems(editor: Editor): MenuProps['items'] {
     { type: 'divider' as const },
     {
       key: 'delete',
-      icon: <DeleteOutlined />,
+      icon: <Trash2 size={14} />,
       label: '删除块',
       danger: true,
       onClick: () => {

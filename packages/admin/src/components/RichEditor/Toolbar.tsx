@@ -1,20 +1,21 @@
 import React, { useCallback } from 'react';
 import type { Editor } from '@tiptap/react';
 import {
-  BoldOutlined,
-  ItalicOutlined,
-  UnderlineOutlined,
-  StrikethroughOutlined,
-  OrderedListOutlined,
-  UnorderedListOutlined,
-  LinkOutlined,
-  CodeOutlined,
-  PictureOutlined,
-  LineOutlined,
-  AlignLeftOutlined,
-  AlignCenterOutlined,
-  AlignRightOutlined,
-} from '@ant-design/icons';
+  Bold,
+  Italic,
+  Underline as UnderlineIcon,
+  Strikethrough,
+  List,
+  ListOrdered,
+  Link as LinkIcon,
+  Image,
+  Minus,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Quote,
+  ChevronDown,
+} from 'lucide-react';
 import { Dropdown, Tooltip, Upload } from 'antd';
 import type { MenuProps } from 'antd';
 
@@ -86,7 +87,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
       <Dropdown menu={{ items: headingItems }} trigger={['click']}>
         <button type="button" className="rich-editor-toolbar-btn heading-btn">
           <span className="heading-label">{getCurrentHeading()}</span>
-          <span className="dropdown-arrow">▾</span>
+          <ChevronDown size={12} />
         </button>
       </Dropdown>
 
@@ -97,7 +98,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={() => editor.chain().focus().toggleBold().run()}
         title="加粗"
       >
-        <BoldOutlined />
+        <Bold size={15} />
       </ToolBtn>
 
       <ToolBtn
@@ -105,7 +106,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={() => editor.chain().focus().toggleItalic().run()}
         title="斜体"
       >
-        <ItalicOutlined />
+        <Italic size={15} />
       </ToolBtn>
 
       <ToolBtn
@@ -113,7 +114,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={() => editor.chain().focus().toggleUnderline().run()}
         title="下划线"
       >
-        <UnderlineOutlined />
+        <UnderlineIcon size={15} />
       </ToolBtn>
 
       <ToolBtn
@@ -121,7 +122,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={() => editor.chain().focus().toggleStrike().run()}
         title="删除线"
       >
-        <StrikethroughOutlined />
+        <Strikethrough size={15} />
       </ToolBtn>
 
       <span className="toolbar-divider" />
@@ -131,7 +132,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={() => editor.chain().focus().toggleBulletList().run()}
         title="无序列表"
       >
-        <UnorderedListOutlined />
+        <List size={15} />
       </ToolBtn>
 
       <ToolBtn
@@ -139,7 +140,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
         title="有序列表"
       >
-        <OrderedListOutlined />
+        <ListOrdered size={15} />
       </ToolBtn>
 
       <span className="toolbar-divider" />
@@ -149,15 +150,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={handleInsertLink}
         title="链接"
       >
-        <LinkOutlined />
-      </ToolBtn>
-
-      <ToolBtn
-        active={editor.isActive('codeBlock')}
-        onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-        title="代码块"
-      >
-        <CodeOutlined />
+        <LinkIcon size={15} />
       </ToolBtn>
 
       <ToolBtn
@@ -165,14 +158,14 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={() => editor.chain().focus().toggleBlockquote().run()}
         title="引用"
       >
-        <span style={{ fontWeight: 700, fontSize: 16 }}>&ldquo;</span>
+        <Quote size={15} />
       </ToolBtn>
 
       <ToolBtn
         onClick={() => editor.chain().focus().setHorizontalRule().run()}
         title="分割线"
       >
-        <LineOutlined />
+        <Minus size={15} />
       </ToolBtn>
 
       <span className="toolbar-divider" />
@@ -183,7 +176,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         beforeUpload={handleImageUpload}
       >
         <ToolBtn title="插入图片">
-          <PictureOutlined />
+          <Image size={15} />
         </ToolBtn>
       </Upload>
 
@@ -194,7 +187,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={() => editor.chain().focus().setTextAlign('left').run()}
         title="左对齐"
       >
-        <AlignLeftOutlined />
+        <AlignLeft size={15} />
       </ToolBtn>
 
       <ToolBtn
@@ -202,7 +195,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={() => editor.chain().focus().setTextAlign('center').run()}
         title="居中"
       >
-        <AlignCenterOutlined />
+        <AlignCenter size={15} />
       </ToolBtn>
 
       <ToolBtn
@@ -210,7 +203,7 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
         onClick={() => editor.chain().focus().setTextAlign('right').run()}
         title="右对齐"
       >
-        <AlignRightOutlined />
+        <AlignRight size={15} />
       </ToolBtn>
     </div>
   );

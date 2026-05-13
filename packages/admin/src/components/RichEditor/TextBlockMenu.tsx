@@ -1,10 +1,6 @@
 import React from 'react';
 import type { Editor } from '@tiptap/react';
-import {
-  AlignLeftOutlined,
-  AlignCenterOutlined,
-  AlignRightOutlined,
-} from '@ant-design/icons';
+import { AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
 
 interface TextBlockMenuProps {
   editor: Editor | null;
@@ -71,13 +67,13 @@ const TextBlockMenu: React.FC<TextBlockMenuProps> = ({ editor, visible, position
         <span className="text-block-menu-label">对齐</span>
         <div className="align-options">
           <button onClick={() => editor.chain().focus().setTextAlign('left').run()}>
-            <AlignLeftOutlined />
+            <AlignLeft size={14} />
           </button>
           <button onClick={() => editor.chain().focus().setTextAlign('center').run()}>
-            <AlignCenterOutlined />
+            <AlignCenter size={14} />
           </button>
           <button onClick={() => editor.chain().focus().setTextAlign('right').run()}>
-            <AlignRightOutlined />
+            <AlignRight size={14} />
           </button>
         </div>
       </div>

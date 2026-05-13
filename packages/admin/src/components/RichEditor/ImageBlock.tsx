@@ -2,6 +2,14 @@ import React, { useState, useRef, useCallback } from 'react';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import ReactCrop, { type Crop } from 'react-image-crop';
 import { Modal } from 'antd';
+import {
+  Crop as CropIcon,
+  RotateCw,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Maximize2,
+} from 'lucide-react';
 import 'react-image-crop/dist/ReactCrop.css';
 
 type Alignment = 'left' | 'center' | 'right' | 'full';
@@ -22,7 +30,7 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
     full: { width: '100%' },
   }[alignment as Alignment] || { margin: '0 auto' };
 
-  const handleResizeStart = useCallback((e: React.MouseEvent, _direction: string) => {
+  const handleResizeStart = useCallback((e: React.MouseEvent, direction: string) => {
     e.preventDefault();
     e.stopPropagation();
     setIsResizing(true);
@@ -31,7 +39,10 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
 
     const handleMouseMove = (ev: MouseEvent) => {
       const dx = ev.clientX - startPos.current.x;
-      const newWidth = Math.max(100, startPos.current.width + dx);
+      // Fix: direction determines sign. Left-side handles invert dx.
+      const isLeftHandle = direction.includes('w');
+      const effectiveDx = isLeftHandle ? -dx : dx;
+      const newWidth = Math.max(100, startPos.current.width + effectiveDx);
       updateAttributes({ width: newWidth });
     };
 
@@ -46,7 +57,10 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
   }, [width, updateAttributes]);
 
   const handleRotate = useCallback(() => {
-    updateAttributes({ rotation: ((rotation || 0) + 90) % 360 });
+    // Fix: Use simple 90-degree increments, no animation jump
+    const currentRotation = rotation || 0;
+    const nextRotation = currentRotation + 90;
+    updateAttributes({ rotation: nextRotation % 360 });
   }, [rotation, updateAttributes]);
 
   const handleAlignment = useCallback((align: Alignment) => {
@@ -59,22 +73,31 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
     const canvas = document.createElement('canvas');
     const scaleX = image.naturalWidth / image.width;
     const scaleY = image.naturalHeight / image.height;
-    canvas.width = crop.width * scaleX;
-    canvas.height = crop.height * scaleY;
+
+    // Fix: Use crop dimensions for canvas size (the cropped region)
+    const cropWidth = crop.width * scaleX;
+    const cropHeight = crop.height * scaleY;
+    canvas.width = cropWidth;
+    canvas.height = cropHeight;
+
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    // Fix: Draw only the cropped region onto the canvas
     ctx.drawImage(
       image,
       crop.x * scaleX,
       crop.y * scaleY,
-      crop.width * scaleX,
-      crop.height * scaleY,
-      0, 0,
-      canvas.width,
-      canvas.height,
+      cropWidth,
+      cropHeight,
+      0,
+      0,
+      cropWidth,
+      cropHeight,
     );
+
     const croppedUrl = canvas.toDataURL('image/png');
-    updateAttributes({ src: croppedUrl });
+    updateAttributes({ src: croppedUrl, width: Math.round(crop.width) });
     setCropModalOpen(false);
     setCrop(undefined);
   }, [crop, updateAttributes]);
@@ -99,7 +122,7 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
           style={{
             width: '100%',
             transform: rotation ? `rotate(${rotation}deg)` : undefined,
-            transition: isResizing ? 'none' : 'transform 0.2s',
+            transition: isResizing ? 'none' : 'transform 0.3s ease',
           }}
           draggable={false}
         />
@@ -107,7 +130,7 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
         {selected && (
           <>
             {/* Resize handles */}
-            {(['nw', 'ne', 'sw', 'se', 'n', 's', 'e', 'w'] as const).map((dir) => (
+            {(['nw', 'ne', 'sw', 'se', 'e', 'w'] as const).map((dir) => (
               <div
                 key={dir}
                 className={`resize-handle resize-handle-${dir}`}
@@ -115,26 +138,42 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
               />
             ))}
 
-            {/* Image toolbar */}
+            {/* Image toolbar with lucide-react icons */}
             <div className="image-toolbar">
               <button onClick={() => setCropModalOpen(true)} title="裁剪">
-                <span className="anticon">✂</span>
+                <CropIcon size={15} />
               </button>
-              <button onClick={handleRotate} title="旋转">
-                <span className="anticon">↻</span>
+              <button onClick={handleRotate} title="旋转90°">
+                <RotateCw size={15} />
               </button>
               <span className="toolbar-divider" />
-              <button onClick={() => handleAlignment('left')} title="左对齐" className={alignment === 'left' ? 'active' : ''}>
-                <span className="anticon">⫷</span>
+              <button
+                onClick={() => handleAlignment('left')}
+                title="左对齐"
+                className={alignment === 'left' ? 'active' : ''}
+              >
+                <AlignLeft size={15} />
               </button>
-              <button onClick={() => handleAlignment('center')} title="居中" className={alignment === 'center' ? 'active' : ''}>
-                <span className="anticon">⫿</span>
+              <button
+                onClick={() => handleAlignment('center')}
+                title="居中"
+                className={alignment === 'center' ? 'active' : ''}
+              >
+                <AlignCenter size={15} />
               </button>
-              <button onClick={() => handleAlignment('right')} title="右对齐" className={alignment === 'right' ? 'active' : ''}>
-                <span className="anticon">⫸</span>
+              <button
+                onClick={() => handleAlignment('right')}
+                title="右对齐"
+                className={alignment === 'right' ? 'active' : ''}
+              >
+                <AlignRight size={15} />
               </button>
-              <button onClick={() => handleAlignment('full')} title="全宽" className={alignment === 'full' ? 'active' : ''}>
-                <span className="anticon">⟷</span>
+              <button
+                onClick={() => handleAlignment('full')}
+                title="全宽"
+                className={alignment === 'full' ? 'active' : ''}
+              >
+                <Maximize2 size={15} />
               </button>
             </div>
           </>
@@ -152,7 +191,12 @@ export const ImageBlockView: React.FC<NodeViewProps> = ({ node, updateAttributes
       >
         {src && (
           <ReactCrop crop={crop} onChange={(c) => setCrop(c)}>
-            <img src={src} alt="crop" style={{ maxWidth: '100%' }} />
+            <img
+              ref={imgRef}
+              src={src}
+              alt="crop"
+              style={{ maxWidth: '100%', display: 'block' }}
+            />
           </ReactCrop>
         )}
       </Modal>

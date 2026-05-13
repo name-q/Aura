@@ -1,5 +1,5 @@
-import React from 'react';
-import { HolderOutlined, CopyOutlined, ScissorOutlined, DeleteOutlined } from '@ant-design/icons';
+import React, { useState, useRef, useCallback } from 'react';
+import { GripVertical, Copy, Scissors, Trash2 } from 'lucide-react';
 import { Dropdown } from 'antd';
 import type { MenuProps } from 'antd';
 import type { Editor } from '@tiptap/react';
@@ -9,15 +9,39 @@ interface DragHandleProps {
   pos: number;
   visible: boolean;
   top: number;
+  height: number;
+  onHoverChange?: (hovering: boolean) => void;
 }
 
-const DragHandle: React.FC<DragHandleProps> = ({ editor, pos, visible, top }) => {
-  if (!visible) return null;
+const DragHandle: React.FC<DragHandleProps> = ({ editor, pos, visible, top, height, onHoverChange }) => {
+  const [isHovering, setIsHovering] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleMouseEnter = useCallback(() => {
+    if (hideTimer.current) {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+    setIsHovering(true);
+    onHoverChange?.(true);
+  }, [onHoverChange]);
+
+  const handleMouseLeave = useCallback(() => {
+    if (dropdownOpen) return;
+    hideTimer.current = setTimeout(() => {
+      setIsHovering(false);
+      onHoverChange?.(false);
+    }, 300);
+  }, [dropdownOpen, onHoverChange]);
+
+  const show = visible || isHovering;
+  if (!show) return null;
 
   const menuItems: MenuProps['items'] = [
     {
       key: 'copy',
-      icon: <CopyOutlined />,
+      icon: <Copy size={14} />,
       label: '复制',
       onClick: () => {
         const node = editor.state.doc.nodeAt(pos);
@@ -31,7 +55,7 @@ const DragHandle: React.FC<DragHandleProps> = ({ editor, pos, visible, top }) =>
     },
     {
       key: 'cut',
-      icon: <ScissorOutlined />,
+      icon: <Scissors size={14} />,
       label: '剪切',
       onClick: () => {
         const node = editor.state.doc.nodeAt(pos);
@@ -46,7 +70,7 @@ const DragHandle: React.FC<DragHandleProps> = ({ editor, pos, visible, top }) =>
     { type: 'divider' as const },
     {
       key: 'delete',
-      icon: <DeleteOutlined />,
+      icon: <Trash2 size={14} />,
       label: '删除',
       danger: true,
       onClick: () => {
@@ -58,15 +82,26 @@ const DragHandle: React.FC<DragHandleProps> = ({ editor, pos, visible, top }) =>
     },
   ];
 
+  // Vertically center the handle relative to the block
+  const handleHeight = 24;
+  const centeredTop = top + (height - handleHeight) / 2;
+
   return (
     <div
       className="drag-handle"
-      style={{ top }}
+      style={{ top: centeredTop }}
       contentEditable={false}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
-      <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomLeft">
+      <Dropdown
+        menu={{ items: menuItems }}
+        trigger={['click']}
+        placement="bottomLeft"
+        onOpenChange={(open) => setDropdownOpen(open)}
+      >
         <button className="drag-handle-btn" draggable data-drag-handle>
-          <HolderOutlined />
+          <GripVertical size={14} />
         </button>
       </Dropdown>
     </div>

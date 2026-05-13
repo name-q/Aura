@@ -1,10 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { Editor } from '@tiptap/react';
+import {
+  Heading1,
+  Heading2,
+  Heading3,
+  Image,
+  Minus,
+  Quote,
+  List,
+  ListOrdered,
+} from 'lucide-react';
 
 export interface SlashCommandItem {
   title: string;
   description: string;
-  icon: string;
+  icon: React.ReactNode;
   command: (editor: Editor) => void;
 }
 
@@ -12,25 +22,25 @@ const defaultCommands: SlashCommandItem[] = [
   {
     title: '标题 1',
     description: '大标题',
-    icon: 'H1',
+    icon: <Heading1 size={15} />,
     command: (editor) => editor.chain().focus().toggleHeading({ level: 1 }).run(),
   },
   {
     title: '标题 2',
     description: '中标题',
-    icon: 'H2',
+    icon: <Heading2 size={15} />,
     command: (editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
   },
   {
     title: '标题 3',
     description: '小标题',
-    icon: 'H3',
+    icon: <Heading3 size={15} />,
     command: (editor) => editor.chain().focus().toggleHeading({ level: 3 }).run(),
   },
   {
     title: '图片',
     description: '插入图片',
-    icon: '🖼',
+    icon: <Image size={15} />,
     command: (editor) => {
       const input = document.createElement('input');
       input.type = 'file';
@@ -51,31 +61,25 @@ const defaultCommands: SlashCommandItem[] = [
   {
     title: '分割线',
     description: '水平分割线',
-    icon: '—',
+    icon: <Minus size={15} />,
     command: (editor) => editor.chain().focus().setHorizontalRule().run(),
-  },
-  {
-    title: '代码块',
-    description: '插入代码块',
-    icon: '</>',
-    command: (editor) => editor.chain().focus().toggleCodeBlock().run(),
   },
   {
     title: '引用',
     description: '引用块',
-    icon: '"',
+    icon: <Quote size={15} />,
     command: (editor) => editor.chain().focus().toggleBlockquote().run(),
   },
   {
     title: '无序列表',
     description: '项目符号列表',
-    icon: '•',
+    icon: <List size={15} />,
     command: (editor) => editor.chain().focus().toggleBulletList().run(),
   },
   {
     title: '有序列表',
     description: '编号列表',
-    icon: '1.',
+    icon: <ListOrdered size={15} />,
     command: (editor) => editor.chain().focus().toggleOrderedList().run(),
   },
 ];
