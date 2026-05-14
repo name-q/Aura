@@ -31,7 +31,7 @@ const Dashboard: React.FC = () => {
     { key: 'PENDING_PAYMENT', label: '待付款', icon: 'schedule', statusParam: 'PENDING_PAYMENT' },
     { key: 'PENDING_SHIPMENT', label: '待发货', icon: 'local_shipping', statusParam: 'PENDING_SHIPMENT' },
     { key: 'SHIPPED', label: '待收货', icon: 'inventory_2', statusParam: 'SHIPPED' },
-    { key: 'REFUND_REQUESTED', label: '退款/售后', icon: 'undo', statusParam: 'REFUNDING' },
+    { key: 'REFUND_REQUESTED', label: '退款/售后', icon: 'undo', statusParam: 'REFUND_REQUESTED' },
   ];
 
   const displayName = profile?.realName || user?.nickname || '用户';

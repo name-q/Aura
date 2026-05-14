@@ -1,7 +1,50 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Icon } from '../../../components/ui/Icon';
+import { Loading } from '../../../components/ui/Loading';
+import { profileService } from '../../../services/profile';
+
+interface EnterpriseInfo {
+  id: string;
+  name: string;
+  status: string;
+  balance?: string;
+}
+
+const statusMap: Record<string, { label: string; color: string }> = {
+  PENDING: { label: '待审核', color: 'text-yellow-600' },
+  APPROVED: { label: '已认证', color: 'text-green-600' },
+  REJECTED: { label: '已驳回', color: 'text-red-600' },
+  DISABLED: { label: '已禁用', color: 'text-gray-500' },
+};
 
 const CompanyPage: React.FC = () => {
+  const [loading, setLoading] = useState(true);
+  const [enterprise, setEnterprise] = useState<EnterpriseInfo | null>(null);
+  const [userInfo, setUserInfo] = useState<{ phone: string | null; email: string | null; realName: string | null }>({
+    phone: null,
+    email: null,
+    realName: null,
+  });
+
+  useEffect(() => {
+    profileService.getProfile().then((data) => {
+      if (data) {
+        setEnterprise(data.enterprise);
+        setUserInfo({
+          phone: data.phone,
+          email: data.email,
+          realName: data.realName,
+        });
+      }
+    }).catch(() => {}).finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return <Loading fullscreen />;
+  }
+
+  const statusInfo = statusMap[enterprise?.status || ''] || { label: '未知', color: 'text-gray-500' };
+
   return (
     <div className="flex flex-col gap-stack-md">
       {/* Header */}
@@ -14,65 +57,63 @@ const CompanyPage: React.FC = () => {
             <Icon name="business" size={28} className="text-primary" />
           </div>
           <div>
-            <h3 className="font-h3 text-h3 text-primary">深圳市灵光科技有限公司</h3>
-            <p className="font-caption text-caption text-on-surface-variant">企业认证已通过</p>
+            <h3 className="font-h3 text-h3 text-primary">{enterprise?.name || '未设置企业名称'}</h3>
+            <p className={`font-caption text-caption ${statusInfo.color}`}>
+              {statusInfo.label}
+            </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <InfoItem label="统一社会信用代码" value="91440300MA5EXAMPLE" />
-          <InfoItem label="法定代表人" value="张三" />
-          <InfoItem label="注册资本" value="500万人民币" />
-          <InfoItem label="成立日期" value="2020-03-15" />
-          <InfoItem label="企业类型" value="有限责任公司" />
-          <InfoItem label="经营状态" value="存续" />
-          <InfoItem label="注册地址" value="深圳市南山区科技园南区深圳湾创业投资大厦" />
-          <InfoItem label="经营范围" value="技术开发、技术咨询、技术服务..." />
-        </div>
-      </section>
-
-      {/* Contact Info */}
-      <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
-        <h3 className="font-label-sm text-label-sm text-primary mb-4">联系信息</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <InfoItem label="联系人" value="张三" />
-          <InfoItem label="联系电话" value="138 8888 8888" />
-          <InfoItem label="企业邮箱" value="admin@lingguang.com" />
-          <InfoItem label="办公地址" value="深圳市南山区科技园南区" />
+          <InfoItem label="企业名称" value={enterprise?.name || '—'} />
+          <InfoItem label="认证状态" value={statusInfo.label} />
+          <InfoItem label="联系人" value={userInfo.realName || '—'} />
+          <InfoItem label="联系电话" value={userInfo.phone || '—'} />
+          <InfoItem label="企业邮箱" value={userInfo.email || '—'} />
+          <InfoItem label="企业ID" value={enterprise?.id || '—'} />
         </div>
       </section>
 
       {/* Qualification */}
       <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
-        <h3 className="font-label-sm text-label-sm text-primary mb-4">资质证照</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-label-sm text-label-sm text-primary">资质证照</h3>
+          <span className="font-caption text-caption text-on-surface-variant">
+            如需上传资质，请联系平台客服
+          </span>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {[
-            { name: '营业执照', status: '已上传' },
-            { name: '税务登记证', status: '已上传' },
-            { name: '开户许可证', status: '已上传' },
+            { name: '营业执照', icon: 'description' },
+            { name: '税务登记证', icon: 'receipt_long' },
+            { name: '开户许可证', icon: 'account_balance' },
           ].map((doc) => (
             <div
               key={doc.name}
-              className="flex items-center gap-3 p-4 border border-surface-variant rounded-lg"
+              className="flex items-center gap-3 p-4 border border-dashed border-surface-variant rounded-lg"
             >
               <div className="w-10 h-10 bg-surface-container-low rounded flex items-center justify-center">
-                <Icon name="description" size={20} className="text-on-surface-variant" />
+                <Icon name={doc.icon} size={20} className="text-on-surface-variant" />
               </div>
               <div>
                 <p className="font-label-sm text-label-sm text-primary">{doc.name}</p>
-                <p className="font-caption text-caption text-green-600">{doc.status}</p>
+                <p className="font-caption text-caption text-on-surface-variant">待上传</p>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Account Info */}
+      {/* Tips */}
       <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
-        <h3 className="font-label-sm text-label-sm text-primary mb-4">对公账户</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <InfoItem label="开户银行" value="招商银行深圳南山支行" />
-          <InfoItem label="银行账号" value="7559 **** **** 8821" />
+        <div className="flex items-start gap-3">
+          <Icon name="info" size={20} className="text-on-surface-variant mt-0.5" />
+          <div>
+            <p className="font-label-sm text-label-sm text-primary mb-1">温馨提示</p>
+            <p className="font-caption text-caption text-on-surface-variant">
+              企业信息由平台管理员维护。如需修改企业名称、上传资质证照或更新对公账户信息，请联系平台客服处理。
+            </p>
+          </div>
         </div>
       </section>
     </div>

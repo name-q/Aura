@@ -18,7 +18,7 @@ const statusLabelMap: Record<string, string> = {
   SHIPPED: '已发货',
   COMPLETED: '已完成',
   CANCELLED: '已取消',
-  REFUNDING: '退款中',
+  REFUND_REQUESTED: '退款中',
   REFUNDED: '已退款',
 };
 

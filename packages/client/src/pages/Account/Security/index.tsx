@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Icon } from '../../../components/ui/Icon';
 import { Input } from '../../../components/ui/Input';
 import { Button } from '../../../components/ui/Button';
+import { Modal } from '../../../components/ui/Modal';
 import { toast } from '../../../components/ui/Toast';
 import api from '../../../services/api';
+import { profileService } from '../../../services/profile';
 
 const SecurityPage: React.FC = () => {
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -14,7 +16,30 @@ const SecurityPage: React.FC = () => {
     confirmPassword: '',
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // 用户信息
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+
+  // 更换手机弹窗
+  const [phoneModalOpen, setPhoneModalOpen] = useState(false);
+  const [phoneForm, setPhoneForm] = useState({ phone: '', password: '' });
+  const [phoneSubmitting, setPhoneSubmitting] = useState(false);
+
+  // 更换邮箱弹窗
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [emailForm, setEmailForm] = useState({ email: '', password: '' });
+  const [emailSubmitting, setEmailSubmitting] = useState(false);
+
+  useEffect(() => {
+    profileService.getProfile().then((data) => {
+      if (data) {
+        setPhone(data.phone || '');
+        setEmail(data.email || '');
+      }
+    }).catch(() => {});
+  }, []);
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.currentPassword || !formData.newPassword || !formData.confirmPassword) {
       toast.warning('请填写所有密码字段');
@@ -42,6 +67,73 @@ const SecurityPage: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handlePhoneSubmit = async () => {
+    if (!phoneForm.phone) {
+      toast.warning('请输入新手机号');
+      return;
+    }
+    if (!/^1[3-9]\d{9}$/.test(phoneForm.phone)) {
+      toast.warning('手机号格式不正确');
+      return;
+    }
+    if (!phoneForm.password) {
+      toast.warning('请输入密码验证身份');
+      return;
+    }
+    setPhoneSubmitting(true);
+    try {
+      await api.put('/client/user/phone', phoneForm);
+      toast.success('手机号更换成功');
+      setPhone(phoneForm.phone);
+      setPhoneModalOpen(false);
+      setPhoneForm({ phone: '', password: '' });
+    } catch (err: any) {
+      toast.error(err?.message || '更换手机号失败');
+    } finally {
+      setPhoneSubmitting(false);
+    }
+  };
+
+  const handleEmailSubmit = async () => {
+    if (!emailForm.email) {
+      toast.warning('请输入新邮箱');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailForm.email)) {
+      toast.warning('邮箱格式不正确');
+      return;
+    }
+    if (!emailForm.password) {
+      toast.warning('请输入密码验证身份');
+      return;
+    }
+    setEmailSubmitting(true);
+    try {
+      await api.put('/client/user/email', emailForm);
+      toast.success('邮箱更换成功');
+      setEmail(emailForm.email);
+      setEmailModalOpen(false);
+      setEmailForm({ email: '', password: '' });
+    } catch (err: any) {
+      toast.error(err?.message || '更换邮箱失败');
+    } finally {
+      setEmailSubmitting(false);
+    }
+  };
+
+  const maskPhone = (p: string) => {
+    if (!p || p.length < 11) return p || '未绑定';
+    return p.slice(0, 3) + '****' + p.slice(7);
+  };
+
+  const maskEmail = (e: string) => {
+    if (!e) return '未绑定';
+    const [name, domain] = e.split('@');
+    if (!domain) return e;
+    const masked = name.length > 2 ? name.slice(0, 2) + '***' : name + '***';
+    return masked + '@' + domain;
   };
 
   return (
@@ -74,7 +166,7 @@ const SecurityPage: React.FC = () => {
         </div>
 
         {showPasswordForm && (
-          <form onSubmit={handleSubmit} className="mt-6 pt-6 border-t border-surface-variant max-w-md">
+          <form onSubmit={handlePasswordSubmit} className="mt-6 pt-6 border-t border-surface-variant max-w-md">
             <div className="flex flex-col gap-4">
               <Input
                 label="当前密码"
@@ -118,11 +210,14 @@ const SecurityPage: React.FC = () => {
             <div>
               <h3 className="font-label-sm text-label-sm text-primary">手机号码</h3>
               <p className="font-caption text-caption text-on-surface-variant">
-                已绑定手机号
+                {phone ? `已绑定: ${maskPhone(phone)}` : '未绑定手机号'}
               </p>
             </div>
           </div>
-          <button className="px-4 py-2 border border-surface-variant rounded font-label-sm text-label-sm text-primary hover:bg-surface-container-low transition-colors">
+          <button
+            onClick={() => setPhoneModalOpen(true)}
+            className="px-4 py-2 border border-surface-variant rounded font-label-sm text-label-sm text-primary hover:bg-surface-container-low transition-colors"
+          >
             更换手机
           </button>
         </div>
@@ -138,15 +233,72 @@ const SecurityPage: React.FC = () => {
             <div>
               <h3 className="font-label-sm text-label-sm text-primary">邮箱地址</h3>
               <p className="font-caption text-caption text-on-surface-variant">
-                已绑定邮箱
+                {email ? `已绑定: ${maskEmail(email)}` : '未绑定邮箱'}
               </p>
             </div>
           </div>
-          <button className="px-4 py-2 border border-surface-variant rounded font-label-sm text-label-sm text-primary hover:bg-surface-container-low transition-colors">
+          <button
+            onClick={() => setEmailModalOpen(true)}
+            className="px-4 py-2 border border-surface-variant rounded font-label-sm text-label-sm text-primary hover:bg-surface-container-low transition-colors"
+          >
             更换邮箱
           </button>
         </div>
       </section>
+
+      {/* Phone Change Modal */}
+      <Modal
+        open={phoneModalOpen}
+        onClose={() => setPhoneModalOpen(false)}
+        title="更换手机号"
+      >
+        <div className="flex flex-col gap-4 p-2">
+          <Input
+            label="新手机号"
+            value={phoneForm.phone}
+            onChange={(e) => setPhoneForm({ ...phoneForm, phone: e.target.value })}
+            placeholder="请输入新手机号"
+          />
+          <Input
+            label="登录密码"
+            type="password"
+            value={phoneForm.password}
+            onChange={(e) => setPhoneForm({ ...phoneForm, password: e.target.value })}
+            placeholder="请输入密码验证身份"
+          />
+          <div className="flex gap-3 mt-2 justify-end">
+            <Button variant="outline" onClick={() => setPhoneModalOpen(false)}>取消</Button>
+            <Button loading={phoneSubmitting} onClick={handlePhoneSubmit}>确认更换</Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Email Change Modal */}
+      <Modal
+        open={emailModalOpen}
+        onClose={() => setEmailModalOpen(false)}
+        title="更换邮箱"
+      >
+        <div className="flex flex-col gap-4 p-2">
+          <Input
+            label="新邮箱"
+            value={emailForm.email}
+            onChange={(e) => setEmailForm({ ...emailForm, email: e.target.value })}
+            placeholder="请输入新邮箱地址"
+          />
+          <Input
+            label="登录密码"
+            type="password"
+            value={emailForm.password}
+            onChange={(e) => setEmailForm({ ...emailForm, password: e.target.value })}
+            placeholder="请输入密码验证身份"
+          />
+          <div className="flex gap-3 mt-2 justify-end">
+            <Button variant="outline" onClick={() => setEmailModalOpen(false)}>取消</Button>
+            <Button loading={emailSubmitting} onClick={handleEmailSubmit}>确认更换</Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

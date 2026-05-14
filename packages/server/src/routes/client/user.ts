@@ -1,0 +1,147 @@
+import { Router, Request, Response } from 'express';
+import bcrypt from 'bcryptjs';
+import { PrismaClient } from '@prisma/client';
+import { z } from 'zod';
+import { clientAuth } from '../../middlewares/clientAuth.js';
+import { success, fail } from '../../utils/response.js';
+
+const router = Router();
+const prisma = new PrismaClient();
+
+router.use(clientAuth);
+
+// ==================== Schemas ====================
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, '当前密码不能为空'),
+  newPassword: z.string().min(6, '新密码至少 6 位'),
+});
+
+const changePhoneSchema = z.object({
+  phone: z.string().regex(/^1[3-9]\d{9}$/, '手机号格式不正确'),
+  password: z.string().min(1, '请输入密码验证身份'),
+});
+
+const changeEmailSchema = z.object({
+  email: z.string().email('邮箱格式不正确'),
+  password: z.string().min(1, '请输入密码验证身份'),
+});
+
+// ==================== Routes ====================
+
+// PUT /api/client/user/password - 修改密码
+router.put('/password', async (req: Request, res: Response) => {
+  try {
+    const parsed = changePasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const { currentPassword, newPassword } = parsed.data;
+    const userId = req.client!.userId;
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      return fail(res, '用户不存在', 404);
+    }
+
+    const isValid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!isValid) {
+      return fail(res, '当前密码不正确');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
+
+    success(res, null, '密码修改成功');
+  } catch (e: any) {
+    fail(res, e.message || '修改密码失败', 500);
+  }
+});
+
+// PUT /api/client/user/phone - 更换手机号
+router.put('/phone', async (req: Request, res: Response) => {
+  try {
+    const parsed = changePhoneSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const { phone, password } = parsed.data;
+    const userId = req.client!.userId;
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      return fail(res, '用户不存在', 404);
+    }
+
+    // 验证密码
+    const isValid = await bcrypt.compare(password, user.passwordHash);
+    if (!isValid) {
+      return fail(res, '密码不正确');
+    }
+
+    // 检查手机号是否已被占用
+    const existing = await prisma.user.findFirst({
+      where: { phone, id: { not: userId } },
+    });
+    if (existing) {
+      return fail(res, '该手机号已被其他账号使用');
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { phone },
+    });
+
+    success(res, { phone }, '手机号更换成功');
+  } catch (e: any) {
+    fail(res, e.message || '更换手机号失败', 500);
+  }
+});
+
+// PUT /api/client/user/email - 更换邮箱
+router.put('/email', async (req: Request, res: Response) => {
+  try {
+    const parsed = changeEmailSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const { email, password } = parsed.data;
+    const userId = req.client!.userId;
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      return fail(res, '用户不存在', 404);
+    }
+
+    // 验证密码
+    const isValid = await bcrypt.compare(password, user.passwordHash);
+    if (!isValid) {
+      return fail(res, '密码不正确');
+    }
+
+    // 检查邮箱是否已被占用
+    const existing = await prisma.user.findFirst({
+      where: { email, id: { not: userId } },
+    });
+    if (existing) {
+      return fail(res, '该邮箱已被其他账号使用');
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { email },
+    });
+
+    success(res, { email }, '邮箱更换成功');
+  } catch (e: any) {
+    fail(res, e.message || '更换邮箱失败', 500);
+  }
+});
+
+export default router;

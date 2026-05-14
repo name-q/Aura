@@ -9,6 +9,7 @@ import balanceRouter from './balance.js';
 import invoiceRouter from './invoice.js';
 import configRouter from './config.js';
 import notificationRouter from './notification.js';
+import userRouter from './user.js';
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use('/balance', balanceRouter);
 router.use('/invoices', invoiceRouter);
 router.use('/config', configRouter);
 router.use('/notifications', notificationRouter);
+router.use('/user', userRouter);
 
 export default router;

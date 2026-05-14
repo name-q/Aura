@@ -17,7 +17,7 @@ const tabItems = [
   { key: 'SHIPPED', label: '待收货' },
   { key: 'COMPLETED', label: '已完成' },
   { key: 'CANCELLED', label: '已取消' },
-  { key: 'REFUNDING', label: '退款/售后' },
+  { key: 'REFUND_REQUESTED', label: '退款/售后' },
 ];
 
 const statusLabelMap: Record<string, string> = {
@@ -26,7 +26,7 @@ const statusLabelMap: Record<string, string> = {
   SHIPPED: '待收货',
   COMPLETED: '已完成',
   CANCELLED: '已取消',
-  REFUNDING: '退款中',
+  REFUND_REQUESTED: '退款中',
   REFUNDED: '已退款',
 };
 
@@ -36,7 +36,7 @@ const statusColorMap: Record<string, string> = {
   SHIPPED: 'text-indigo-600',
   COMPLETED: 'text-green-600',
   CANCELLED: 'text-gray-500',
-  REFUNDING: 'text-orange-600',
+  REFUND_REQUESTED: 'text-orange-600',
   REFUNDED: 'text-gray-500',
 };
 

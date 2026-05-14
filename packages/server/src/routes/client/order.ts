@@ -197,6 +197,23 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
+
+// GET /api/client/orders/stats - 订单统计
+router.get("/stats", async (req: Request, res: Response) => {
+  try {
+    const userId = req.client!.userId;
+    const statuses = ["PENDING_PAYMENT", "PENDING_SHIPMENT", "SHIPPED", "COMPLETED", "CANCELLED", "REFUND_REQUESTED", "REFUNDED"];
+    const counts: Record<string, number> = {};
+    await Promise.all(
+      statuses.map(async (s) => {
+        counts[s] = await prisma.order.count({ where: { userId, status: s as OrderStatus } });
+      })
+    );
+    success(res, counts);
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
 // GET /api/client/orders - 我的订单列表
 router.get('/', async (req: Request, res: Response) => {
   try {
