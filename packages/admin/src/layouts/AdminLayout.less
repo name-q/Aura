@@ -103,3 +103,26 @@
   background: @color-surface;
   overflow-y: auto;
 }
+
+// 菜单选中态 - 确保文字和图标为白色
+.admin-menu {
+  .ant-menu-item-selected {
+    background-color: @color-primary !important;
+    color: #ffffff !important;
+
+    .anticon,
+    .ant-menu-item-icon {
+      color: #ffffff !important;
+    }
+  }
+
+  .ant-menu-submenu-selected > .ant-menu-submenu-title {
+    color: @color-primary !important;
+  }
+
+  // 子菜单选中项
+  .ant-menu-sub .ant-menu-item-selected {
+    background-color: @color-primary !important;
+    color: #ffffff !important;
+  }
+}

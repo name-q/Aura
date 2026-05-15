@@ -26,6 +26,29 @@
 
       .ant-tree-node-content-wrapper {
         border-radius: 6px;
+        padding: 4px 8px;
+        
+        &.ant-tree-node-content-wrapper-normal {
+          display: flex;
+          align-items: center;
+        }
+      }
+
+      .ant-tree-node-selected,
+      .ant-tree-node-content-wrapper.ant-tree-node-selected {
+        background-color: #111111 !important;
+        color: #ffffff !important;
+
+        .ant-tree-iconEle,
+        .ant-tree-title,
+        .asset-folder-node-name,
+        .anticon {
+          color: #ffffff !important;
+        }
+      }
+
+      .ant-tree-treenode {
+        padding: 2px 0;
       }
     }
   }

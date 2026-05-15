@@ -66,7 +66,7 @@ const App: React.FC = () => {
           colorBgLayout: '#F5F5F7',
         },
         components: {
-          Menu: { itemBorderRadius: 8, subMenuItemBorderRadius: 8 },
+          Menu: { itemBorderRadius: 8, subMenuItemBorderRadius: 8, itemSelectedBg: "#111111", itemSelectedColor: "#ffffff" },
           Button: { borderRadius: 8 },
           Card: { borderRadiusLG: 16 },
         },
