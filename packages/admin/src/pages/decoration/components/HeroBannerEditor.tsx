@@ -1,9 +1,10 @@
 import React from 'react';
 import { Input, Switch, InputNumber, Button } from 'antd';
-import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, PictureOutlined } from '@ant-design/icons';
 import type { HeroBannerModule, HeroBannerSlide } from '../types';
 import LinkConfigPicker from './LinkConfigPicker';
 import ImageRadiusPicker from './ImageRadiusPicker';
+import ImagePicker, { useImagePicker } from '@/components/ImagePicker';
 
 interface Props {
   module: HeroBannerModule;
@@ -12,6 +13,7 @@ interface Props {
 
 const HeroBannerEditor: React.FC<Props> = ({ module, onChange }) => {
   const { config } = module;
+  const { open, pickerProps } = useImagePicker();
 
   const updateConfig = (patch: Partial<typeof config>) => {
     onChange({ ...module, config: { ...config, ...patch } });
@@ -95,12 +97,20 @@ const HeroBannerEditor: React.FC<Props> = ({ module, onChange }) => {
           {/* 图片 */}
           <div style={{ marginBottom: 8 }}>
             <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>背景图片</div>
-            <Input
-              size="small"
-              placeholder="图片URL"
-              value={slide.image}
-              onChange={(e) => updateSlide(slide.id, { image: e.target.value })}
-            />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <Input
+                size="small"
+                placeholder="图片URL"
+                value={slide.image}
+                onChange={(e) => updateSlide(slide.id, { image: e.target.value })}
+                style={{ flex: 1 }}
+              />
+              <Button
+                size="small"
+                icon={<PictureOutlined />}
+                onClick={() => open((url) => updateSlide(slide.id, { image: url }))}
+              />
+            </div>
             {slide.image && (
               <div style={{ marginTop: 6 }}>
                 <img
@@ -174,6 +184,8 @@ const HeroBannerEditor: React.FC<Props> = ({ module, onChange }) => {
       <Button type="dashed" icon={<PlusOutlined />} block onClick={addSlide}>
         添加幻灯片
       </Button>
+
+      <ImagePicker {...pickerProps} />
     </div>
   );
 };

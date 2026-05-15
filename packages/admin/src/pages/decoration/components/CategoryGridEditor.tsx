@@ -1,9 +1,10 @@
 import React from 'react';
 import { Input, Button, Select } from 'antd';
-import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, PictureOutlined } from '@ant-design/icons';
 import type { CategoryGridModule, CategoryGridItem } from '../types';
 import LinkConfigPicker from './LinkConfigPicker';
 import ImageRadiusPicker from './ImageRadiusPicker';
+import ImagePicker, { useImagePicker } from '@/components/ImagePicker';
 
 interface Props {
   module: CategoryGridModule;
@@ -12,6 +13,7 @@ interface Props {
 
 const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
   const { config } = module;
+  const { open, pickerProps } = useImagePicker();
 
   const updateConfig = (patch: Partial<typeof config>) => {
     onChange({ ...module, config: { ...config, ...patch } });
@@ -99,12 +101,20 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
           {/* 图片 */}
           <div style={{ marginBottom: 8 }}>
             <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>图片</div>
-            <Input
-              size="small"
-              placeholder="图片URL"
-              value={item.image}
-              onChange={(e) => updateItem(item.id, { image: e.target.value })}
-            />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <Input
+                size="small"
+                placeholder="图片URL"
+                value={item.image}
+                onChange={(e) => updateItem(item.id, { image: e.target.value })}
+                style={{ flex: 1 }}
+              />
+              <Button
+                size="small"
+                icon={<PictureOutlined />}
+                onClick={() => open((url) => updateItem(item.id, { image: url }))}
+              />
+            </div>
             {item.image && (
               <div style={{ marginTop: 6 }}>
                 <img
@@ -175,6 +185,8 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
       <Button type="dashed" icon={<PlusOutlined />} block onClick={addItem}>
         添加网格项
       </Button>
+
+      <ImagePicker {...pickerProps} />
     </div>
   );
 };
