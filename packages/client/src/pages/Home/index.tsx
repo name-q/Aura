@@ -8,6 +8,7 @@ import {
   NewArrivals,
   ProductGrid,
   ProductShowcase,
+  Spacer,
   DEFAULT_HOME_MODULES,
 } from '../../components/home-modules';
 import type { HomeModule } from '../../components/home-modules';
@@ -111,6 +112,12 @@ const Home: React.FC = () => {
                 return (
                   <div key={module.id} className="max-w-[1280px] mx-auto px-6 mb-stack-md">
                     <ProductShowcase config={module.config} />
+                  </div>
+                );
+              case 'spacer':
+                return (
+                  <div key={module.id} className="max-w-[1280px] mx-auto px-6">
+                    <Spacer config={(module as any).config} />
                   </div>
                 );
               default:

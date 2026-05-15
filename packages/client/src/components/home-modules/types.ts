@@ -151,6 +151,19 @@ export interface ProductShowcaseModule {
   config: ProductShowcaseConfig;
 }
 
+// ===== Spacer (空白占位) =====
+export interface SpacerConfig {
+  height: number;
+}
+
+export interface SpacerModule {
+  type: 'spacer';
+  id: string;
+  title: string;
+  visible: boolean;
+  config: SpacerConfig;
+}
+
 // 所有模块联合类型
 export type HomeModule =
   | HeroBannerModule
@@ -159,7 +172,8 @@ export type HomeModule =
   | CategoryBarModule
   | NewArrivalsModule
   | ProductGridModule
-  | ProductShowcaseModule;
+  | ProductShowcaseModule
+  | SpacerModule;
 
 // 页面配置
 export interface HomePageConfig {
@@ -211,6 +225,9 @@ export const DEFAULT_HOME_MODULES: HomeModule[] = [
     config: {
       sectionTitle: '大类精选',
       items: [
+        { id: 'default-cat-1', title: '办公设备', subtitle: '企业核心设备一站采购', image: '', size: 'large', link: { type: 'category', value: '' } },
+        { id: 'default-cat-2', title: '打印耗材', subtitle: '', image: '', size: 'small', link: { type: 'category', value: '' } },
+        { id: 'default-cat-3', title: '办公家具', subtitle: '', image: '', size: 'small', link: { type: 'category', value: '' } },
       ],
     },
   },

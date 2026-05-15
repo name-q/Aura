@@ -515,6 +515,14 @@ const PhonePreview: React.FC<PhonePreviewProps> = ({ modules, selectedId, onSele
         return <ProductGridPreview module={module} mode={mode} />;
       case 'product_showcase':
         return <ProductShowcasePreview module={module} mode={mode} />;
+      case 'spacer':
+        return (
+          <div style={{ height: (module as any).config.height, background: 'transparent', position: 'relative' }}>
+            <div style={{ position: 'absolute', inset: 0, border: '1px dashed #e0e0e0', borderRadius: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ fontSize: 10, color: '#ccc' }}>{(module as any).config.height}px</span>
+            </div>
+          </div>
+        );
       default:
         return null;
     }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from 'antd';
-import { Image, Grid2x2, Package, Sparkles, LayoutTemplate, Navigation, Star } from 'lucide-react';
+import { Image, Grid2x2, Package, Sparkles, LayoutTemplate, Navigation, Star, Minus } from 'lucide-react';
 import { MODULE_TYPES, createDefaultModule } from '../types';
 import type { DecorationModule } from '../types';
 
@@ -18,7 +18,7 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   sparkles: <Sparkles size={24} />,
   package: <Package size={24} />,
   star: <Star size={24} />,
-};
+  minus: <Minus size={24} />,};
 
 const AddModuleModal: React.FC<Props> = ({ open, onClose, onAdd }) => {
   const handleAdd = (type: DecorationModule['type']) => {

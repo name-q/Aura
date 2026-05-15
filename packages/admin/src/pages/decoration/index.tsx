@@ -10,7 +10,7 @@ import {
   HolderOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import { Image, Grid2x2, Package, Sparkles, LayoutTemplate, Navigation, Star } from 'lucide-react';
+import { Image, Grid2x2, Package, Sparkles, LayoutTemplate, Navigation, Star, Minus } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -39,6 +39,7 @@ import CategoryBarEditor from './components/CategoryBarEditor';
 import NewArrivalsEditor from './components/NewArrivalsEditor';
 import ProductGridEditor from './components/ProductGridEditor';
 import ProductShowcaseEditor from './components/ProductShowcaseEditor';
+import SpacerEditor from './components/SpacerEditor';
 import { getPageConfigs, createPageConfig, updatePageConfig, publishPageConfig } from '@/services/decoration';
 import { validatePageConfig } from '@/services/template';
 import './index.less';
@@ -51,7 +52,7 @@ const MODULE_ICON_MAP: Record<string, React.ReactNode> = {
   new_arrivals: <Sparkles size={14} />,
   product_grid: <Package size={14} />,
   product_showcase: <Star size={14} />,
-};
+  spacer: <Minus size={14} />,};
 
 const MODULE_LABEL_MAP: Record<string, string> = {
   hero_banner: 'Hero Banner',
@@ -61,7 +62,7 @@ const MODULE_LABEL_MAP: Record<string, string> = {
   new_arrivals: '新品速递',
   product_grid: '商品推荐',
   product_showcase: '精选单品',
-};
+  spacer: '空白间距',};
 
 interface ValidationIssue {
   moduleIndex: number;
@@ -315,6 +316,8 @@ const DecorationPage: React.FC = () => {
         return <ProductGridEditor module={selectedModule} onChange={handleModuleChange} />;
       case 'product_showcase':
         return <ProductShowcaseEditor module={selectedModule} onChange={handleModuleChange} />;
+      case 'spacer':
+        return <SpacerEditor module={selectedModule as any} onChange={handleModuleChange as any} />;
       default:
         return null;
     }

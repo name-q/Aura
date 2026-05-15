@@ -5,4 +5,4 @@ export { default as CategoryBar } from './CategoryBar';
 export { default as NewArrivals } from './NewArrivals';
 export { default as ProductGrid } from './ProductGrid';
 export { default as ProductShowcase } from './ProductShowcase';
-export * from './types';
+export { default as Spacer } from './Spacer';export * from './types';

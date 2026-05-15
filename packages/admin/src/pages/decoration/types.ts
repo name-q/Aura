@@ -137,6 +137,17 @@ export interface ProductShowcaseModule {
   };
 }
 
+// ===== Spacer (空白占位) =====
+export interface SpacerModule {
+  type: 'spacer';
+  id: string;
+  title: string;
+  visible: boolean;
+  config: {
+    height: number; // px
+  };
+}
+
 // 所有模块联合类型
 export type DecorationModule =
   | HeroBannerModule
@@ -145,7 +156,8 @@ export type DecorationModule =
   | CategoryBarModule
   | NewArrivalsModule
   | ProductGridModule
-  | ProductShowcaseModule;
+  | ProductShowcaseModule
+  | SpacerModule;
 
 // 页面配置
 export interface PageConfig {
@@ -175,6 +187,7 @@ export const MODULE_TYPES: ModuleTypeMeta[] = [
   { type: 'new_arrivals', name: '新品速递', icon: 'sparkles', description: '横向滚动商品卡片' },
   { type: 'product_grid', name: '商品推荐', icon: 'package', description: '6列响应式商品网格' },
   { type: 'product_showcase', name: '精选单品', icon: 'star', description: '4列白底产品图风格' },
+  { type: 'spacer', name: '空白间距', icon: 'minus', description: '可调高度的空白占位区域' },
 ];
 
 // 创建默认模块
@@ -227,6 +240,30 @@ export function createDefaultModule(type: DecorationModule['type']): DecorationM
         config: {
           sectionTitle: '大类精选',
           items: [
+            {
+              id: crypto.randomUUID(),
+              title: '办公设备',
+              subtitle: '企业核心设备一站采购',
+              image: '',
+              size: 'large' as const,
+              link: { type: 'category' as const, value: '' },
+            },
+            {
+              id: crypto.randomUUID(),
+              title: '打印耗材',
+              subtitle: '',
+              image: '',
+              size: 'small' as const,
+              link: { type: 'category' as const, value: '' },
+            },
+            {
+              id: crypto.randomUUID(),
+              title: '办公家具',
+              subtitle: '',
+              image: '',
+              size: 'small' as const,
+              link: { type: 'category' as const, value: '' },
+            },
           ],
         },
       };
@@ -285,6 +322,16 @@ export function createDefaultModule(type: DecorationModule['type']): DecorationM
           viewAllLink: { type: 'hot', value: '' },
         },
       };
+    case 'spacer':
+      return {
+        type: 'spacer',
+        id,
+        title: '空白间距',
+        visible: true,
+        config: {
+          height: 40,
+        },
+      };
   }
 }
 
@@ -318,6 +365,9 @@ export const DEFAULT_HOME_TEMPLATE: DecorationModule[] = [
     config: {
       sectionTitle: '大类精选',
       items: [
+        { id: 'tpl-cat-1', title: '办公设备', subtitle: '企业核心设备一站采购', image: '', size: 'large', link: { type: 'category', value: '' } },
+        { id: 'tpl-cat-2', title: '打印耗材', subtitle: '', image: '', size: 'small', link: { type: 'category', value: '' } },
+        { id: 'tpl-cat-3', title: '办公家具', subtitle: '', image: '', size: 'small', link: { type: 'category', value: '' } },
       ],
     },
   },
