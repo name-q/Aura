@@ -3,6 +3,7 @@ import { Input, Button, Select } from 'antd';
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { CategoryGridModule, CategoryGridItem } from '../types';
 import LinkConfigPicker from './LinkConfigPicker';
+import ImageRadiusPicker from './ImageRadiusPicker';
 
 interface Props {
   module: CategoryGridModule;
@@ -30,6 +31,7 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
       price: '',
       size: 'small',
       link: { type: 'none', value: '' },
+      imageRadius: 'medium',
     };
     updateConfig({ items: [...config.items, newItem] });
   };
@@ -102,6 +104,29 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
               placeholder="图片URL"
               value={item.image}
               onChange={(e) => updateItem(item.id, { image: e.target.value })}
+            />
+            {item.image && (
+              <div style={{ marginTop: 6 }}>
+                <img
+                  src={item.image}
+                  alt="预览"
+                  style={{
+                    width: 60,
+                    height: 60,
+                    objectFit: 'cover',
+                    borderRadius: item.imageRadius === 'full' ? '50%' : item.imageRadius === 'large' ? 16 : item.imageRadius === 'small' ? 4 : item.imageRadius === 'medium' ? 8 : 0,
+                  }}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* 图片圆角 */}
+          <div style={{ marginBottom: 8 }}>
+            <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>图片圆角</div>
+            <ImageRadiusPicker
+              value={item.imageRadius || 'medium'}
+              onChange={(v) => updateItem(item.id, { imageRadius: v })}
             />
           </div>
 

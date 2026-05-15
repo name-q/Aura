@@ -2,6 +2,9 @@
  * 首页装修系统 - 类型定义（升级版）
  */
 
+// 图片圆角类型
+export type ImageRadius = 'none' | 'small' | 'medium' | 'large' | 'full';
+
 // 通用跳转配置
 export interface LinkConfig {
   type: 'none' | 'product' | 'category' | 'search' | 'url' | 'hot' | 'new';
@@ -17,6 +20,7 @@ export interface HeroBannerSlide {
   subtitle: string;
   ctaText: string;
   ctaLink: LinkConfig;
+  imageRadius?: ImageRadius;
 }
 
 export interface HeroBannerModule {
@@ -40,6 +44,7 @@ export interface CategoryGridItem {
   price: string;
   size: 'large' | 'medium' | 'small';
   link: LinkConfig;
+  imageRadius?: ImageRadius;
 }
 
 export interface CategoryGridModule {
@@ -135,6 +140,7 @@ export function createDefaultModule(type: DecorationModule['type']): DecorationM
               subtitle: '精选高品质办公设备，提升企业运转效率。',
               ctaText: '立即选购',
               ctaLink: { type: 'category', value: '' },
+              imageRadius: 'none',
             },
           ],
         },
@@ -148,9 +154,9 @@ export function createDefaultModule(type: DecorationModule['type']): DecorationM
         config: {
           sectionTitle: '大类精选',
           items: [
-            { id: crypto.randomUUID(), title: '核心设备', subtitle: '高性能终端', image: '', price: '', size: 'large', link: { type: 'category', value: '' } },
-            { id: crypto.randomUUID(), title: '外设配件', subtitle: '人体工学', image: '', price: '', size: 'medium', link: { type: 'category', value: '' } },
-            { id: crypto.randomUUID(), title: '影音通讯', subtitle: '降噪耳机', image: '', price: '', size: 'small', link: { type: 'category', value: '' } },
+            { id: crypto.randomUUID(), title: '核心设备', subtitle: '高性能终端', image: '', price: '', size: 'large', link: { type: 'category', value: '' }, imageRadius: 'medium' },
+            { id: crypto.randomUUID(), title: '外设配件', subtitle: '人体工学', image: '', price: '', size: 'medium', link: { type: 'category', value: '' }, imageRadius: 'medium' },
+            { id: crypto.randomUUID(), title: '影音通讯', subtitle: '降噪耳机', image: '', price: '', size: 'small', link: { type: 'category', value: '' }, imageRadius: 'medium' },
           ],
         },
       };
@@ -201,6 +207,7 @@ export const DEFAULT_HOME_TEMPLATE: DecorationModule[] = [
           subtitle: '精选高品质办公设备，提升企业运转效率。限时特惠，全品类满减。',
           ctaText: '立即选购',
           ctaLink: { type: 'category', value: '' },
+          imageRadius: 'none',
         },
       ],
     },
@@ -213,10 +220,10 @@ export const DEFAULT_HOME_TEMPLATE: DecorationModule[] = [
     config: {
       sectionTitle: '大类精选',
       items: [
-        { id: 'tpl-cg-1', title: '高性能生产力终端', subtitle: '全新 M 系列芯片，算力跃升', image: '', price: '', size: 'large', link: { type: 'category', value: '' } },
-        { id: 'tpl-cg-2', title: '外设配件', subtitle: '人体工学设计', image: '', price: '', size: 'medium', link: { type: 'category', value: '' } },
-        { id: 'tpl-cg-3', title: '影音通讯', subtitle: '降噪会议耳机', image: '', price: '', size: 'small', link: { type: 'category', value: '' } },
-        { id: 'tpl-cg-4', title: '护眼台灯', subtitle: '无频闪', image: '', price: '¥399', size: 'small', link: { type: 'category', value: '' } },
+        { id: 'tpl-cg-1', title: '高性能生产力终端', subtitle: '全新 M 系列芯片，算力跃升', image: '', price: '', size: 'large', link: { type: 'category', value: '' }, imageRadius: 'medium' },
+        { id: 'tpl-cg-2', title: '外设配件', subtitle: '人体工学设计', image: '', price: '', size: 'medium', link: { type: 'category', value: '' }, imageRadius: 'medium' },
+        { id: 'tpl-cg-3', title: '影音通讯', subtitle: '降噪会议耳机', image: '', price: '', size: 'small', link: { type: 'category', value: '' }, imageRadius: 'medium' },
+        { id: 'tpl-cg-4', title: '护眼台灯', subtitle: '无频闪', image: '', price: '¥399', size: 'small', link: { type: 'category', value: '' }, imageRadius: 'medium' },
       ],
     },
   },

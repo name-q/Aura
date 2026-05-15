@@ -69,7 +69,17 @@ const menuItems: MenuItem[] = [
     ],
   },
   { key: '/invoices', icon: <FileTextOutlined />, label: '发票管理', permission: 'invoice:view' },
-  { key: '/decoration/home', icon: <AppstoreOutlined />, label: '店铺装修' },
+  {
+    key: '/decoration',
+    icon: <AppstoreOutlined />,
+    label: '店铺装修',
+    children: [
+      { key: '/decoration/home', label: '首页装修' },
+      { key: '/decoration/history', label: '历史记录' },
+      { key: '/decoration/templates', label: '模板管理' },
+      { key: '/decoration/assets', label: '素材管理' },
+    ],
+  },
   {
     key: '/settings',
     icon: <SettingOutlined />,
