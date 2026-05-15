@@ -88,20 +88,20 @@ const HeroBannerTextPreview: React.FC<{ module: HeroBannerTextModule; mode: Prev
       }}
     >
       <div style={{ flex: 1, padding: mode === 'mobile' ? 16 : 24 }}>
-        <h3 style={{ fontSize: mode === 'pc' ? 18 : 14, fontWeight: 700, marginBottom: 8, color: '#111' }}>
+        <h3 style={{ fontSize: mode === 'pc' ? 18 : 14, fontWeight: 700, marginBottom: 8, color: '#000', fontFamily: 'Manrope, sans-serif', letterSpacing: '-0.02em' }}>
           {config.heading || '标题'}
         </h3>
-        <p style={{ fontSize: mode === 'pc' ? 12 : 10, color: '#666', marginBottom: 12, lineHeight: 1.5 }}>
+        <p style={{ fontSize: mode === 'pc' ? 12 : 10, color: '#5e5e5e', marginBottom: 12, lineHeight: 1.6, fontFamily: 'Inter, sans-serif' }}>
           {config.description || '描述文字'}
         </p>
         <div style={{ display: 'flex', gap: 6 }}>
           {config.primaryBtnText && (
-            <span style={{ fontSize: 10, background: '#111', color: '#fff', padding: '4px 10px', borderRadius: 6 }}>
+            <span style={{ fontSize: 10, background: '#000', color: '#fff', padding: '4px 10px', borderRadius: 6, fontWeight: 500 }}>
               {config.primaryBtnText}
             </span>
           )}
           {config.secondaryBtnText && (
-            <span style={{ fontSize: 10, border: '1px solid #ccc', color: '#111', padding: '4px 10px', borderRadius: 6 }}>
+            <span style={{ fontSize: 10, border: '1px solid #cfc4c5', color: '#000', padding: '4px 10px', borderRadius: 6, fontWeight: 500 }}>
               {config.secondaryBtnText}
             </span>
           )}
@@ -112,7 +112,7 @@ const HeroBannerTextPreview: React.FC<{ module: HeroBannerTextModule; mode: Prev
           flex: 1,
           height: mode === 'mobile' ? 120 : 160,
           width: '100%',
-          background: config.image ? undefined : '#e8e8e8',
+          background: config.image ? undefined : '#f9f9f9',
           position: 'relative',
         }}
       >
@@ -148,7 +148,7 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
       <h4 className="preview-section-title">{config.sectionTitle}</h4>
       <div className={`preview-bento-grid ${mode === 'pc' ? 'preview-bento-pc' : ''}`}>
         {largeItem && (
-          <div className="preview-bento-large" style={{ borderRadius: getRadiusValue(largeItem.imageRadius) }}>
+          <div className="preview-bento-large" style={{ borderRadius: 8 }}>
             {largeItem.image ? (
               <img
                 src={largeItem.image}
@@ -169,13 +169,25 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
         )}
         <div className="preview-bento-small-group">
           {otherItems.map((item) => (
-            <div key={item.id} className="preview-bento-small" style={{ borderRadius: getRadiusValue(item.imageRadius) }}>
+            <div
+              key={item.id}
+              className="preview-bento-small"
+              style={{
+                borderRadius: 8,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 12,
+                border: '1px solid rgba(207,196,197,0.3)',
+              }}
+            >
               {item.image ? (
                 <img
                   src={item.image}
                   alt={item.title}
                   className="preview-bento-small-img"
-                  style={{ borderTopLeftRadius: getRadiusValue(item.imageRadius), borderTopRightRadius: getRadiusValue(item.imageRadius) }}
+                  style={{ borderRadius: getRadiusValue(item.imageRadius), width: 48, height: 48, objectFit: 'contain' }}
                 />
               ) : (
                 <div className="preview-bento-icon" />
@@ -210,8 +222,8 @@ const CategoryBarPreview: React.FC<{ module: CategoryBarModule; mode: PreviewMod
     <div
       style={{
         display: 'flex',
-        borderTop: '1px solid #e5e5e5',
-        borderBottom: '1px solid #e5e5e5',
+        borderTop: '1px solid #cfc4c5',
+        borderBottom: '1px solid #cfc4c5',
         overflow: 'hidden',
       }}
     >
@@ -227,16 +239,16 @@ const CategoryBarPreview: React.FC<{ module: CategoryBarModule; mode: PreviewMod
             alignItems: 'center',
             justifyContent: 'center',
             gap: 4,
-            borderLeft: idx > 0 ? '1px solid #e5e5e5' : undefined,
+            borderLeft: idx > 0 ? '1px solid #cfc4c5' : undefined,
           }}
         >
           <span
             className="material-symbols-outlined"
-            style={{ fontSize: 20, color: '#666' }}
+            style={{ fontSize: 20, color: '#5e5e5e' }}
           >
             {item.icon || 'category'}
           </span>
-          <span style={{ fontSize: 9, color: '#111', textAlign: 'center' }}>{item.label}</span>
+          <span style={{ fontSize: 9, color: '#000', textAlign: 'center', fontWeight: 500 }}>{item.label}</span>
         </div>
       ))}
     </div>
@@ -309,21 +321,21 @@ const ProductShowcasePreview: React.FC<{ module: ProductShowcaseModule; mode: Pr
 
   return (
     <div className="preview-section">
-      <div className="preview-section-header">
-        <h4 className="preview-section-title">{config.sectionTitle}</h4>
-        <span className="preview-view-all">查看全部 →</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 8 }}>
+        <h4 style={{ fontSize: 14, fontWeight: 600, color: '#000', fontFamily: 'Manrope, sans-serif' }}>{config.sectionTitle}</h4>
+        <span style={{ fontSize: 9, color: '#5e5e5e', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 2 }}>
+          查看全部 <span className="material-symbols-outlined" style={{ fontSize: 12 }}>arrow_forward</span>
+        </span>
       </div>
-      <div className="preview-product-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 10 }}>
         {Array.from({ length: Math.min(config.limit, mode === 'pc' ? 4 : 2) }).map((_, i) => (
-          <div key={i} style={{ background: '#fff', borderRadius: 8, overflow: 'hidden', border: '1px solid #f0f0f0' }}>
-            <div style={{ aspectRatio: '1', background: '#fafafa', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8 }}>
+          <div key={i} style={{ cursor: 'pointer' }}>
+            <div style={{ background: '#f9f9f9', borderRadius: 8, aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8, marginBottom: 4, overflow: 'hidden' }}>
               <div style={{ width: '60%', height: '60%', background: '#e8e8e8', borderRadius: 4 }} />
             </div>
-            <div style={{ padding: 8 }}>
-              <div style={{ fontSize: 10, fontWeight: 500, color: '#111', marginBottom: 2 }}>商品名称</div>
-              <div style={{ fontSize: 8, color: '#999', marginBottom: 4 }}>商品描述</div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: '#111' }}>¥99.00</div>
-            </div>
+            <div style={{ fontSize: 10, fontWeight: 400, color: '#000', marginBottom: 1, fontFamily: 'Inter, sans-serif' }}>商品名称</div>
+            <div style={{ fontSize: 8, color: '#5e5e5e', marginBottom: 4, fontFamily: 'Inter, sans-serif' }}>商品描述</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#000', fontFamily: 'Manrope, sans-serif' }}>¥99.00</div>
           </div>
         ))}
       </div>

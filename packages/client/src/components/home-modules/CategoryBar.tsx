@@ -14,8 +14,8 @@ const CategoryBar: React.FC<Props> = ({ config }) => {
   if (!items.length) return null;
 
   return (
-    <section className="max-w-[1280px] mx-auto px-6">
-      <div className="flex items-center border-y border-outline-variant divide-x divide-outline-variant overflow-x-auto">
+    <section className="max-w-[1280px] mx-auto px-[32px]">
+      <div className="flex items-center border-y border-outline-variant divide-x divide-outline-variant overflow-x-auto hide-scrollbar">
         {items.map((item) => {
           const url = getLinkUrl(item.link);
           const content = (
