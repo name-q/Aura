@@ -80,48 +80,53 @@ const HeroBannerTextPreview: React.FC<{ module: HeroBannerTextModule; mode: Prev
       style={{
         display: 'flex',
         flexDirection: mode === 'mobile' ? 'column' : 'row',
-        alignItems: 'center',
-        gap: 16,
+        alignItems: 'stretch',
         background: '#f9f9f9',
         borderRadius: 12,
         overflow: 'hidden',
+        minHeight: mode === 'mobile' ? 200 : 260,
       }}
     >
-      <div style={{ flex: 1, padding: mode === 'mobile' ? 16 : 24 }}>
-        <h3 style={{ fontSize: mode === 'pc' ? 18 : 14, fontWeight: 700, marginBottom: 8, color: '#000', fontFamily: 'Manrope, sans-serif', letterSpacing: '-0.02em' }}>
+      {/* 左侧文字 */}
+      <div style={{ flex: 1, padding: mode === 'mobile' ? 16 : 32, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+        <h3 style={{ fontSize: mode === 'pc' ? 20 : 14, fontWeight: 700, marginBottom: 8, color: '#000', fontFamily: 'Manrope, sans-serif', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
           {config.heading || '标题'}
         </h3>
-        <p style={{ fontSize: mode === 'pc' ? 12 : 10, color: '#5e5e5e', marginBottom: 12, lineHeight: 1.6, fontFamily: 'Inter, sans-serif' }}>
+        <p style={{ fontSize: mode === 'pc' ? 11 : 9, color: '#5e5e5e', marginBottom: 16, lineHeight: 1.6, fontFamily: 'Inter, sans-serif', maxWidth: 280 }}>
           {config.description || '描述文字'}
         </p>
         <div style={{ display: 'flex', gap: 6 }}>
           {config.primaryBtnText && (
-            <span style={{ fontSize: 10, background: '#000', color: '#fff', padding: '4px 10px', borderRadius: 6, fontWeight: 500 }}>
+            <span style={{ fontSize: 10, background: '#000', color: '#fff', padding: '5px 12px', borderRadius: 6, fontWeight: 500 }}>
               {config.primaryBtnText}
             </span>
           )}
           {config.secondaryBtnText && (
-            <span style={{ fontSize: 10, border: '1px solid #cfc4c5', color: '#000', padding: '4px 10px', borderRadius: 6, fontWeight: 500 }}>
+            <span style={{ fontSize: 10, border: '1px solid #cfc4c5', color: '#000', padding: '5px 12px', borderRadius: 6, fontWeight: 500 }}>
               {config.secondaryBtnText}
             </span>
           )}
         </div>
       </div>
+      {/* 右侧图片 */}
       <div
         style={{
           flex: 1,
-          height: mode === 'mobile' ? 120 : 160,
-          width: '100%',
-          background: config.image ? undefined : '#f9f9f9',
+          minHeight: mode === 'mobile' ? 160 : 260,
+          background: config.image ? undefined : '#eeeeee',
           position: 'relative',
         }}
       >
-        {config.image && (
+        {config.image ? (
           <img
             src={config.image}
             alt=""
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', inset: 0 }}
           />
+        ) : (
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#999', fontSize: 11 }}>
+            右侧图片
+          </div>
         )}
       </div>
     </div>

@@ -35,15 +35,14 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
         {/* Large item - spans 2 cols and 2 rows */}
         {largeItem && (() => {
           const url = getLinkUrl(largeItem.link);
-          const radiusStyle = getRadiusStyle((largeItem as any).imageRadius);
+          const radiusStyle = getRadiusStyle(largeItem.imageRadius);
           const inner = (
-            <div className="md:col-span-2 md:row-span-2 h-full bg-surface rounded-lg relative overflow-hidden group cursor-pointer border border-outline-variant/30">
+            <div className="md:col-span-2 md:row-span-2 h-full bg-surface relative overflow-hidden group cursor-pointer border border-outline-variant/30" style={{ borderRadius: radiusStyle }}>
               {largeItem.image && (
                 <img
                   src={largeItem.image}
                   alt={largeItem.title}
                   className="absolute inset-0 w-full h-full object-cover mix-blend-multiply opacity-90 transition-transform duration-700 group-hover:scale-105"
-                  style={{ borderRadius: radiusStyle }}
                 />
               )}
               {!largeItem.image && (
@@ -64,7 +63,7 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
         {/* Other items - 右侧小卡片 */}
         {otherItems.map((item) => {
           const url = getLinkUrl(item.link);
-          const radiusStyle = getRadiusStyle((item as any).imageRadius);
+          const radiusStyle = getRadiusStyle(item.imageRadius);
           const inner = (
             <div className="bg-surface rounded-lg relative overflow-hidden group cursor-pointer border border-outline-variant/30 flex flex-col items-center justify-center p-6">
               {item.image ? (
