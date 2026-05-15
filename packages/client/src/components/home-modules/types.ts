@@ -154,8 +154,9 @@ export interface ProductShowcaseModule {
 // ===== Spacer (空白占位) =====
 export interface SpacerConfig {
   height: number;
+  mobileHeight?: number;
+  backgroundColor?: string;
 }
-
 export interface SpacerModule {
   type: 'spacer';
   id: string;

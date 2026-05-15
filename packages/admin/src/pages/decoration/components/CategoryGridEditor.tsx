@@ -1,5 +1,5 @@
 import React from 'react';
-import { Input, Button } from 'antd';
+import { Input, Button, Select } from 'antd';
 import { PlusOutlined, DeleteOutlined, PictureOutlined } from '@ant-design/icons';
 import type { CategoryGridModule, CategoryGridItem } from '../types';
 import LinkConfigPicker from './LinkConfigPicker';
@@ -54,6 +54,11 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
         />
       </div>
 
+      {/* 布局说明 */}
+      <div style={{ marginBottom: 12, padding: '8px 12px', background: '#f6f6f6', borderRadius: 6, fontSize: 12, color: '#666' }}>
+        💡 推荐布局：1 个大卡片 (2×2) + 2 个小卡片 (1×1)，形成 Bento 网格效果
+      </div>
+
       {/* 网格项 */}
       <div style={{ marginBottom: 8, fontSize: 13, fontWeight: 500 }}>网格项 ({config.items.length})</div>
       {config.items.map((item, idx) => (
@@ -64,7 +69,7 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
             borderRadius: 8,
             padding: 12,
             marginBottom: 12,
-            background: '#fafafa',
+            background: item.size === 'large' ? '#f0f7ff' : '#fafafa',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -77,6 +82,21 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
               danger
               icon={<DeleteOutlined />}
               onClick={() => removeItem(item.id)}
+            />
+          </div>
+
+          {/* 尺寸选择 */}
+          <div style={{ marginBottom: 8 }}>
+            <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>卡片尺寸</div>
+            <Select
+              size="small"
+              value={item.size}
+              onChange={(val) => updateItem(item.id, { size: val })}
+              style={{ width: '100%' }}
+              options={[
+                { value: 'large', label: '大 (2×2) — 左侧主图' },
+                { value: 'small', label: '小 (1×1) — 右侧副图' },
+              ]}
             />
           </div>
 

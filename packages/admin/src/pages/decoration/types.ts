@@ -145,6 +145,8 @@ export interface SpacerModule {
   visible: boolean;
   config: {
     height: number; // px
+    mobileHeight?: number; // 移动端高度，不设则等于 height
+    backgroundColor?: string; // 背景颜色，默认白色
   };
 }
 
@@ -330,6 +332,7 @@ export function createDefaultModule(type: DecorationModule['type']): DecorationM
         visible: true,
         config: {
           height: 40,
+          backgroundColor: "#ffffff",
         },
       };
   }
