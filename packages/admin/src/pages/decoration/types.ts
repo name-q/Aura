@@ -145,7 +145,6 @@ export interface SpacerModule {
   visible: boolean;
   config: {
     height: number; // px
-    mobileHeight?: number; // 移动端高度，不设则等于 height
     backgroundColor?: string; // 背景颜色，默认白色
   };
 }
@@ -189,7 +188,7 @@ export const MODULE_TYPES: ModuleTypeMeta[] = [
   { type: 'new_arrivals', name: '新品速递', icon: 'sparkles', description: '横向滚动商品卡片' },
   { type: 'product_grid', name: '商品推荐', icon: 'package', description: '6列响应式商品网格' },
   { type: 'product_showcase', name: '精选单品', icon: 'star', description: '4列白底产品图风格' },
-  { type: 'spacer', name: '空白间距', icon: 'minus', description: '可调高度的空白占位区域' },
+  { type: 'spacer', name: '留白', icon: 'minus', description: '可调高度和颜色的留白区域' },
 ];
 
 // 创建默认模块
@@ -328,7 +327,7 @@ export function createDefaultModule(type: DecorationModule['type']): DecorationM
       return {
         type: 'spacer',
         id,
-        title: '空白间距',
+        title: '留白',
         visible: true,
         config: {
           height: 40,

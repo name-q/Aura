@@ -18,7 +18,7 @@ const SpacerEditor: React.FC<Props> = ({ module, onChange }) => {
     <div className="editor-section">
       {/* 高度 */}
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 12, color: '#999', marginBottom: 8 }}>间距高度 (px)</div>
+        <div style={{ fontSize: 12, color: '#999', marginBottom: 8 }}>高度 (px)</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Slider
             min={8}
@@ -33,29 +33,6 @@ const SpacerEditor: React.FC<Props> = ({ module, onChange }) => {
             max={200}
             value={config.height}
             onChange={(v) => v && updateConfig({ height: v })}
-            style={{ width: 70 }}
-          />
-        </div>
-      </div>
-
-      {/* 移动端高度 */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 12, color: '#999', marginBottom: 8 }}>移动端高度 (px，留空则与桌面端一致)</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Slider
-            min={0}
-            max={200}
-            value={config.mobileHeight ?? 0}
-            onChange={(v) => updateConfig({ mobileHeight: v || undefined })}
-            style={{ flex: 1 }}
-          />
-          <InputNumber
-            size="small"
-            min={0}
-            max={200}
-            value={config.mobileHeight ?? undefined}
-            placeholder="同上"
-            onChange={(v) => updateConfig({ mobileHeight: v || undefined })}
             style={{ width: 70 }}
           />
         </div>
@@ -93,7 +70,7 @@ const SpacerEditor: React.FC<Props> = ({ module, onChange }) => {
             fontSize: 11,
           }}
         >
-          {config.height}px{config.mobileHeight ? ` / 移动端 ${config.mobileHeight}px` : ''}
+          {config.height}px
         </div>
       </div>
     </div>
