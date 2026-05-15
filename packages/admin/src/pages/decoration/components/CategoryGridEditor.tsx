@@ -28,7 +28,7 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
   const items = config.items.length === 3
     ? config.items
     : [
-        config.items[0] || { id: crypto.randomUUID(), title: '', subtitle: '', image: '', size: 'large' as const, link: { type: 'none' as const, value: '' } },
+        config.items[0] || { id: crypto.randomUUID(), title: '', subtitle: '', tag: '', image: '', size: 'large' as const, link: { type: 'none' as const, value: '' } },
         config.items[1] || { id: crypto.randomUUID(), title: '', subtitle: '', image: '', size: 'small' as const, link: { type: 'none' as const, value: '' } },
         config.items[2] || { id: crypto.randomUUID(), title: '', subtitle: '', image: '', size: 'small' as const, link: { type: 'none' as const, value: '' } },
       ];
@@ -97,6 +97,19 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
               </div>
             )}
           </div>
+
+          {/* 大卡片专属：标签 */}
+          {idx === 0 && (
+            <div style={{ marginBottom: 8 }}>
+              <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>标签（左下角小标签）</div>
+              <Input
+                size="small"
+                placeholder="如：核心设备"
+                value={item.tag || ''}
+                onChange={(e) => updateItem(item.id, { tag: e.target.value })}
+              />
+            </div>
+          )}
 
           {/* 标题 */}
           <div style={{ marginBottom: 8 }}>

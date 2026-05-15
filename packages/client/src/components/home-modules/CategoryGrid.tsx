@@ -12,9 +12,9 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
 
   if (!items.length) return null;
 
-  // Split items by size
-  const largeItems = items.filter((i) => i.size === 'large');
-  const smallItems = items.filter((i) => i.size !== 'large');
+  // Fixed layout: first item is large, rest are small
+  const largeItem = items[0];
+  const smallItems = items.slice(1, 3);
 
   const renderLargeCard = (item: (typeof items)[0]) => (
     <div className="h-full bg-surface rounded-lg relative overflow-hidden group cursor-pointer border border-outline-variant/30">
@@ -28,12 +28,14 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
         <div className="absolute inset-0 bg-gradient-to-br from-gray-200 to-gray-300" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-surface/80 to-transparent flex flex-col justify-end p-6 md:p-8">
-        <span className="font-caption text-caption bg-surface-container-lowest px-2 py-1 inline-block w-max mb-2 rounded-sm">
-          {item.subtitle || '精选分类'}
-        </span>
+        {item.tag && (
+          <span className="font-caption text-caption bg-surface-container-lowest px-2 py-1 inline-block w-max mb-2 rounded-sm">
+            {item.tag}
+          </span>
+        )}
         <h3 className="font-h3 text-h3 text-primary mb-1">{item.title}</h3>
         {item.subtitle && (
-          <p className="font-body-md text-body-md text-on-surface-variant hidden md:block">
+          <p className="font-body-md text-body-md text-on-surface-variant">
             {item.subtitle}
           </p>
         )}
@@ -80,10 +82,8 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
     <section>
       <h2 className="font-h2 text-h2 text-primary mb-4 md:mb-[16px]">{sectionTitle}</h2>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 auto-rows-[200px] md:auto-rows-[240px]">
-        {/* Large items - spans 2 cols and 2 rows on desktop */}
-        {largeItems.map((item) =>
-          renderCard(item, 'md:col-span-2 md:row-span-2')
-        )}
+        {/* Large item - spans 2 cols and 2 rows on desktop */}
+        {largeItem && renderCard(largeItem, 'md:col-span-2 md:row-span-2')}
 
         {/* Small items - 右侧小卡片 */}
         {smallItems.map((item) => renderCard(item))}

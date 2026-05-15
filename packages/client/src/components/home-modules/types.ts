@@ -55,6 +55,7 @@ export interface HeroBannerTextModule {
 
 // ===== Category Grid (Bento) =====
 export interface CategoryGridItem {
+  tag?: string;
   id: string;
   title: string;
   subtitle: string;
@@ -225,7 +226,7 @@ export const DEFAULT_HOME_MODULES: HomeModule[] = [
     config: {
       sectionTitle: '大类精选',
       items: [
-        { id: 'default-cat-1', title: '办公设备', subtitle: '企业核心设备一站采购', image: '', size: 'large', link: { type: 'category', value: '' } },
+        { id: 'default-cat-1', title: '办公设备', subtitle: '企业核心设备一站采购', tag: '核心设备', image: '', size: 'large', link: { type: 'category', value: '' } },
         { id: 'default-cat-2', title: '打印耗材', subtitle: '', image: '', size: 'small', link: { type: 'category', value: '' } },
         { id: 'default-cat-3', title: '办公家具', subtitle: '', image: '', size: 'small', link: { type: 'category', value: '' } },
       ],

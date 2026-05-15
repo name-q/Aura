@@ -209,6 +209,9 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
               <div className="preview-bento-placeholder" />
             )}
             <div className="preview-bento-label">
+              {largeItem.tag && (
+                <span style={{ fontSize: 10, background: "#fff", padding: "2px 6px", borderRadius: 2, marginBottom: 4, display: "inline-block" }}>{largeItem.tag}</span>
+              )}
               <span className="preview-bento-label-title">{largeItem.title}</span>
               {largeItem.subtitle && (
                 <span className="preview-bento-label-desc">{largeItem.subtitle}</span>
