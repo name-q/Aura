@@ -562,6 +562,20 @@ model PageVersion {
   @@map("page_versions")
 }
 
+// ==================== 首页模板 ====================
+
+model HomeTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  thumbnail   String?
+  modules     Json     @default("[]")
+  isActive    Boolean  @default(false) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("home_templates")
+}
 // ==================== 素材管理 ====================
 
 model AssetFolder {

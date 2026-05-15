@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { pageConfigService } from '../services/pageConfig.service.js';
+import { validateService } from '../services/validate.service.js';
 import { authenticate } from '../middlewares/auth.js';
 import { success, fail, paginated } from '../utils/response.js';
 
@@ -67,6 +68,16 @@ router.post('/:id/publish', async (req: Request, res: Response) => {
     const operator = (req as any).user?.realName || (req as any).user?.username || 'system';
     const config = await pageConfigService.publish(req.params.id, operator);
     success(res, config, '发布成功');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// 引用完整性校验
+router.post('/:id/validate', async (req: Request, res: Response) => {
+  try {
+    const result = await validateService.validatePageConfig(req.params.id);
+    success(res, result);
   } catch (e: any) {
     fail(res, e.message, 500);
   }

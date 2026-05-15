@@ -2,36 +2,36 @@ import request from './request';
 import type { DecorationModule } from '@/pages/decoration/types';
 
 export function getPageConfigs() {
-  return request.get('/admin/page-configs');
+  return request.get('/page-configs');
 }
 
 export function getPageConfig(id: string) {
-  return request.get(`/admin/page-configs/${id}`);
+  return request.get(`/page-configs/${id}`);
 }
 
 export function createPageConfig(data: { name: string; modules: DecorationModule[] }) {
-  return request.post('/admin/page-configs', data);
+  return request.post('/page-configs', data);
 }
 
 export function updatePageConfig(id: string, data: { name?: string; modules?: DecorationModule[] }) {
-  return request.put(`/admin/page-configs/${id}`, data);
+  return request.put(`/page-configs/${id}`, data);
 }
 
 export function publishPageConfig(id: string) {
-  return request.post(`/admin/page-configs/${id}/publish`);
+  return request.post(`/page-configs/${id}/publish`);
 }
 
 export function getPageVersions(id: string) {
-  return request.get(`/admin/page-configs/${id}/versions`);
+  return request.get(`/page-configs/${id}/versions`);
 }
 
 export function restoreVersion(id: string, versionId: string) {
-  return request.post(`/admin/page-configs/${id}/versions/${versionId}/restore`);
+  return request.post(`/page-configs/${id}/versions/${versionId}/restore`);
 }
 
 // 获取分类列表（用于选择器）
 export function getCategories() {
-  return request.get('/admin/categories');
+  return request.get('/categories');
 }
 
 // 获取商品列表（用于手动选择）

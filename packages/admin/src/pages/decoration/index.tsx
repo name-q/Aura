@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Button, message, Space, Empty } from 'antd';
+import { Button, message, Space, Empty, Badge, Tooltip, Popover } from 'antd';
 import {
   PlusOutlined,
   SaveOutlined,
@@ -8,6 +8,7 @@ import {
   EyeInvisibleOutlined,
   DeleteOutlined,
   HolderOutlined,
+  WarningOutlined,
 } from '@ant-design/icons';
 import { Image, Grid2x2, Package, Sparkles, LayoutTemplate, Navigation, Star } from 'lucide-react';
 import {
@@ -39,6 +40,7 @@ import NewArrivalsEditor from './components/NewArrivalsEditor';
 import ProductGridEditor from './components/ProductGridEditor';
 import ProductShowcaseEditor from './components/ProductShowcaseEditor';
 import { getPageConfigs, createPageConfig, updatePageConfig, publishPageConfig } from '@/services/decoration';
+import { validatePageConfig } from '@/services/template';
 import './index.less';
 
 const MODULE_ICON_MAP: Record<string, React.ReactNode> = {
@@ -61,10 +63,20 @@ const MODULE_LABEL_MAP: Record<string, string> = {
   product_showcase: '精选单品',
 };
 
+interface ValidationIssue {
+  moduleIndex: number;
+  moduleType: string;
+  field: string;
+  type: string;
+  message: string;
+  refId: string;
+}
+
 // 可排序模块项
 interface SortableModuleItemProps {
   module: DecorationModule;
   isSelected: boolean;
+  issues?: ValidationIssue[];
   onSelect: () => void;
   onToggleVisible: () => void;
   onDelete: () => void;
@@ -73,6 +85,7 @@ interface SortableModuleItemProps {
 const SortableModuleItem: React.FC<SortableModuleItemProps> = ({
   module,
   isSelected,
+  issues = [],
   onSelect,
   onToggleVisible,
   onDelete,
@@ -99,6 +112,30 @@ const SortableModuleItem: React.FC<SortableModuleItemProps> = ({
         <span className="module-title">{module.title || MODULE_LABEL_MAP[module.type]}</span>
       </div>
       <div className="module-list-item-actions">
+        {issues.length > 0 && (
+          <Popover
+            content={
+              <div style={{ maxWidth: 280 }}>
+                {issues.map((issue, idx) => (
+                  <div key={idx} style={{ fontSize: 12, marginBottom: 4, color: '#d4380d' }}>
+                    • {issue.message}（{issue.field}）
+                  </div>
+                ))}
+              </div>
+            }
+            title="引用失效"
+            trigger="click"
+          >
+            <Badge count={issues.length} size="small" offset={[-2, 2]}>
+              <Button
+                type="text"
+                size="small"
+                icon={<WarningOutlined style={{ color: '#faad14' }} />}
+                onClick={(e) => e.stopPropagation()}
+              />
+            </Badge>
+          </Popover>
+        )}
         <Button
           type="text"
           size="small"
@@ -124,6 +161,7 @@ const DecorationPage: React.FC = () => {
   const [pageConfigId, setPageConfigId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [validationIssues, setValidationIssues] = useState<ValidationIssue[]>([]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -145,6 +183,8 @@ const DecorationPage: React.FC = () => {
         const mods = Array.isArray(config.modules) ? config.modules : [];
         if (mods.length > 0) {
           setModules(mods);
+          // 自动校验引用完整性
+          runValidation(config.id);
           return;
         }
       }
@@ -153,6 +193,26 @@ const DecorationPage: React.FC = () => {
     }
     // 无配置时使用默认模板
     setModules(DEFAULT_HOME_TEMPLATE);
+  };
+
+  // 引用完整性校验
+  const runValidation = async (configId: string) => {
+    try {
+      const res = await validatePageConfig(configId);
+      const data = res.data;
+      if (data && !data.valid) {
+        setValidationIssues(data.issues || []);
+      } else {
+        setValidationIssues([]);
+      }
+    } catch {
+      // 校验失败不阻断使用
+    }
+  };
+
+  // 获取某个模块的校验问题
+  const getModuleIssues = (moduleIndex: number): ValidationIssue[] => {
+    return validationIssues.filter((issue) => issue.moduleIndex === moduleIndex);
   };
 
   const selectedModule = modules.find((m) => m.id === selectedId) || null;
@@ -199,6 +259,8 @@ const DecorationPage: React.FC = () => {
         if (id) setPageConfigId(id);
       }
       message.success('保存成功');
+      // 保存后重新校验
+      if (pageConfigId) runValidation(pageConfigId);
     } catch (err: any) {
       message.error(err?.message || '保存失败');
     } finally {
@@ -264,6 +326,15 @@ const DecorationPage: React.FC = () => {
       <div className="decoration-toolbar">
         <h2 className="decoration-title">首页装修</h2>
         <Space>
+          {validationIssues.length > 0 && (
+            <Tooltip title={`${validationIssues.length} 个引用失效，请检查模块配置`}>
+              <Badge count={validationIssues.length} size="small">
+                <Button icon={<WarningOutlined />} danger ghost size="small">
+                  引用异常
+                </Button>
+              </Badge>
+            </Tooltip>
+          )}
           <Button icon={<SaveOutlined />} onClick={handleSave} loading={saving}>
             保存草稿
           </Button>
@@ -283,11 +354,12 @@ const DecorationPage: React.FC = () => {
           <div className="module-list-body">
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={modules.map((m) => m.id)} strategy={verticalListSortingStrategy}>
-                {modules.map((module) => (
+                {modules.map((module, index) => (
                   <SortableModuleItem
                     key={module.id}
                     module={module}
                     isSelected={selectedId === module.id}
+                    issues={getModuleIssues(index)}
                     onSelect={() => setSelectedId(module.id)}
                     onToggleVisible={() => handleToggleVisible(module.id)}
                     onDelete={() => handleDeleteModule(module.id)}
