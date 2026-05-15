@@ -9,7 +9,7 @@ import {
   DeleteOutlined,
   HolderOutlined,
 } from '@ant-design/icons';
-import { Image, Grid2x2, Package } from 'lucide-react';
+import { Image, Grid2x2, Package, Sparkles } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -28,24 +28,28 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { DecorationModule } from './types';
+import { DEFAULT_HOME_TEMPLATE } from './types';
 import AddModuleModal from './components/AddModuleModal';
 import PhonePreview from './components/PhonePreview';
-import BannerEditor from './components/BannerEditor';
-import CategoryNavEditor from './components/CategoryNavEditor';
-import ProductEditor from './components/ProductEditor';
+import HeroBannerEditor from './components/HeroBannerEditor';
+import CategoryGridEditor from './components/CategoryGridEditor';
+import NewArrivalsEditor from './components/NewArrivalsEditor';
+import ProductGridEditor from './components/ProductGridEditor';
 import { getPageConfigs, createPageConfig, updatePageConfig, publishPageConfig } from '@/services/decoration';
 import './index.less';
 
 const MODULE_ICON_MAP: Record<string, React.ReactNode> = {
-  banner: <Image size={14} />,
-  categoryNav: <Grid2x2 size={14} />,
-  product: <Package size={14} />,
+  hero_banner: <Image size={14} />,
+  category_grid: <Grid2x2 size={14} />,
+  new_arrivals: <Sparkles size={14} />,
+  product_grid: <Package size={14} />,
 };
 
 const MODULE_LABEL_MAP: Record<string, string> = {
-  banner: '轮播图',
-  categoryNav: '金刚区',
-  product: '商品推荐',
+  hero_banner: 'Hero Banner',
+  category_grid: '大类精选',
+  new_arrivals: '新品速递',
+  product_grid: '商品推荐',
 };
 
 // 可排序模块项
@@ -129,11 +133,17 @@ const DecorationPage: React.FC = () => {
       if (Array.isArray(list) && list.length > 0) {
         const config = list[0];
         setPageConfigId(config.id);
-        setModules(Array.isArray(config.modules) ? config.modules : []);
+        const mods = Array.isArray(config.modules) ? config.modules : [];
+        if (mods.length > 0) {
+          setModules(mods);
+          return;
+        }
       }
     } catch {
       // 首次使用，无配置
     }
+    // 无配置时使用默认模板
+    setModules(DEFAULT_HOME_TEMPLATE);
   };
 
   const selectedModule = modules.find((m) => m.id === selectedId) || null;
@@ -220,12 +230,14 @@ const DecorationPage: React.FC = () => {
     }
 
     switch (selectedModule.type) {
-      case 'banner':
-        return <BannerEditor module={selectedModule} onChange={handleModuleChange} />;
-      case 'categoryNav':
-        return <CategoryNavEditor module={selectedModule} onChange={handleModuleChange} />;
-      case 'product':
-        return <ProductEditor module={selectedModule} onChange={handleModuleChange} />;
+      case 'hero_banner':
+        return <HeroBannerEditor module={selectedModule} onChange={handleModuleChange} />;
+      case 'category_grid':
+        return <CategoryGridEditor module={selectedModule} onChange={handleModuleChange} />;
+      case 'new_arrivals':
+        return <NewArrivalsEditor module={selectedModule} onChange={handleModuleChange} />;
+      case 'product_grid':
+        return <ProductGridEditor module={selectedModule} onChange={handleModuleChange} />;
       default:
         return null;
     }

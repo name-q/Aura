@@ -1,5 +1,13 @@
-import React from 'react';
-import type { DecorationModule, BannerModule, CategoryNavModule, ProductModule } from '../types';
+import React, { useState } from 'react';
+import { Tooltip } from 'antd';
+import { Monitor, Smartphone } from 'lucide-react';
+import type {
+  DecorationModule,
+  HeroBannerModule,
+  CategoryGridModule,
+  NewArrivalsModule,
+  ProductGridModule,
+} from '../types';
 import './PhonePreview.less';
 
 interface PhonePreviewProps {
@@ -8,36 +16,37 @@ interface PhonePreviewProps {
   onSelect: (id: string) => void;
 }
 
-// 轮播图预览
-const BannerPreview: React.FC<{ module: BannerModule }> = ({ module }) => {
-  const { config } = module;
-  const firstItem = config.items[0];
+type PreviewMode = 'pc' | 'mobile';
 
-  if (!config.items.length) {
+// ===== Hero Banner Preview =====
+const HeroBannerPreview: React.FC<{ module: HeroBannerModule; mode: PreviewMode }> = ({ module, mode }) => {
+  const { config } = module;
+  const slide = config.slides[0];
+
+  if (!config.slides.length) {
     return (
-      <div className="preview-banner preview-empty">
-        <span>轮播图 - 请添加图片</span>
+      <div className={`preview-hero-banner preview-empty ${mode === 'pc' ? 'preview-hero-pc' : 'preview-hero-mobile'}`}>
+        <span>Hero Banner - 请添加幻灯片</span>
       </div>
     );
   }
 
+  const bgStyle: React.CSSProperties = slide.image
+    ? { backgroundImage: `url('${slide.image}')`, backgroundSize: 'cover', backgroundPosition: 'center' }
+    : { background: 'linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%)' };
+
   return (
-    <div className="preview-banner">
-      {firstItem.image ? (
-        <img src={firstItem.image} alt={firstItem.title} />
-      ) : (
-        <div className="preview-banner-placeholder" />
-      )}
-      {firstItem.title && (
-        <div className="preview-banner-overlay">
-          <h3>{firstItem.title}</h3>
-          {firstItem.subtitle && <p>{firstItem.subtitle}</p>}
-        </div>
-      )}
-      {config.items.length > 1 && (
-        <div className="preview-banner-dots">
-          {config.items.map((item, i) => (
-            <span key={item.id} className={i === 0 ? 'active' : ''} />
+    <div className={`preview-hero-banner ${mode === 'pc' ? 'preview-hero-pc' : 'preview-hero-mobile'}`} style={bgStyle}>
+      <div className="preview-hero-overlay" />
+      <div className="preview-hero-content">
+        {slide.title && <h3 className="preview-hero-title">{slide.title}</h3>}
+        {slide.subtitle && <p className="preview-hero-subtitle">{slide.subtitle}</p>}
+        {slide.ctaText && <span className="preview-hero-cta">{slide.ctaText}</span>}
+      </div>
+      {config.slides.length > 1 && (
+        <div className="preview-hero-dots">
+          {config.slides.map((_, i) => (
+            <span key={i} className={i === 0 ? 'active' : ''} />
           ))}
         </div>
       )}
@@ -45,71 +54,126 @@ const BannerPreview: React.FC<{ module: BannerModule }> = ({ module }) => {
   );
 };
 
-// 金刚区预览
-const CategoryNavPreview: React.FC<{ module: CategoryNavModule }> = ({ module }) => {
+// ===== Category Grid Preview =====
+const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewMode }> = ({ module, mode }) => {
   const { config } = module;
 
   if (!config.items.length) {
     return (
-      <div className="preview-category-nav preview-empty">
-        <span>金刚区 - 请添加导航项</span>
+      <div className="preview-section preview-empty">
+        <span>大类精选 - 请添加网格项</span>
       </div>
     );
   }
 
+  const largeItem = config.items.find((i) => i.size === 'large');
+  const otherItems = config.items.filter((i) => i.size !== 'large');
+
   return (
-    <div className="preview-category-nav" style={{ gridTemplateColumns: `repeat(${config.columns}, 1fr)` }}>
-      {config.items.map((item) => (
-        <div key={item.id} className="preview-nav-item">
-          {config.style === 'image' && item.image ? (
-            <img src={item.image} alt={item.name} className="preview-nav-img" />
-          ) : (
-            <div className="preview-nav-icon" />
-          )}
-          <span className="preview-nav-name">{item.name || '未命名'}</span>
+    <div className="preview-section">
+      <h4 className="preview-section-title">{config.sectionTitle}</h4>
+      <div className={`preview-bento-grid ${mode === 'pc' ? 'preview-bento-pc' : ''}`}>
+        {largeItem && (
+          <div className="preview-bento-large">
+            {largeItem.image ? (
+              <img src={largeItem.image} alt={largeItem.title} />
+            ) : (
+              <div className="preview-bento-placeholder" />
+            )}
+            <div className="preview-bento-label">
+              <span>{largeItem.title}</span>
+            </div>
+          </div>
+        )}
+        <div className="preview-bento-small-group">
+          {otherItems.map((item) => (
+            <div key={item.id} className="preview-bento-small">
+              {item.image ? (
+                <img src={item.image} alt={item.title} />
+              ) : (
+                <div className="preview-bento-icon" />
+              )}
+              <span className="preview-bento-name">{item.title}</span>
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
     </div>
   );
 };
 
-// 商品推荐预览
-const ProductPreview: React.FC<{ module: ProductModule }> = ({ module }) => {
+// ===== New Arrivals Preview =====
+const NewArrivalsPreview: React.FC<{ module: NewArrivalsModule; mode: PreviewMode }> = ({ module }) => {
   const { config } = module;
-  const sourceLabel = { hot: '热门', new: '新品', category: '分类', manual: '手动' }[config.source];
+  const sourceLabel = config.source === 'new' ? '最新上架' : '指定分类';
 
   return (
-    <div className="preview-product">
-      <div className="preview-product-header">
-        <h4>{module.title}</h4>
-        <span className="preview-product-more">查看全部 →</span>
+    <div className="preview-section">
+      <div className="preview-section-header">
+        <h4 className="preview-section-title">{config.sectionTitle}</h4>
+        <span className="preview-view-all">查看全部 →</span>
       </div>
-      <div className="preview-product-grid" style={{ gridTemplateColumns: `repeat(${config.columns}, 1fr)` }}>
-        {Array.from({ length: Math.min(config.limit, 4) }).map((_, i) => (
-          <div key={i} className="preview-product-card">
-            <div className="preview-product-img" />
-            <div className="preview-product-info">
-              <span className="preview-product-name">商品名称</span>
-              {config.showPrice && <span className="preview-product-price">¥99.00</span>}
+      <div className="preview-scroll-cards">
+        {Array.from({ length: Math.min(config.limit, 3) }).map((_, i) => (
+          <div key={i} className="preview-scroll-card">
+            <div className="preview-scroll-card-img" />
+            <div className="preview-scroll-card-tag">分类</div>
+            <div className="preview-scroll-card-name">商品名称</div>
+            <div className="preview-scroll-card-bottom">
+              <span className="preview-scroll-card-price">¥99.00</span>
+              <span className="preview-scroll-card-add">+</span>
             </div>
           </div>
         ))}
       </div>
-      <div className="preview-product-source">数据来源: {sourceLabel}</div>
+      <div className="preview-source-tag">来源: {sourceLabel} · 最多{config.limit}个</div>
+    </div>
+  );
+};
+
+// ===== Product Grid Preview =====
+const ProductGridPreview: React.FC<{ module: ProductGridModule; mode: PreviewMode }> = ({ module, mode }) => {
+  const { config } = module;
+  const sourceLabel = { hot: '热门', new: '新品', category: '分类', manual: '手动' }[config.source];
+  const cols = mode === 'pc' ? 4 : 2;
+
+  return (
+    <div className="preview-section">
+      <div className="preview-section-header">
+        <h4 className="preview-section-title">{config.sectionTitle}</h4>
+        <span className="preview-view-all">查看全部 →</span>
+      </div>
+      <div className="preview-product-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+        {Array.from({ length: Math.min(config.limit, mode === 'pc' ? 8 : 4) }).map((_, i) => (
+          <div key={i} className="preview-product-card">
+            <div className="preview-product-img" />
+            <div className="preview-product-info">
+              <span className="preview-product-cat">分类 · 品牌</span>
+              <span className="preview-product-name">商品名称</span>
+              <span className="preview-product-price">¥99.00</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="preview-source-tag">来源: {sourceLabel} · 最多{config.limit}个</div>
     </div>
   );
 };
 
 const PhonePreview: React.FC<PhonePreviewProps> = ({ modules, selectedId, onSelect }) => {
+  const [mode, setMode] = useState<PreviewMode>('pc');
+
   const renderModule = (module: DecorationModule) => {
     if (!module.visible) return null;
     switch (module.type) {
-      case 'banner':
-        return <BannerPreview module={module} />;
-      case 'categoryNav':
-        return <CategoryNavPreview module={module} />;
-      case 'product':
-        return <ProductPreview module={module} />;
+      case 'hero_banner':
+        return <HeroBannerPreview module={module} mode={mode} />;
+      case 'category_grid':
+        return <CategoryGridPreview module={module} mode={mode} />;
+      case 'new_arrivals':
+        return <NewArrivalsPreview module={module} mode={mode} />;
+      case 'product_grid':
+        return <ProductGridPreview module={module} mode={mode} />;
       default:
         return null;
     }
@@ -117,24 +181,46 @@ const PhonePreview: React.FC<PhonePreviewProps> = ({ modules, selectedId, onSele
 
   return (
     <div className="phone-preview-wrapper">
-      <div className="phone-frame">
-        {/* 状态栏 */}
-        <div className="phone-status-bar">
-          <span className="phone-time">9:41</span>
-          <div className="phone-status-icons">
-            <span>●●●●</span>
-          </div>
-        </div>
-        {/* 顶部导航 */}
-        <div className="phone-header">
-          <span className="phone-logo">AURA</span>
-          <div className="phone-header-icons">
+      {/* Mode toggle */}
+      <div className="preview-mode-toggle">
+        <Tooltip title="PC 预览">
+          <button
+            className={`preview-mode-btn ${mode === 'pc' ? 'active' : ''}`}
+            onClick={() => setMode('pc')}
+          >
+            <Monitor size={16} />
+          </button>
+        </Tooltip>
+        <Tooltip title="手机预览">
+          <button
+            className={`preview-mode-btn ${mode === 'mobile' ? 'active' : ''}`}
+            onClick={() => setMode('mobile')}
+          >
+            <Smartphone size={16} />
+          </button>
+        </Tooltip>
+      </div>
+
+      {/* Preview frame */}
+      <div className={`preview-frame ${mode === 'pc' ? 'preview-frame-pc' : 'preview-frame-mobile'}`}>
+        {/* Header */}
+        <div className="preview-header">
+          <span className="preview-logo">Aura (灵光)</span>
+          {mode === 'pc' && (
+            <div className="preview-nav-links">
+              <span>首页</span>
+              <span>分类</span>
+              <span>采购单</span>
+            </div>
+          )}
+          <div className="preview-header-icons">
             <span>🔍</span>
             <span>🛒</span>
           </div>
         </div>
-        {/* 模块内容 */}
-        <div className="phone-content">
+
+        {/* Content */}
+        <div className="preview-content">
           {modules.length === 0 && (
             <div className="phone-empty">
               <p>暂无模块</p>

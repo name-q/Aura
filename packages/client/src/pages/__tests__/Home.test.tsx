@@ -2,22 +2,25 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Home from '../Home/index';
+import api from '../../services/api';
 import { productService } from '../../services/product';
 import type { Product } from '../../types';
+
+// Mock api
+vi.mock('../../services/api', () => ({
+  default: {
+    get: vi.fn(),
+  },
+}));
 
 // Mock the product service
 vi.mock('../../services/product', () => ({
   productService: {
     getHotProducts: vi.fn(),
     getNewProducts: vi.fn(),
+    getProducts: vi.fn(),
+    getCategories: vi.fn(),
   },
-}));
-
-// Mock the ProductCard component to simplify testing
-vi.mock('../../components/ProductCard', () => ({
-  default: ({ product }: { product: Product }) => (
-    <div data-testid={`product-card-${product.id}`}>{product.name}</div>
-  ),
 }));
 
 // Mock Icon component
@@ -76,36 +79,55 @@ const renderHome = () => {
 describe('Home Page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Default: no page config, falls back to default template
+    vi.mocked(api.get).mockRejectedValue(new Error('No config'));
+    vi.mocked(productService.getHotProducts).mockResolvedValue(mockProducts);
+    vi.mocked(productService.getNewProducts).mockResolvedValue(mockProducts);
   });
 
   it('should show loading spinner initially', () => {
-    vi.mocked(productService.getHotProducts).mockReturnValue(new Promise(() => {})); // never resolves
-    vi.mocked(productService.getNewProducts).mockReturnValue(new Promise(() => {}));
+    vi.mocked(api.get).mockReturnValue(new Promise(() => {})); // never resolves
 
     renderHome();
 
-    // Loading spinner should be visible (the animate-spin div)
     const spinner = document.querySelector('.animate-spin');
     expect(spinner).toBeInTheDocument();
   });
 
-  it('should render products after loading', async () => {
-    vi.mocked(productService.getHotProducts).mockResolvedValue(mockProducts);
-    vi.mocked(productService.getNewProducts).mockResolvedValue(mockProducts);
-
+  it('should render default template when no config exists', async () => {
     renderHome();
 
     await waitFor(() => {
-      // Products appear in both hot and new sections, use testid
-      expect(screen.getAllByTestId(/product-card-p1/).length).toBeGreaterThanOrEqual(1);
-      expect(screen.getAllByTestId(/product-card-p2/).length).toBeGreaterThanOrEqual(1);
+      // Default template has "企业采购季" in hero banner
+      expect(screen.getByText('企业采购季')).toBeInTheDocument();
     });
   });
 
-  it('should render hot products section with title', async () => {
-    vi.mocked(productService.getHotProducts).mockResolvedValue(mockProducts);
-    vi.mocked(productService.getNewProducts).mockResolvedValue([]);
+  it('should render hero banner with CTA button', async () => {
+    renderHome();
 
+    await waitFor(() => {
+      expect(screen.getByText('立即选购')).toBeInTheDocument();
+    });
+  });
+
+  it('should render category grid section', async () => {
+    renderHome();
+
+    await waitFor(() => {
+      expect(screen.getByText('大类精选')).toBeInTheDocument();
+    });
+  });
+
+  it('should render new arrivals section', async () => {
+    renderHome();
+
+    await waitFor(() => {
+      expect(screen.getByText('新品速递')).toBeInTheDocument();
+    });
+  });
+
+  it('should render product grid section', async () => {
     renderHome();
 
     await waitFor(() => {
@@ -113,54 +135,41 @@ describe('Home Page', () => {
     });
   });
 
-  it('should render new products section with title', async () => {
-    vi.mocked(productService.getHotProducts).mockResolvedValue([]);
-    vi.mocked(productService.getNewProducts).mockResolvedValue(mockProducts);
+  it('should use decoration config when available', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      modules: [
+        {
+          type: 'hero_banner',
+          id: 'test-hero',
+          title: 'Hero',
+          visible: true,
+          config: {
+            autoPlay: false,
+            interval: 5,
+            slides: [
+              { id: 's1', image: '', title: '自定义标题', subtitle: '自定义描述', ctaText: '点击', ctaLink: { type: 'none', value: '' } },
+            ],
+          },
+        },
+      ],
+    });
 
     renderHome();
 
     await waitFor(() => {
-      expect(screen.getByText('新品上架')).toBeInTheDocument();
+      expect(screen.getByText('自定义标题')).toBeInTheDocument();
+      expect(screen.getByText('自定义描述')).toBeInTheDocument();
     });
   });
 
-  it('should not render product sections when data is empty', async () => {
-    vi.mocked(productService.getHotProducts).mockResolvedValue([]);
-    vi.mocked(productService.getNewProducts).mockResolvedValue([]);
+  it('should handle API errors gracefully and show default template', async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error('Network error'));
 
     renderHome();
 
     await waitFor(() => {
-      expect(document.querySelector('.animate-spin')).not.toBeInTheDocument();
-    });
-
-    expect(screen.queryByText('推荐集采物资')).not.toBeInTheDocument();
-    expect(screen.queryByText('新品上架')).not.toBeInTheDocument();
-  });
-
-  it('should handle API errors gracefully', async () => {
-    vi.mocked(productService.getHotProducts).mockRejectedValue(new Error('Error'));
-    vi.mocked(productService.getNewProducts).mockRejectedValue(new Error('Error'));
-
-    renderHome();
-
-    await waitFor(() => {
-      expect(document.querySelector('.animate-spin')).not.toBeInTheDocument();
-    });
-
-    // Should not crash, just show empty state
-    expect(screen.queryByText('推荐集采物资')).not.toBeInTheDocument();
-  });
-
-  it('should render hero banner section', async () => {
-    vi.mocked(productService.getHotProducts).mockResolvedValue(mockProducts);
-    vi.mocked(productService.getNewProducts).mockResolvedValue(mockProducts);
-
-    renderHome();
-
-    await waitFor(() => {
+      // Falls back to default template
       expect(screen.getByText('企业采购季')).toBeInTheDocument();
-      expect(screen.getByText('立即选购')).toBeInTheDocument();
     });
   });
 });
