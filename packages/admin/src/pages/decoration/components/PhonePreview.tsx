@@ -10,7 +10,6 @@ import type {
   NewArrivalsModule,
   ProductGridModule,
   ProductShowcaseModule,
-  ImageRadius,
 } from '../types';
 import './PhonePreview.less';
 
@@ -22,17 +21,6 @@ interface PhonePreviewProps {
 
 type PreviewMode = 'pc' | 'mobile';
 
-// 圆角映射
-function getRadiusValue(radius?: ImageRadius): string {
-  switch (radius) {
-    case 'none': return '0';
-    case 'small': return '4px';
-    case 'medium': return '8px';
-    case 'large': return '16px';
-    case 'full': return '50%';
-    default: return '8px';
-  }
-}
 
 // ===== Hero Banner Preview =====
 const HeroBannerPreview: React.FC<{ module: HeroBannerModule; mode: PreviewMode }> = ({ module, mode }) => {
@@ -159,7 +147,7 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
                 src={largeItem.image}
                 alt={largeItem.title}
                 className="preview-bento-large-img"
-                style={{ borderRadius: getRadiusValue(largeItem.imageRadius) }}
+                style={{ borderRadius: '8px' }}
               />
             ) : (
               <div className="preview-bento-placeholder" />
@@ -192,7 +180,7 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
                   src={item.image}
                   alt={item.title}
                   className="preview-bento-small-img"
-                  style={{ borderRadius: getRadiusValue(item.imageRadius), width: 48, height: 48, objectFit: 'contain' }}
+                  style={{ borderRadius: '8px', width: 48, height: 48, objectFit: 'contain' }}
                 />
               ) : (
                 <div className="preview-bento-icon" />

@@ -2,8 +2,6 @@
  * 首页装修模块 - 共享类型定义
  */
 
-// 图片圆角类型
-export type ImageRadius = 'none' | 'small' | 'medium' | 'large' | 'full';
 
 // 通用跳转配置
 export interface LinkConfig {
@@ -64,7 +62,6 @@ export interface CategoryGridItem {
   price?: string;
   size: 'large' | 'medium' | 'small';
   link: LinkConfig;
-  imageRadius?: ImageRadius;
 }
 
 export interface CategoryGridConfig {
@@ -214,10 +211,6 @@ export const DEFAULT_HOME_MODULES: HomeModule[] = [
     config: {
       sectionTitle: '大类精选',
       items: [
-        { id: 'cg-1', title: '高性能生产力终端', subtitle: '全新 M 系列芯片，算力跃升', image: '', size: 'large', link: { type: 'category', value: '' }, imageRadius: 'medium' },
-        { id: 'cg-2', title: '外设配件', subtitle: '人体工学设计', image: '', size: 'medium', link: { type: 'category', value: '' }, imageRadius: 'medium' },
-        { id: 'cg-3', title: '影音通讯', subtitle: '降噪会议耳机', image: '', size: 'small', link: { type: 'category', value: '' }, imageRadius: 'medium' },
-        { id: 'cg-4', title: '护眼台灯', subtitle: '无频闪', image: '', size: 'small', link: { type: 'category', value: '' }, imageRadius: 'medium' },
       ],
     },
   },

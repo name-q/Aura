@@ -7,17 +7,6 @@ interface Props {
   config: CategoryGridConfig;
 }
 
-// 圆角映射
-function getRadiusStyle(radius?: string): string {
-  switch (radius) {
-    case 'none': return '0';
-    case 'small': return '4px';
-    case 'medium': return '8px';
-    case 'large': return '16px';
-    case 'full': return '50%';
-    default: return '8px';
-  }
-}
 
 const CategoryGrid: React.FC<Props> = ({ config }) => {
   const { sectionTitle, items } = config;
@@ -35,9 +24,8 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
         {/* Large item - spans 2 cols and 2 rows */}
         {largeItem && (() => {
           const url = getLinkUrl(largeItem.link);
-          const radiusStyle = getRadiusStyle(largeItem.imageRadius);
           const inner = (
-            <div className="md:col-span-2 md:row-span-2 h-full bg-surface relative overflow-hidden group cursor-pointer border border-outline-variant/30" style={{ borderRadius: radiusStyle }}>
+            <div className="md:col-span-2 md:row-span-2 h-full bg-surface rounded-lg relative overflow-hidden group cursor-pointer border border-outline-variant/30">
               {largeItem.image && (
                 <img
                   src={largeItem.image}
@@ -63,7 +51,6 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
         {/* Other items - 右侧小卡片 */}
         {otherItems.map((item) => {
           const url = getLinkUrl(item.link);
-          const radiusStyle = getRadiusStyle(item.imageRadius);
           const inner = (
             <div className="bg-surface rounded-lg relative overflow-hidden group cursor-pointer border border-outline-variant/30 flex flex-col items-center justify-center p-6">
               {item.image ? (
@@ -71,7 +58,7 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
                   src={item.image}
                   alt={item.title}
                   className="w-32 h-32 object-contain mix-blend-multiply mb-4 transition-transform duration-500 group-hover:-translate-y-2"
-                  style={{ borderRadius: radiusStyle }}
+                  
                 />
               ) : (
                 <div className="w-32 h-32 bg-surface-container-low rounded mb-4" />
