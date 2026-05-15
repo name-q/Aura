@@ -34,6 +34,23 @@ export interface HeroBannerModule {
   };
 }
 
+// ===== Hero Banner Text (图文Hero) =====
+export interface HeroBannerTextModule {
+  type: 'hero_banner_text';
+  id: string;
+  title: string;
+  visible: boolean;
+  config: {
+    heading: string;
+    description: string;
+    primaryBtnText: string;
+    primaryBtnLink: LinkConfig;
+    secondaryBtnText: string;
+    secondaryBtnLink: LinkConfig;
+    image: string;
+  };
+}
+
 // ===== Category Grid (Bento) =====
 export interface CategoryGridItem {
   id: string;
@@ -54,6 +71,24 @@ export interface CategoryGridModule {
   config: {
     sectionTitle: string;
     items: CategoryGridItem[];
+  };
+}
+
+// ===== Category Bar (分类导航条) =====
+export interface CategoryBarItem {
+  id: string;
+  icon: string;
+  label: string;
+  link: LinkConfig;
+}
+
+export interface CategoryBarModule {
+  type: 'category_bar';
+  id: string;
+  title: string;
+  visible: boolean;
+  config: {
+    items: CategoryBarItem[];
   };
 }
 
@@ -89,8 +124,31 @@ export interface ProductGridModule {
   };
 }
 
+// ===== Product Showcase (精选单品) =====
+export interface ProductShowcaseModule {
+  type: 'product_showcase';
+  id: string;
+  title: string;
+  visible: boolean;
+  config: {
+    sectionTitle: string;
+    source: 'hot' | 'new' | 'category' | 'manual';
+    categoryId?: string;
+    productIds?: string[];
+    limit: number;
+    viewAllLink: LinkConfig;
+  };
+}
+
 // 所有模块联合类型
-export type DecorationModule = HeroBannerModule | CategoryGridModule | NewArrivalsModule | ProductGridModule;
+export type DecorationModule =
+  | HeroBannerModule
+  | HeroBannerTextModule
+  | CategoryGridModule
+  | CategoryBarModule
+  | NewArrivalsModule
+  | ProductGridModule
+  | ProductShowcaseModule;
 
 // 页面配置
 export interface PageConfig {
@@ -114,9 +172,12 @@ export interface ModuleTypeMeta {
 
 export const MODULE_TYPES: ModuleTypeMeta[] = [
   { type: 'hero_banner', name: 'Hero Banner', icon: 'image', description: '全宽大图 + 文字叠加 + CTA按钮' },
+  { type: 'hero_banner_text', name: '图文Hero', icon: 'layout', description: '左文右图，图文混排布局' },
   { type: 'category_grid', name: '大类精选', icon: 'grid-2x2', description: 'Bento不规则网格布局' },
+  { type: 'category_bar', name: '分类导航条', icon: 'navigation', description: '横向图标+文字导航条' },
   { type: 'new_arrivals', name: '新品速递', icon: 'sparkles', description: '横向滚动商品卡片' },
   { type: 'product_grid', name: '商品推荐', icon: 'package', description: '6列响应式商品网格' },
+  { type: 'product_showcase', name: '精选单品', icon: 'star', description: '4列白底产品图风格' },
 ];
 
 // 创建默认模块
@@ -144,6 +205,22 @@ export function createDefaultModule(type: DecorationModule['type']): DecorationM
           ],
         },
       };
+    case 'hero_banner_text':
+      return {
+        type: 'hero_banner_text',
+        id,
+        title: '图文Hero',
+        visible: true,
+        config: {
+          heading: '重塑企业采购新体验',
+          description: '灵光商城为您提供一站式、高效能的智能化采购方案。极简流程，卓越品质，赋能企业数字化转型。',
+          primaryBtnText: '立即探索',
+          primaryBtnLink: { type: 'category', value: '' },
+          secondaryBtnText: '了解方案',
+          secondaryBtnLink: { type: 'url', value: '' },
+          image: '',
+        },
+      };
     case 'category_grid':
       return {
         type: 'category_grid',
@@ -156,6 +233,22 @@ export function createDefaultModule(type: DecorationModule['type']): DecorationM
             { id: crypto.randomUUID(), title: '核心设备', subtitle: '高性能终端', image: '', size: 'large', link: { type: 'category', value: '' }, imageRadius: 'medium' },
             { id: crypto.randomUUID(), title: '外设配件', subtitle: '人体工学', image: '', size: 'medium', link: { type: 'category', value: '' }, imageRadius: 'medium' },
             { id: crypto.randomUUID(), title: '影音通讯', subtitle: '降噪耳机', image: '', size: 'small', link: { type: 'category', value: '' }, imageRadius: 'medium' },
+          ],
+        },
+      };
+    case 'category_bar':
+      return {
+        type: 'category_bar',
+        id,
+        title: '分类导航条',
+        visible: true,
+        config: {
+          items: [
+            { id: crypto.randomUUID(), icon: 'computer', label: '办公设备', link: { type: 'category', value: '' } },
+            { id: crypto.randomUUID(), icon: 'print', label: '打印耗材', link: { type: 'category', value: '' } },
+            { id: crypto.randomUUID(), icon: 'chair', label: '办公家具', link: { type: 'category', value: '' } },
+            { id: crypto.randomUUID(), icon: 'lightbulb', label: '照明电器', link: { type: 'category', value: '' } },
+            { id: crypto.randomUUID(), icon: 'cleaning_services', label: '清洁用品', link: { type: 'category', value: '' } },
           ],
         },
       };
@@ -182,6 +275,19 @@ export function createDefaultModule(type: DecorationModule['type']): DecorationM
           sectionTitle: '推荐集采物资',
           source: 'hot',
           limit: 12,
+          viewAllLink: { type: 'hot', value: '' },
+        },
+      };
+    case 'product_showcase':
+      return {
+        type: 'product_showcase',
+        id,
+        title: '精选单品',
+        visible: true,
+        config: {
+          sectionTitle: '精选单品',
+          source: 'hot',
+          limit: 8,
           viewAllLink: { type: 'hot', value: '' },
         },
       };

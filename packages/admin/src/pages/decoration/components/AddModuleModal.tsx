@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from 'antd';
-import { Image, Grid2x2, Package, Sparkles } from 'lucide-react';
+import { Image, Grid2x2, Package, Sparkles, LayoutTemplate, Navigation, Star } from 'lucide-react';
 import { MODULE_TYPES, createDefaultModule } from '../types';
 import type { DecorationModule } from '../types';
 
@@ -12,9 +12,12 @@ interface Props {
 
 const ICON_MAP: Record<string, React.ReactNode> = {
   image: <Image size={24} />,
+  layout: <LayoutTemplate size={24} />,
   'grid-2x2': <Grid2x2 size={24} />,
+  navigation: <Navigation size={24} />,
   sparkles: <Sparkles size={24} />,
   package: <Package size={24} />,
+  star: <Star size={24} />,
 };
 
 const AddModuleModal: React.FC<Props> = ({ open, onClose, onAdd }) => {

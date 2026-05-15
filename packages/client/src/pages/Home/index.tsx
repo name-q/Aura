@@ -2,9 +2,12 @@ import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import {
   HeroBanner,
+  HeroBannerText,
   CategoryGrid,
+  CategoryBar,
   NewArrivals,
   ProductGrid,
+  ProductShowcase,
   DEFAULT_HOME_MODULES,
 } from '../../components/home-modules';
 import type { HomeModule } from '../../components/home-modules';
@@ -13,6 +16,13 @@ import type { HomeModule } from '../../components/home-modules';
 import BannerRenderer from './renderers/BannerRenderer';
 import CategoryNavRenderer from './renderers/CategoryNavRenderer';
 import ProductRenderer from './renderers/ProductRenderer';
+
+const NEW_MODULE_TYPES = [
+  'hero_banner', 'hero_banner_text',
+  'category_grid', 'category_bar',
+  'new_arrivals',
+  'product_grid', 'product_showcase',
+];
 
 const Home: React.FC = () => {
   const [modules, setModules] = useState<HomeModule[]>([]);
@@ -29,9 +39,7 @@ const Home: React.FC = () => {
         if (config && Array.isArray(config.modules) && config.modules.length > 0) {
           const mods = config.modules as any[];
           // 检测是否为新版模块类型
-          const isNewFormat = mods.some((m: any) =>
-            ['hero_banner', 'category_grid', 'new_arrivals', 'product_grid'].includes(m.type)
-          );
+          const isNewFormat = mods.some((m: any) => NEW_MODULE_TYPES.includes(m.type));
           if (isNewFormat) {
             setModules(mods as HomeModule[]);
             setMode('decoration');
@@ -73,10 +81,18 @@ const Home: React.FC = () => {
             switch (module.type) {
               case 'hero_banner':
                 return <HeroBanner key={module.id} config={module.config} />;
+              case 'hero_banner_text':
+                return <HeroBannerText key={module.id} config={module.config} />;
               case 'category_grid':
                 return (
                   <div key={module.id} className="max-w-[1280px] mx-auto px-6 mb-stack-md">
                     <CategoryGrid config={module.config} />
+                  </div>
+                );
+              case 'category_bar':
+                return (
+                  <div key={module.id} className="mb-stack-md">
+                    <CategoryBar config={module.config} />
                   </div>
                 );
               case 'new_arrivals':
@@ -89,6 +105,12 @@ const Home: React.FC = () => {
                 return (
                   <div key={module.id} className="max-w-[1280px] mx-auto px-6 mb-stack-md">
                     <ProductGrid config={module.config} />
+                  </div>
+                );
+              case 'product_showcase':
+                return (
+                  <div key={module.id} className="max-w-[1280px] mx-auto px-6 mb-stack-md">
+                    <ProductShowcase config={module.config} />
                   </div>
                 );
               default:

@@ -9,7 +9,7 @@ import {
   DeleteOutlined,
   HolderOutlined,
 } from '@ant-design/icons';
-import { Image, Grid2x2, Package, Sparkles } from 'lucide-react';
+import { Image, Grid2x2, Package, Sparkles, LayoutTemplate, Navigation, Star } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -32,24 +32,33 @@ import { DEFAULT_HOME_TEMPLATE } from './types';
 import AddModuleModal from './components/AddModuleModal';
 import PhonePreview from './components/PhonePreview';
 import HeroBannerEditor from './components/HeroBannerEditor';
+import HeroBannerTextEditor from './components/HeroBannerTextEditor';
 import CategoryGridEditor from './components/CategoryGridEditor';
+import CategoryBarEditor from './components/CategoryBarEditor';
 import NewArrivalsEditor from './components/NewArrivalsEditor';
 import ProductGridEditor from './components/ProductGridEditor';
+import ProductShowcaseEditor from './components/ProductShowcaseEditor';
 import { getPageConfigs, createPageConfig, updatePageConfig, publishPageConfig } from '@/services/decoration';
 import './index.less';
 
 const MODULE_ICON_MAP: Record<string, React.ReactNode> = {
   hero_banner: <Image size={14} />,
+  hero_banner_text: <LayoutTemplate size={14} />,
   category_grid: <Grid2x2 size={14} />,
+  category_bar: <Navigation size={14} />,
   new_arrivals: <Sparkles size={14} />,
   product_grid: <Package size={14} />,
+  product_showcase: <Star size={14} />,
 };
 
 const MODULE_LABEL_MAP: Record<string, string> = {
   hero_banner: 'Hero Banner',
+  hero_banner_text: '图文Hero',
   category_grid: '大类精选',
+  category_bar: '分类导航条',
   new_arrivals: '新品速递',
   product_grid: '商品推荐',
+  product_showcase: '精选单品',
 };
 
 // 可排序模块项
@@ -232,12 +241,18 @@ const DecorationPage: React.FC = () => {
     switch (selectedModule.type) {
       case 'hero_banner':
         return <HeroBannerEditor module={selectedModule} onChange={handleModuleChange} />;
+      case 'hero_banner_text':
+        return <HeroBannerTextEditor module={selectedModule} onChange={handleModuleChange} />;
       case 'category_grid':
         return <CategoryGridEditor module={selectedModule} onChange={handleModuleChange} />;
+      case 'category_bar':
+        return <CategoryBarEditor module={selectedModule} onChange={handleModuleChange} />;
       case 'new_arrivals':
         return <NewArrivalsEditor module={selectedModule} onChange={handleModuleChange} />;
       case 'product_grid':
         return <ProductGridEditor module={selectedModule} onChange={handleModuleChange} />;
+      case 'product_showcase':
+        return <ProductShowcaseEditor module={selectedModule} onChange={handleModuleChange} />;
       default:
         return null;
     }

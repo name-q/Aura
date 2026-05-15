@@ -36,6 +36,25 @@ export interface HeroBannerModule {
   config: HeroBannerConfig;
 }
 
+// ===== Hero Banner Text (图文Hero) =====
+export interface HeroBannerTextConfig {
+  heading: string;
+  description: string;
+  primaryBtnText: string;
+  primaryBtnLink: LinkConfig;
+  secondaryBtnText: string;
+  secondaryBtnLink: LinkConfig;
+  image: string;
+}
+
+export interface HeroBannerTextModule {
+  type: 'hero_banner_text';
+  id: string;
+  title: string;
+  visible: boolean;
+  config: HeroBannerTextConfig;
+}
+
 // ===== Category Grid (Bento) =====
 export interface CategoryGridItem {
   id: string;
@@ -59,6 +78,26 @@ export interface CategoryGridModule {
   title: string;
   visible: boolean;
   config: CategoryGridConfig;
+}
+
+// ===== Category Bar (分类导航条) =====
+export interface CategoryBarItem {
+  id: string;
+  icon: string;
+  label: string;
+  link: LinkConfig;
+}
+
+export interface CategoryBarConfig {
+  items: CategoryBarItem[];
+}
+
+export interface CategoryBarModule {
+  type: 'category_bar';
+  id: string;
+  title: string;
+  visible: boolean;
+  config: CategoryBarConfig;
 }
 
 // ===== New Arrivals =====
@@ -97,8 +136,33 @@ export interface ProductGridModule {
   config: ProductGridConfig;
 }
 
+// ===== Product Showcase (精选单品) =====
+export interface ProductShowcaseConfig {
+  sectionTitle: string;
+  source: 'hot' | 'new' | 'category' | 'manual';
+  categoryId?: string;
+  productIds?: string[];
+  limit: number;
+  viewAllLink: LinkConfig;
+}
+
+export interface ProductShowcaseModule {
+  type: 'product_showcase';
+  id: string;
+  title: string;
+  visible: boolean;
+  config: ProductShowcaseConfig;
+}
+
 // 所有模块联合类型
-export type HomeModule = HeroBannerModule | CategoryGridModule | NewArrivalsModule | ProductGridModule;
+export type HomeModule =
+  | HeroBannerModule
+  | HeroBannerTextModule
+  | CategoryGridModule
+  | CategoryBarModule
+  | NewArrivalsModule
+  | ProductGridModule
+  | ProductShowcaseModule;
 
 // 页面配置
 export interface HomePageConfig {

@@ -4,9 +4,12 @@ import { Monitor, Smartphone } from 'lucide-react';
 import type {
   DecorationModule,
   HeroBannerModule,
+  HeroBannerTextModule,
   CategoryGridModule,
+  CategoryBarModule,
   NewArrivalsModule,
   ProductGridModule,
+  ProductShowcaseModule,
   ImageRadius,
 } from '../types';
 import './PhonePreview.less';
@@ -63,6 +66,64 @@ const HeroBannerPreview: React.FC<{ module: HeroBannerModule; mode: PreviewMode 
           ))}
         </div>
       )}
+    </div>
+  );
+};
+
+// ===== Hero Banner Text Preview =====
+const HeroBannerTextPreview: React.FC<{ module: HeroBannerTextModule; mode: PreviewMode }> = ({ module, mode }) => {
+  const { config } = module;
+
+  return (
+    <div
+      className="preview-hero-text"
+      style={{
+        display: 'flex',
+        flexDirection: mode === 'mobile' ? 'column' : 'row',
+        alignItems: 'center',
+        gap: 16,
+        background: '#f9f9f9',
+        borderRadius: 12,
+        overflow: 'hidden',
+      }}
+    >
+      <div style={{ flex: 1, padding: mode === 'mobile' ? 16 : 24 }}>
+        <h3 style={{ fontSize: mode === 'pc' ? 18 : 14, fontWeight: 700, marginBottom: 8, color: '#111' }}>
+          {config.heading || '标题'}
+        </h3>
+        <p style={{ fontSize: mode === 'pc' ? 12 : 10, color: '#666', marginBottom: 12, lineHeight: 1.5 }}>
+          {config.description || '描述文字'}
+        </p>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {config.primaryBtnText && (
+            <span style={{ fontSize: 10, background: '#111', color: '#fff', padding: '4px 10px', borderRadius: 6 }}>
+              {config.primaryBtnText}
+            </span>
+          )}
+          {config.secondaryBtnText && (
+            <span style={{ fontSize: 10, border: '1px solid #ccc', color: '#111', padding: '4px 10px', borderRadius: 6 }}>
+              {config.secondaryBtnText}
+            </span>
+          )}
+        </div>
+      </div>
+      <div
+        style={{
+          flex: 1,
+          height: mode === 'mobile' ? 120 : 160,
+          width: '100%',
+          background: config.image ? undefined : '#e8e8e8',
+          position: 'relative',
+        }}
+      >
+        {config.image && (
+          <img
+            src={config.image}
+            alt=""
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        )}
+      </div>
     </div>
   );
 };
@@ -133,6 +194,55 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
   );
 };
 
+// ===== Category Bar Preview =====
+const CategoryBarPreview: React.FC<{ module: CategoryBarModule; mode: PreviewMode }> = ({ module }) => {
+  const { config } = module;
+
+  if (!config.items.length) {
+    return (
+      <div className="preview-section preview-empty">
+        <span>分类导航条 - 请添加导航项</span>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        borderTop: '1px solid #e5e5e5',
+        borderBottom: '1px solid #e5e5e5',
+        overflow: 'hidden',
+      }}
+    >
+      {config.items.map((item, idx) => (
+        <div
+          key={item.id}
+          style={{
+            flex: 1,
+            minWidth: 60,
+            padding: '10px 4px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 4,
+            borderLeft: idx > 0 ? '1px solid #e5e5e5' : undefined,
+          }}
+        >
+          <span
+            className="material-symbols-outlined"
+            style={{ fontSize: 20, color: '#666' }}
+          >
+            {item.icon || 'category'}
+          </span>
+          <span style={{ fontSize: 9, color: '#111', textAlign: 'center' }}>{item.label}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 // ===== New Arrivals Preview =====
 const NewArrivalsPreview: React.FC<{ module: NewArrivalsModule; mode: PreviewMode }> = ({ module }) => {
   const { config } = module;
@@ -191,6 +301,37 @@ const ProductGridPreview: React.FC<{ module: ProductGridModule; mode: PreviewMod
   );
 };
 
+// ===== Product Showcase Preview =====
+const ProductShowcasePreview: React.FC<{ module: ProductShowcaseModule; mode: PreviewMode }> = ({ module, mode }) => {
+  const { config } = module;
+  const sourceLabel = { hot: '热门', new: '新品', category: '分类', manual: '手动' }[config.source];
+  const cols = mode === 'pc' ? 4 : 2;
+
+  return (
+    <div className="preview-section">
+      <div className="preview-section-header">
+        <h4 className="preview-section-title">{config.sectionTitle}</h4>
+        <span className="preview-view-all">查看全部 →</span>
+      </div>
+      <div className="preview-product-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+        {Array.from({ length: Math.min(config.limit, mode === 'pc' ? 4 : 2) }).map((_, i) => (
+          <div key={i} style={{ background: '#fff', borderRadius: 8, overflow: 'hidden', border: '1px solid #f0f0f0' }}>
+            <div style={{ aspectRatio: '1', background: '#fafafa', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8 }}>
+              <div style={{ width: '60%', height: '60%', background: '#e8e8e8', borderRadius: 4 }} />
+            </div>
+            <div style={{ padding: 8 }}>
+              <div style={{ fontSize: 10, fontWeight: 500, color: '#111', marginBottom: 2 }}>商品名称</div>
+              <div style={{ fontSize: 8, color: '#999', marginBottom: 4 }}>商品描述</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: '#111' }}>¥99.00</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="preview-source-tag">来源: {sourceLabel} · 最多{config.limit}个</div>
+    </div>
+  );
+};
+
 const PhonePreview: React.FC<PhonePreviewProps> = ({ modules, selectedId, onSelect }) => {
   const [mode, setMode] = useState<PreviewMode>('pc');
 
@@ -199,12 +340,18 @@ const PhonePreview: React.FC<PhonePreviewProps> = ({ modules, selectedId, onSele
     switch (module.type) {
       case 'hero_banner':
         return <HeroBannerPreview module={module} mode={mode} />;
+      case 'hero_banner_text':
+        return <HeroBannerTextPreview module={module} mode={mode} />;
       case 'category_grid':
         return <CategoryGridPreview module={module} mode={mode} />;
+      case 'category_bar':
+        return <CategoryBarPreview module={module} mode={mode} />;
       case 'new_arrivals':
         return <NewArrivalsPreview module={module} mode={mode} />;
       case 'product_grid':
         return <ProductGridPreview module={module} mode={mode} />;
+      case 'product_showcase':
+        return <ProductShowcasePreview module={module} mode={mode} />;
       default:
         return null;
     }
