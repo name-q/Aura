@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Tooltip } from 'antd';
 import { Monitor, Smartphone } from 'lucide-react';
+import request from '@/services/request';
 import type {
   DecorationModule,
   HeroBannerModule,
@@ -20,6 +21,61 @@ interface PhonePreviewProps {
 }
 
 type PreviewMode = 'pc' | 'mobile';
+
+// 预览用的商品数据类型
+interface PreviewProduct {
+  id: string;
+  name: string;
+  images: string[];
+  price: string;
+  salesCount: number;
+  category?: string;
+  brand?: string;
+}
+
+// 获取商品数据的 hook
+function usePreviewProducts(source: string, categoryId?: string, _productIds?: string[], limit = 6) {
+  const [products, setProducts] = useState<PreviewProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchProducts = useCallback(async () => {
+    try {
+      setLoading(true);
+      let res: any;
+      switch (source) {
+        case 'hot':
+          res = await request.get('/client/products/hot', { params: { limit } });
+          break;
+        case 'new':
+          res = await request.get('/client/products/new', { params: { limit } });
+          break;
+        case 'category':
+          if (categoryId) {
+            res = await request.get('/client/products', { params: { categoryId, page: 1, pageSize: limit } });
+          }
+          break;
+        case 'manual':
+          // 手动模式暂时用热门数据代替
+          res = await request.get('/client/products/hot', { params: { limit } });
+          break;
+      }
+      // 响应拦截器已解包 code/data，res.data 是实际数据
+      const data = res?.data || res?.items || res || [];
+      const list = Array.isArray(data) ? data : (data?.items || []);
+      setProducts(list.slice(0, limit));
+    } catch {
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [source, categoryId, limit]);
+
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
+
+  return { products, loading };
+}
 
 
 // ===== Hero Banner Preview =====
@@ -248,9 +304,10 @@ const CategoryBarPreview: React.FC<{ module: CategoryBarModule; mode: PreviewMod
   );
 };
 
-// ===== New Arrivals Preview =====
+// ===== New Arrivals Preview (真实数据) =====
 const NewArrivalsPreview: React.FC<{ module: NewArrivalsModule; mode: PreviewMode }> = ({ module }) => {
   const { config } = module;
+  const { products, loading } = usePreviewProducts(config.source, config.categoryId, config.productIds, config.limit);
   const sourceLabel = { new: '最新上架', category: '指定分类', manual: '手动选择' }[config.source];
 
   return (
@@ -260,28 +317,64 @@ const NewArrivalsPreview: React.FC<{ module: NewArrivalsModule; mode: PreviewMod
         <span className="preview-view-all">查看全部 →</span>
       </div>
       <div className="preview-scroll-cards">
-        {Array.from({ length: Math.min(config.source === 'manual' ? (config.productIds?.length || 0) : config.limit, 3) || 3 }).map((_, i) => (
-          <div key={i} className="preview-scroll-card">
-            <div className="preview-scroll-card-img" />
-            <div className="preview-scroll-card-tag">分类</div>
-            <div className="preview-scroll-card-name">商品名称</div>
-            <div className="preview-scroll-card-bottom">
-              <span className="preview-scroll-card-price">¥99.00</span>
-              <span className="preview-scroll-card-add">+</span>
+        {loading ? (
+          Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="preview-scroll-card">
+              <div className="preview-scroll-card-img" style={{ background: '#f0f0f0', animation: 'pulse 1.5s infinite' }} />
+              <div style={{ height: 8, width: '40%', background: '#f0f0f0', borderRadius: 2, marginBottom: 4 }} />
+              <div style={{ height: 10, width: '70%', background: '#f0f0f0', borderRadius: 2 }} />
             </div>
-          </div>
-        ))}
+          ))
+        ) : products.length > 0 ? (
+          products.slice(0, 3).map((product) => (
+            <div key={product.id} className="preview-scroll-card">
+              <div className="preview-scroll-card-img" style={{ position: 'relative', overflow: 'hidden' }}>
+                {product.images?.[0] ? (
+                  <img
+                    src={product.images[0]}
+                    alt={product.name}
+                    style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', inset: 0, padding: 8 }}
+                  />
+                ) : (
+                  <div style={{ width: '100%', height: '100%', background: '#f5f5f5' }} />
+                )}
+              </div>
+              {product.category && (
+                <div className="preview-scroll-card-tag">{product.category}</div>
+              )}
+              <div className="preview-scroll-card-name">{product.name}</div>
+              <div className="preview-scroll-card-bottom">
+                <span className="preview-scroll-card-price">¥{Number(product.price).toFixed(2)}</span>
+                <span className="preview-scroll-card-add">+</span>
+              </div>
+            </div>
+          ))
+        ) : (
+          Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="preview-scroll-card">
+              <div className="preview-scroll-card-img" />
+              <div className="preview-scroll-card-tag">分类</div>
+              <div className="preview-scroll-card-name">暂无商品</div>
+              <div className="preview-scroll-card-bottom">
+                <span className="preview-scroll-card-price">¥0.00</span>
+                <span className="preview-scroll-card-add">+</span>
+              </div>
+            </div>
+          ))
+        )}
       </div>
       <div className="preview-source-tag">来源: {sourceLabel} · {config.source === 'manual' ? `${config.productIds?.length || 0}个` : `最多${config.limit}个`}</div>
     </div>
   );
 };
 
-// ===== Product Grid Preview =====
+// ===== Product Grid Preview (真实数据) =====
 const ProductGridPreview: React.FC<{ module: ProductGridModule; mode: PreviewMode }> = ({ module, mode }) => {
   const { config } = module;
-  const sourceLabel = { hot: '热门', new: '新品', category: '分类', manual: '手动' }[config.source];
   const cols = mode === 'pc' ? 4 : 2;
+  const displayLimit = mode === 'pc' ? 8 : 4;
+  const { products, loading } = usePreviewProducts(config.source, config.categoryId, config.productIds, config.limit);
+  const sourceLabel = { hot: '热门', new: '新品', category: '分类', manual: '手动' }[config.source];
 
   return (
     <div className="preview-section">
@@ -290,27 +383,63 @@ const ProductGridPreview: React.FC<{ module: ProductGridModule; mode: PreviewMod
         <span className="preview-view-all">查看全部 →</span>
       </div>
       <div className="preview-product-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-        {Array.from({ length: Math.min(config.source === 'manual' ? (config.productIds?.length || 0) : config.limit, mode === 'pc' ? 8 : 4) || (mode === 'pc' ? 4 : 2) }).map((_, i) => (
-          <div key={i} className="preview-product-card">
-            <div className="preview-product-img" />
-            <div className="preview-product-info">
-              <span className="preview-product-cat">分类 · 品牌</span>
-              <span className="preview-product-name">商品名称</span>
-              <span className="preview-product-price">¥99.00</span>
+        {loading ? (
+          Array.from({ length: displayLimit }).map((_, i) => (
+            <div key={i} className="preview-product-card">
+              <div className="preview-product-img" style={{ background: '#f0f0f0', animation: 'pulse 1.5s infinite' }} />
+              <div className="preview-product-info">
+                <span className="preview-product-cat" style={{ background: '#f0f0f0', color: 'transparent', borderRadius: 2 }}>加载中</span>
+                <span className="preview-product-name" style={{ background: '#f0f0f0', color: 'transparent', borderRadius: 2 }}>加载中</span>
+                <span className="preview-product-price" style={{ background: '#f0f0f0', color: 'transparent', borderRadius: 2 }}>¥0.00</span>
+              </div>
             </div>
-          </div>
-        ))}
+          ))
+        ) : products.length > 0 ? (
+          products.slice(0, displayLimit).map((product) => (
+            <div key={product.id} className="preview-product-card">
+              <div className="preview-product-img" style={{ position: 'relative', overflow: 'hidden' }}>
+                {product.images?.[0] ? (
+                  <img
+                    src={product.images[0]}
+                    alt={product.name}
+                    style={{ width: '100%', height: '100%', objectFit: 'contain', position: 'absolute', inset: 0, padding: 6 }}
+                  />
+                ) : (
+                  <div style={{ width: '100%', height: '100%', background: '#f5f5f5' }} />
+                )}
+              </div>
+              <div className="preview-product-info">
+                {product.category && <span className="preview-product-cat">{product.category}</span>}
+                <span className="preview-product-name">{product.name}</span>
+                <span className="preview-product-price">¥{Number(product.price).toFixed(2)}</span>
+              </div>
+            </div>
+          ))
+        ) : (
+          Array.from({ length: displayLimit }).map((_, i) => (
+            <div key={i} className="preview-product-card">
+              <div className="preview-product-img" />
+              <div className="preview-product-info">
+                <span className="preview-product-cat">分类 · 品牌</span>
+                <span className="preview-product-name">暂无商品</span>
+                <span className="preview-product-price">¥0.00</span>
+              </div>
+            </div>
+          ))
+        )}
       </div>
       <div className="preview-source-tag">来源: {sourceLabel} · {config.source === 'manual' ? `${config.productIds?.length || 0}个` : `最多${config.limit}个`}</div>
     </div>
   );
 };
 
-// ===== Product Showcase Preview =====
+// ===== Product Showcase Preview (真实数据) =====
 const ProductShowcasePreview: React.FC<{ module: ProductShowcaseModule; mode: PreviewMode }> = ({ module, mode }) => {
   const { config } = module;
-  const sourceLabel = { hot: '热门', new: '新品', category: '分类', manual: '手动' }[config.source];
   const cols = mode === 'pc' ? 4 : 2;
+  const displayLimit = mode === 'pc' ? 4 : 2;
+  const { products, loading } = usePreviewProducts(config.source, config.categoryId, config.productIds, config.limit);
+  const sourceLabel = { hot: '热门', new: '新品', category: '分类', manual: '手动' }[config.source];
 
   return (
     <div className="preview-section">
@@ -321,16 +450,45 @@ const ProductShowcasePreview: React.FC<{ module: ProductShowcaseModule; mode: Pr
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 10 }}>
-        {Array.from({ length: Math.min(config.limit, mode === 'pc' ? 4 : 2) }).map((_, i) => (
-          <div key={i} style={{ cursor: 'pointer' }}>
-            <div style={{ background: '#f9f9f9', borderRadius: 8, aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8, marginBottom: 4, overflow: 'hidden' }}>
-              <div style={{ width: '60%', height: '60%', background: '#e8e8e8', borderRadius: 4 }} />
+        {loading ? (
+          Array.from({ length: displayLimit }).map((_, i) => (
+            <div key={i} style={{ cursor: 'pointer' }}>
+              <div style={{ background: '#f0f0f0', borderRadius: 8, aspectRatio: '1', animation: 'pulse 1.5s infinite' }} />
+              <div style={{ height: 10, width: '60%', background: '#f0f0f0', borderRadius: 2, marginTop: 6, marginBottom: 2 }} />
+              <div style={{ height: 12, width: '40%', background: '#f0f0f0', borderRadius: 2 }} />
             </div>
-            <div style={{ fontSize: 10, fontWeight: 400, color: '#000', marginBottom: 1, fontFamily: 'Inter, sans-serif' }}>商品名称</div>
-            <div style={{ fontSize: 8, color: '#5e5e5e', marginBottom: 4, fontFamily: 'Inter, sans-serif' }}>商品描述</div>
-            <div style={{ fontSize: 12, fontWeight: 600, color: '#000', fontFamily: 'Manrope, sans-serif' }}>¥99.00</div>
-          </div>
-        ))}
+          ))
+        ) : products.length > 0 ? (
+          products.slice(0, displayLimit).map((product) => (
+            <div key={product.id} style={{ cursor: 'pointer' }}>
+              <div style={{ background: '#f9f9f9', borderRadius: 8, aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8, marginBottom: 4, overflow: 'hidden', position: 'relative' }}>
+                {product.images?.[0] ? (
+                  <img
+                    src={product.images[0]}
+                    alt={product.name}
+                    style={{ width: '70%', height: '70%', objectFit: 'contain' }}
+                  />
+                ) : (
+                  <div style={{ width: '60%', height: '60%', background: '#e8e8e8', borderRadius: 4 }} />
+                )}
+              </div>
+              <div style={{ fontSize: 10, fontWeight: 400, color: '#000', marginBottom: 1, fontFamily: 'Inter, sans-serif', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{product.name}</div>
+              <div style={{ fontSize: 8, color: '#5e5e5e', marginBottom: 4, fontFamily: 'Inter, sans-serif' }}>{product.category || ''}</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: '#000', fontFamily: 'Manrope, sans-serif' }}>¥{Number(product.price).toFixed(2)}</div>
+            </div>
+          ))
+        ) : (
+          Array.from({ length: displayLimit }).map((_, i) => (
+            <div key={i} style={{ cursor: 'pointer' }}>
+              <div style={{ background: '#f9f9f9', borderRadius: 8, aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8, marginBottom: 4, overflow: 'hidden' }}>
+                <div style={{ width: '60%', height: '60%', background: '#e8e8e8', borderRadius: 4 }} />
+              </div>
+              <div style={{ fontSize: 10, fontWeight: 400, color: '#000', marginBottom: 1, fontFamily: 'Inter, sans-serif' }}>暂无商品</div>
+              <div style={{ fontSize: 8, color: '#5e5e5e', marginBottom: 4, fontFamily: 'Inter, sans-serif' }}></div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: '#000', fontFamily: 'Manrope, sans-serif' }}>¥0.00</div>
+            </div>
+          ))
+        )}
       </div>
       <div className="preview-source-tag">来源: {sourceLabel} · 最多{config.limit}个</div>
     </div>

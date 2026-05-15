@@ -31,6 +31,7 @@ router.get('/hot', async (req: Request, res: Response) => {
     const products = await prisma.product.findMany({
       where: { status: 'ON_SALE' },
       include: {
+        category: { select: { id: true, name: true } },
         images: {
           where: { type: 'MAIN' },
           orderBy: { sort: 'asc' },
@@ -61,6 +62,7 @@ router.get('/new', async (req: Request, res: Response) => {
     const products = await prisma.product.findMany({
       where: { status: 'ON_SALE' },
       include: {
+        category: { select: { id: true, name: true } },
         images: {
           where: { type: 'MAIN' },
           orderBy: { sort: 'asc' },
@@ -151,11 +153,12 @@ router.get('/', async (req: Request, res: Response) => {
       id: p.id,
       name: p.name,
       brand: p.brand,
-      image: p.images[0]?.url || null,
+      images: p.images.map((img) => img.url),
       price: p.skus[0]?.price?.toString() || '0',
       maxPrice: p.skus.length > 1 ? p.skus[p.skus.length - 1]?.price?.toString() : undefined,
       salesCount: p.salesCount,
-      category: p.category,
+      category: p.category?.name || '',
+      categoryId: p.categoryId,
     }));
 
     // 价格排序（应用层）
@@ -213,14 +216,16 @@ router.get('/:id', async (req: Request, res: Response) => {
   }
 });
 
-// 格式化商品列表项
+// 格式化商品列表项（统一返回 images 数组）
 function formatProduct(p: any) {
   return {
     id: p.id,
     name: p.name,
-    image: p.images[0]?.url || null,
+    images: p.images.map((img: any) => img.url),
     price: p.skus[0]?.price?.toString() || '0',
     salesCount: p.salesCount,
+    category: p.category?.name || '',
+    categoryId: p.categoryId,
   };
 }
 

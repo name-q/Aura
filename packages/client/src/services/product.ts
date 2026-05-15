@@ -46,6 +46,27 @@ function ensureObject<T>(res: unknown): T | null {
   return null;
 }
 
+/**
+ * 格式化商品列表项
+ * 后端返回 { images: string[], price: "99", category: "分类名" }
+ * 前端需要 { images: string[], price: number, category: "分类名" }
+ */
+function normalizeProduct(raw: any): Product {
+  return {
+    ...raw,
+    images: Array.isArray(raw.images) ? raw.images : (raw.image ? [raw.image] : []),
+    price: typeof raw.price === 'string' ? parseFloat(raw.price) || 0 : (raw.price || 0),
+    originalPrice: raw.originalPrice ? (typeof raw.originalPrice === 'string' ? parseFloat(raw.originalPrice) : raw.originalPrice) : undefined,
+    category: typeof raw.category === 'object' ? raw.category?.name || '' : (raw.category || ''),
+    categoryId: raw.categoryId || (typeof raw.category === 'object' ? raw.category?.id : '') || '',
+    sales: raw.salesCount || raw.sales || 0,
+  };
+}
+
+function normalizeProducts(list: any[]): Product[] {
+  return list.map(normalizeProduct);
+}
+
 // Service functions - 对接后端真实 API
 export const productService = {
   getBanners: async (): Promise<Banner[]> => {
@@ -60,21 +81,26 @@ export const productService = {
 
   getProducts: async (params: SearchParams): Promise<PaginatedResult<Product>> => {
     const res = await api.get('/client/products', { params });
-    return ensurePaginated<Product>(res);
+    const paginated = ensurePaginated<any>(res);
+    return {
+      ...paginated,
+      items: normalizeProducts(paginated.items),
+    };
   },
 
   getProductById: async (id: string): Promise<Product | null> => {
     const res = await api.get(`/client/products/${id}`);
-    return ensureObject<Product>(res);
+    const raw = ensureObject<any>(res);
+    return raw ? normalizeProduct(raw) : null;
   },
 
   getHotProducts: async (): Promise<Product[]> => {
     const res = await api.get('/client/products/hot');
-    return ensureArray<Product>(res);
+    return normalizeProducts(ensureArray<any>(res));
   },
 
   getNewProducts: async (): Promise<Product[]> => {
     const res = await api.get('/client/products/new');
-    return ensureArray<Product>(res);
+    return normalizeProducts(ensureArray<any>(res));
   },
 };
