@@ -524,3 +524,40 @@ model Notification {
   @@index([createdAt])
   @@map("notifications")
 }
+
+// ==================== 首页装修 ====================
+
+enum PageStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model PageConfig {
+  id          String     @id @default(cuid())
+  name        String     // 配置名称
+  status      PageStatus @default(DRAFT)
+  modules     Json       @default("[]") // 模块列表 JSON
+  version     Int        @default(1)
+  publishedAt DateTime?  @map("published_at")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  versions PageVersion[]
+
+  @@map("page_configs")
+}
+
+model PageVersion {
+  id        String   @id @default(cuid())
+  pageId    String   @map("page_id")
+  version   Int
+  name      String   // 版本名称/备注
+  modules   Json     // 该版本的模块快照
+  operator  String   // 操作人
+  createdAt DateTime @default(now()) @map("created_at")
+
+  page PageConfig @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId])
+  @@map("page_versions")
+}

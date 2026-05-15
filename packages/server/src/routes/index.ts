@@ -15,6 +15,7 @@ import clientRouter from './client/index.js';
 import regionRouter from './region.js';
 import notificationRouter from './notification.js';
 import invoiceRouter from './invoice.js';
+import pageConfigRouter from './pageConfig.js';
 import { authenticate } from '../middlewares/auth.js';
 import { success } from '../utils/response.js';
 
@@ -35,6 +36,7 @@ router.use('/inventory', inventoryRouter);
 router.use('/regions', regionRouter);
 router.use('/notifications', notificationRouter);
 router.use('/invoices', invoiceRouter);
+router.use('/page-configs', pageConfigRouter);
 router.use('/client', clientRouter);
 
 // GET /api/permissions - 独立的权限列表端点

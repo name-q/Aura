@@ -10,6 +10,7 @@ import invoiceRouter from './invoice.js';
 import configRouter from './config.js';
 import notificationRouter from './notification.js';
 import userRouter from './user.js';
+import pageConfigRouter from './pageConfig.js';
 
 const router = Router();
 
@@ -24,5 +25,6 @@ router.use('/invoices', invoiceRouter);
 router.use('/config', configRouter);
 router.use('/notifications', notificationRouter);
 router.use('/user', userRouter);
+router.use('/page-config', pageConfigRouter);
 
 export default router;
