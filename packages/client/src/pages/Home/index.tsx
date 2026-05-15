@@ -5,16 +5,50 @@ import { Icon } from '../../components/ui/Icon';
 import { LucideIcon } from '../../components/ui/LucideIcon';
 import { Button } from '../../components/ui/Button';
 import { productService } from '../../services/product';
+import api from '../../services/api';
 import type { Product, Category } from '../../types';
+import BannerRenderer from './renderers/BannerRenderer';
+import CategoryNavRenderer from './renderers/CategoryNavRenderer';
+import ProductRenderer from './renderers/ProductRenderer';
+
+interface DecorationModule {
+  type: string;
+  id: string;
+  title: string;
+  visible: boolean;
+  config: any;
+}
+
+interface PageConfigResponse {
+  id: string;
+  modules: DecorationModule[];
+}
 
 const Home: React.FC = () => {
+  const [pageConfig, setPageConfig] = useState<PageConfigResponse | null>(null);
   const [hotProducts, setHotProducts] = useState<Product[]>([]);
   const [newProducts, setNewProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [useDecoration, setUseDecoration] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
+      try {
+        // 尝试获取装修配置
+        const configRes = await api.get('/client/page-config/home');
+        const config = configRes?.data || configRes;
+        if (config && Array.isArray(config.modules) && config.modules.length > 0) {
+          setPageConfig(config);
+          setUseDecoration(true);
+          setLoading(false);
+          return;
+        }
+      } catch {
+        // 无装修配置，使用默认首页
+      }
+
+      // 默认首页数据
       try {
         const [hotData, newData, catData] = await Promise.all([
           productService.getHotProducts(),
@@ -43,6 +77,29 @@ const Home: React.FC = () => {
     );
   }
 
+  // 装修模式：动态渲染
+  if (useDecoration && pageConfig) {
+    return (
+      <main className="max-w-[1280px] mx-auto pb-8">
+        {pageConfig.modules
+          .filter((m) => m.visible !== false)
+          .map((module) => {
+            switch (module.type) {
+              case 'banner':
+                return <BannerRenderer key={module.id} config={module.config} />;
+              case 'categoryNav':
+                return <CategoryNavRenderer key={module.id} config={module.config} />;
+              case 'product':
+                return <ProductRenderer key={module.id} title={module.title} config={module.config} />;
+              default:
+                return null;
+            }
+          })}
+      </main>
+    );
+  }
+
+  // 默认首页（兼容旧逻辑）
   return (
     <>
       {/* Full Width Hero Banner */}
@@ -68,7 +125,7 @@ const Home: React.FC = () => {
       </section>
 
       <main className="max-w-[1280px] mx-auto px-6 pb-stack-lg flex flex-col gap-stack-md">
-        {/* Category Navigation with Lucide Icons */}
+        {/* Category Navigation */}
         {categories.length > 0 && (
           <section>
             <h2 className="font-h2 text-h2 text-primary mb-stack-sm">商品分类</h2>
@@ -95,7 +152,7 @@ const Home: React.FC = () => {
           </section>
         )}
 
-        {/* Product Grid */}
+        {/* Hot Products */}
         {hotProducts.length > 0 && (
           <section className="flex flex-col gap-stack-sm">
             <div className="flex justify-between items-end border-b border-surface-container pb-4">

@@ -20,6 +20,7 @@ import {
   CreditCardOutlined,
   BankOutlined,
   UndoOutlined,
+  AppstoreOutlined,
 } from '@ant-design/icons';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePermission } from '@/hooks/usePermission';
@@ -68,6 +69,7 @@ const menuItems: MenuItem[] = [
     ],
   },
   { key: '/invoices', icon: <FileTextOutlined />, label: '发票管理', permission: 'invoice:view' },
+  { key: '/decoration/home', icon: <AppstoreOutlined />, label: '店铺装修' },
   {
     key: '/settings',
     icon: <SettingOutlined />,
