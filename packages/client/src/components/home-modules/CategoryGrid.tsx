@@ -7,6 +7,19 @@ interface Props {
   config: CategoryGridConfig;
 }
 
+// 圆角映射
+
+function getRadiusStyle(radius?: string): string {
+  switch (radius) {
+    case 'none': return '0';
+    case 'small': return '4px';
+    case 'medium': return '8px';
+    case 'large': return '16px';
+    case 'full': return '50%';
+    default: return '8px';
+  }
+}
+
 const CategoryGrid: React.FC<Props> = ({ config }) => {
   const { sectionTitle, items } = config;
 
@@ -19,8 +32,12 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
 
   const renderCard = (item: typeof items[0], className: string, content: React.ReactNode) => {
     const url = getLinkUrl(item.link);
+    const radiusStyle = getRadiusStyle((item as any).imageRadius);
     const inner = (
-      <div className={`${className} bg-surface rounded-lg relative overflow-hidden group cursor-pointer border border-outline-variant/30`}>
+      <div
+        className={`${className} bg-surface relative overflow-hidden group cursor-pointer border border-outline-variant/30`}
+        style={{ borderRadius: radiusStyle }}
+      >
         {content}
       </div>
     );
@@ -41,6 +58,7 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
                 src={largeItem.image}
                 alt={largeItem.title}
                 className="absolute inset-0 w-full h-full object-cover mix-blend-multiply opacity-90 transition-transform duration-700 group-hover:scale-105"
+                style={{ borderRadius: getRadiusStyle((largeItem as any).imageRadius) }}
               />
             )}
             {!largeItem.image && (
@@ -66,6 +84,7 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
                 src={item.image}
                 alt={item.title}
                 className="w-32 h-32 object-contain mix-blend-multiply mb-4 transition-transform duration-500 group-hover:-translate-y-2"
+                style={{ borderRadius: getRadiusStyle((item as any).imageRadius) }}
               />
             ) : (
               <div className="w-32 h-32 rounded-lg bg-surface-container-low mb-4" />
@@ -90,6 +109,7 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
                 src={item.image}
                 alt={item.title}
                 className="w-32 h-32 object-contain mix-blend-multiply mb-4 transition-transform duration-500 group-hover:-translate-y-2"
+                style={{ borderRadius: getRadiusStyle((item as any).imageRadius) }}
               />
             ) : (
               <div className="w-20 h-20 rounded-lg bg-surface-container-low mb-4" />

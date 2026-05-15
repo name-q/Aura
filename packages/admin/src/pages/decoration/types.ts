@@ -20,7 +20,6 @@ export interface HeroBannerSlide {
   subtitle: string;
   ctaText: string;
   ctaLink: LinkConfig;
-  imageRadius?: ImageRadius;
 }
 
 export interface HeroBannerModule {
@@ -66,8 +65,9 @@ export interface NewArrivalsModule {
   visible: boolean;
   config: {
     sectionTitle: string;
-    source: 'new' | 'category';
+    source: 'new' | 'category' | 'manual';
     categoryId?: string;
+    productIds?: string[];
     limit: number;
     viewAllLink: LinkConfig;
   };
@@ -140,7 +140,6 @@ export function createDefaultModule(type: DecorationModule['type']): DecorationM
               subtitle: '精选高品质办公设备，提升企业运转效率。',
               ctaText: '立即选购',
               ctaLink: { type: 'category', value: '' },
-              imageRadius: 'none',
             },
           ],
         },
@@ -207,7 +206,6 @@ export const DEFAULT_HOME_TEMPLATE: DecorationModule[] = [
           subtitle: '精选高品质办公设备，提升企业运转效率。限时特惠，全品类满减。',
           ctaText: '立即选购',
           ctaLink: { type: 'category', value: '' },
-          imageRadius: 'none',
         },
       ],
     },

@@ -1,10 +1,17 @@
 import React, { useState } from 'react';
-import { Input, InputNumber, Select, Button, Tag } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { Input, InputNumber, Select, Button, Tag, Avatar } from 'antd';
+import { SearchOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { ProductGridModule } from '../types';
 import LinkConfigPicker from './LinkConfigPicker';
 import CategoryPicker from './CategoryPicker';
 import ProductPicker from './ProductPicker';
+
+interface SelectedProduct {
+  id: string;
+  name: string;
+  image?: string;
+  price?: number;
+}
 
 interface Props {
   module: ProductGridModule;
@@ -15,9 +22,26 @@ const ProductGridEditor: React.FC<Props> = ({ module, onChange }) => {
   const { config } = module;
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [productPickerOpen, setProductPickerOpen] = useState(false);
+  const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>([]);
 
   const updateConfig = (patch: Partial<typeof config>) => {
     onChange({ ...module, config: { ...config, ...patch } });
+  };
+
+  const handleProductConfirm = (products: SelectedProduct[]) => {
+    setSelectedProducts(products);
+    updateConfig({ productIds: products.map((p) => p.id) });
+  };
+
+  const removeProduct = (id: string) => {
+    const updated = selectedProducts.filter((p) => p.id !== id);
+    setSelectedProducts(updated);
+    updateConfig({ productIds: updated.map((p) => p.id) });
+  };
+
+  const formatPrice = (price?: number) => {
+    if (!price) return '';
+    return `¥${(price / 100).toFixed(2)}`;
   };
 
   return (
@@ -84,8 +108,53 @@ const ProductGridEditor: React.FC<Props> = ({ module, onChange }) => {
       {/* 手动选择商品 */}
       {config.source === 'manual' && (
         <div style={{ marginBottom: 16 }}>
-          <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>已选商品 ({config.productIds?.length || 0})</div>
-          {config.productIds && config.productIds.length > 0 && (
+          <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>
+            已选商品 ({config.productIds?.length || 0})
+          </div>
+          {selectedProducts.length > 0 && (
+            <div style={{ marginBottom: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {selectedProducts.map((p) => (
+                <div
+                  key={p.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '6px 8px',
+                    background: '#fafafa',
+                    borderRadius: 6,
+                    border: '1px solid #f0f0f0',
+                  }}
+                >
+                  <Avatar
+                    shape="square"
+                    size={32}
+                    src={p.image}
+                    style={{ flexShrink: 0, background: '#f0f0f0' }}
+                  >
+                    {p.name?.[0]}
+                  </Avatar>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {p.name || p.id.slice(0, 8)}
+                    </div>
+                    {p.price && (
+                      <div style={{ fontSize: 11, color: '#999' }}>{formatPrice(p.price)}</div>
+                    )}
+                  </div>
+                  <Button
+                    type="text"
+                    size="small"
+                    danger
+                    icon={<DeleteOutlined />}
+                    onClick={() => removeProduct(p.id)}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+          {/* Fallback: 页面刷新后selectedProducts为空但productIds有值 */}
+          {selectedProducts.length === 0 && config.productIds && config.productIds.length > 0 && (
             <div style={{ marginBottom: 8, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
               {config.productIds.map((id) => (
                 <Tag
@@ -111,27 +180,27 @@ const ProductGridEditor: React.FC<Props> = ({ module, onChange }) => {
           <ProductPicker
             open={productPickerOpen}
             onClose={() => setProductPickerOpen(false)}
-            onConfirm={(products) => {
-              updateConfig({ productIds: products.map((p) => p.id) });
-            }}
+            onConfirm={handleProductConfirm}
             multiple
             selectedIds={config.productIds || []}
           />
         </div>
       )}
 
-      {/* 数量 */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>展示数量</div>
-        <InputNumber
-          size="small"
-          min={2}
-          max={30}
-          value={config.limit}
-          onChange={(v) => updateConfig({ limit: v || 12 })}
-          style={{ width: '100%' }}
-        />
-      </div>
+      {/* 数量（非手动模式） */}
+      {config.source !== 'manual' && (
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>展示数量</div>
+          <InputNumber
+            size="small"
+            min={2}
+            max={30}
+            value={config.limit}
+            onChange={(v) => updateConfig({ limit: v || 12 })}
+            style={{ width: '100%' }}
+          />
+        </div>
+      )}
 
       {/* 查看全部跳转 */}
       <div>

@@ -7,6 +7,7 @@ import type {
   CategoryGridModule,
   NewArrivalsModule,
   ProductGridModule,
+  ImageRadius,
 } from '../types';
 import './PhonePreview.less';
 
@@ -17,6 +18,18 @@ interface PhonePreviewProps {
 }
 
 type PreviewMode = 'pc' | 'mobile';
+
+// 圆角映射
+function getRadiusValue(radius?: ImageRadius): string {
+  switch (radius) {
+    case 'none': return '0';
+    case 'small': return '4px';
+    case 'medium': return '8px';
+    case 'large': return '16px';
+    case 'full': return '50%';
+    default: return '8px';
+  }
+}
 
 // ===== Hero Banner Preview =====
 const HeroBannerPreview: React.FC<{ module: HeroBannerModule; mode: PreviewMode }> = ({ module, mode }) => {
@@ -74,9 +87,9 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
       <h4 className="preview-section-title">{config.sectionTitle}</h4>
       <div className={`preview-bento-grid ${mode === 'pc' ? 'preview-bento-pc' : ''}`}>
         {largeItem && (
-          <div className="preview-bento-large">
+          <div className="preview-bento-large" style={{ borderRadius: getRadiusValue(largeItem.imageRadius) }}>
             {largeItem.image ? (
-              <img src={largeItem.image} alt={largeItem.title} />
+              <img src={largeItem.image} alt={largeItem.title} style={{ borderRadius: getRadiusValue(largeItem.imageRadius) }} />
             ) : (
               <div className="preview-bento-placeholder" />
             )}
@@ -87,9 +100,9 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
         )}
         <div className="preview-bento-small-group">
           {otherItems.map((item) => (
-            <div key={item.id} className="preview-bento-small">
+            <div key={item.id} className="preview-bento-small" style={{ borderRadius: getRadiusValue(item.imageRadius) }}>
               {item.image ? (
-                <img src={item.image} alt={item.title} />
+                <img src={item.image} alt={item.title} style={{ borderRadius: getRadiusValue(item.imageRadius) }} />
               ) : (
                 <div className="preview-bento-icon" />
               )}
@@ -105,7 +118,7 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
 // ===== New Arrivals Preview =====
 const NewArrivalsPreview: React.FC<{ module: NewArrivalsModule; mode: PreviewMode }> = ({ module }) => {
   const { config } = module;
-  const sourceLabel = config.source === 'new' ? '最新上架' : '指定分类';
+  const sourceLabel = { new: '最新上架', category: '指定分类', manual: '手动选择' }[config.source];
 
   return (
     <div className="preview-section">
@@ -114,7 +127,7 @@ const NewArrivalsPreview: React.FC<{ module: NewArrivalsModule; mode: PreviewMod
         <span className="preview-view-all">查看全部 →</span>
       </div>
       <div className="preview-scroll-cards">
-        {Array.from({ length: Math.min(config.limit, 3) }).map((_, i) => (
+        {Array.from({ length: Math.min(config.source === 'manual' ? (config.productIds?.length || 0) : config.limit, 3) || 3 }).map((_, i) => (
           <div key={i} className="preview-scroll-card">
             <div className="preview-scroll-card-img" />
             <div className="preview-scroll-card-tag">分类</div>
@@ -126,7 +139,7 @@ const NewArrivalsPreview: React.FC<{ module: NewArrivalsModule; mode: PreviewMod
           </div>
         ))}
       </div>
-      <div className="preview-source-tag">来源: {sourceLabel} · 最多{config.limit}个</div>
+      <div className="preview-source-tag">来源: {sourceLabel} · {config.source === 'manual' ? `${config.productIds?.length || 0}个` : `最多${config.limit}个`}</div>
     </div>
   );
 };
@@ -144,7 +157,7 @@ const ProductGridPreview: React.FC<{ module: ProductGridModule; mode: PreviewMod
         <span className="preview-view-all">查看全部 →</span>
       </div>
       <div className="preview-product-grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
-        {Array.from({ length: Math.min(config.limit, mode === 'pc' ? 8 : 4) }).map((_, i) => (
+        {Array.from({ length: Math.min(config.source === 'manual' ? (config.productIds?.length || 0) : config.limit, mode === 'pc' ? 8 : 4) || (mode === 'pc' ? 4 : 2) }).map((_, i) => (
           <div key={i} className="preview-product-card">
             <div className="preview-product-img" />
             <div className="preview-product-info">
@@ -155,7 +168,7 @@ const ProductGridPreview: React.FC<{ module: ProductGridModule; mode: PreviewMod
           </div>
         ))}
       </div>
-      <div className="preview-source-tag">来源: {sourceLabel} · 最多{config.limit}个</div>
+      <div className="preview-source-tag">来源: {sourceLabel} · {config.source === 'manual' ? `${config.productIds?.length || 0}个` : `最多${config.limit}个`}</div>
     </div>
   );
 };

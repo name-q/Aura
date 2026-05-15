@@ -3,7 +3,6 @@ import { Input, Switch, InputNumber, Button } from 'antd';
 import { PlusOutlined, DeleteOutlined, PictureOutlined } from '@ant-design/icons';
 import type { HeroBannerModule, HeroBannerSlide } from '../types';
 import LinkConfigPicker from './LinkConfigPicker';
-import ImageRadiusPicker from './ImageRadiusPicker';
 import ImagePicker, { useImagePicker } from '@/components/ImagePicker';
 
 interface Props {
@@ -32,7 +31,6 @@ const HeroBannerEditor: React.FC<Props> = ({ module, onChange }) => {
       subtitle: '',
       ctaText: '立即选购',
       ctaLink: { type: 'none', value: '' },
-      imageRadius: 'none',
     };
     updateConfig({ slides: [...config.slides, newSlide] });
   };
@@ -116,24 +114,10 @@ const HeroBannerEditor: React.FC<Props> = ({ module, onChange }) => {
                 <img
                   src={slide.image}
                   alt="预览"
-                  style={{
-                    width: '100%',
-                    height: 80,
-                    objectFit: 'cover',
-                    borderRadius: slide.imageRadius === 'full' ? '50%' : slide.imageRadius === 'large' ? 16 : slide.imageRadius === 'small' ? 4 : slide.imageRadius === 'medium' ? 8 : 0,
-                  }}
+                  style={{ width: '100%', height: 80, objectFit: 'cover', borderRadius: 0 }}
                 />
               </div>
             )}
-          </div>
-
-          {/* 图片圆角 */}
-          <div style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>图片圆角</div>
-            <ImageRadiusPicker
-              value={slide.imageRadius || 'none'}
-              onChange={(v) => updateSlide(slide.id, { imageRadius: v })}
-            />
           </div>
 
           {/* 标题 */}
