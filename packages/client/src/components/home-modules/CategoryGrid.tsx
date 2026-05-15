@@ -8,7 +8,6 @@ interface Props {
 }
 
 // 圆角映射
-
 function getRadiusStyle(radius?: string): string {
   switch (radius) {
     case 'none': return '0';
@@ -27,8 +26,7 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
 
   // Split items by size
   const largeItem = items.find((i) => i.size === 'large');
-  const mediumItems = items.filter((i) => i.size === 'medium');
-  const smallItems = items.filter((i) => i.size === 'small');
+  const otherItems = items.filter((i) => i.size !== 'large');
 
   const renderCard = (item: typeof items[0], className: string, content: React.ReactNode) => {
     const url = getLinkUrl(item.link);
@@ -51,14 +49,13 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
         {/* Large item - spans 2 cols and 2 rows */}
         {largeItem && renderCard(
           largeItem,
-          'md:col-span-2 md:row-span-2',
+          'md:col-span-2 md:row-span-2 h-full',
           <>
             {largeItem.image && (
               <img
                 src={largeItem.image}
                 alt={largeItem.title}
                 className="absolute inset-0 w-full h-full object-cover mix-blend-multiply opacity-90 transition-transform duration-700 group-hover:scale-105"
-                style={{ borderRadius: getRadiusStyle((largeItem as any).imageRadius) }}
               />
             )}
             {!largeItem.image && (
@@ -74,55 +71,33 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
           </>
         )}
 
-        {/* Medium items */}
-        {mediumItems.map((item) => renderCard(
-          item,
-          'flex flex-col items-center justify-center p-6',
-          <>
-            {item.image ? (
-              <img
-                src={item.image}
-                alt={item.title}
-                className="w-32 h-32 object-contain mix-blend-multiply mb-4 transition-transform duration-500 group-hover:-translate-y-2"
-                style={{ borderRadius: getRadiusStyle((item as any).imageRadius) }}
-              />
-            ) : (
-              <div className="w-32 h-32 rounded-lg bg-surface-container-low mb-4" />
-            )}
-            <h4 className="font-label-sm text-label-sm text-primary text-center">{item.title}</h4>
-            {item.subtitle && (
-              <p className="font-caption text-caption text-on-surface-variant text-center">{item.subtitle}</p>
-            )}
-            {item.price && (
-              <span className="font-label-sm text-label-sm text-primary mt-1">{item.price}</span>
-            )}
-          </>
-        ))}
-
-        {/* Small items */}
-        {smallItems.map((item) => renderCard(
-          item,
-          'flex flex-col items-center justify-center p-6',
-          <>
-            {item.image ? (
-              <img
-                src={item.image}
-                alt={item.title}
-                className="w-32 h-32 object-contain mix-blend-multiply mb-4 transition-transform duration-500 group-hover:-translate-y-2"
-                style={{ borderRadius: getRadiusStyle((item as any).imageRadius) }}
-              />
-            ) : (
-              <div className="w-20 h-20 rounded-lg bg-surface-container-low mb-4" />
-            )}
-            <h4 className="font-label-sm text-label-sm text-primary text-center">{item.title}</h4>
-            {item.subtitle && (
-              <p className="font-caption text-caption text-on-surface-variant text-center">{item.subtitle}</p>
-            )}
-            {item.price && (
-              <span className="font-label-sm text-label-sm text-primary mt-1">{item.price}</span>
-            )}
-          </>
-        ))}
+        {/* Other items (medium + small) */}
+        {otherItems.map((item) => {
+          const radiusStyle = getRadiusStyle((item as any).imageRadius);
+          return renderCard(
+            item,
+            'flex flex-col overflow-hidden',
+            <>
+              {item.image ? (
+                <div className="flex-1 min-h-0 overflow-hidden" style={{ borderRadius: `${radiusStyle} ${radiusStyle} 0 0` }}>
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="w-full h-full object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+              ) : (
+                <div className="flex-1 min-h-0 bg-surface-container-low" style={{ borderRadius: `${radiusStyle} ${radiusStyle} 0 0` }} />
+              )}
+              <div className="p-4">
+                <h4 className="font-label-sm text-label-sm text-primary">{item.title}</h4>
+                {item.subtitle && (
+                  <p className="font-caption text-caption text-on-surface-variant mt-1">{item.subtitle}</p>
+                )}
+              </div>
+            </>
+          );
+        })}
       </div>
     </section>
   );

@@ -89,12 +89,20 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
         {largeItem && (
           <div className="preview-bento-large" style={{ borderRadius: getRadiusValue(largeItem.imageRadius) }}>
             {largeItem.image ? (
-              <img src={largeItem.image} alt={largeItem.title} style={{ borderRadius: getRadiusValue(largeItem.imageRadius) }} />
+              <img
+                src={largeItem.image}
+                alt={largeItem.title}
+                className="preview-bento-large-img"
+                style={{ borderRadius: getRadiusValue(largeItem.imageRadius) }}
+              />
             ) : (
               <div className="preview-bento-placeholder" />
             )}
             <div className="preview-bento-label">
-              <span>{largeItem.title}</span>
+              <span className="preview-bento-label-title">{largeItem.title}</span>
+              {largeItem.subtitle && (
+                <span className="preview-bento-label-desc">{largeItem.subtitle}</span>
+              )}
             </div>
           </div>
         )}
@@ -102,11 +110,21 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
           {otherItems.map((item) => (
             <div key={item.id} className="preview-bento-small" style={{ borderRadius: getRadiusValue(item.imageRadius) }}>
               {item.image ? (
-                <img src={item.image} alt={item.title} style={{ borderRadius: getRadiusValue(item.imageRadius) }} />
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  className="preview-bento-small-img"
+                  style={{ borderTopLeftRadius: getRadiusValue(item.imageRadius), borderTopRightRadius: getRadiusValue(item.imageRadius) }}
+                />
               ) : (
                 <div className="preview-bento-icon" />
               )}
-              <span className="preview-bento-name">{item.title}</span>
+              <div className="preview-bento-text">
+                <span className="preview-bento-name">{item.title}</span>
+                {item.subtitle && (
+                  <span className="preview-bento-desc">{item.subtitle}</span>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -216,9 +234,9 @@ const PhonePreview: React.FC<PhonePreviewProps> = ({ modules, selectedId, onSele
 
       {/* Preview frame */}
       <div className={`preview-frame ${mode === 'pc' ? 'preview-frame-pc' : 'preview-frame-mobile'}`}>
-        {/* Header */}
+        {/* Simplified Header */}
         <div className="preview-header">
-          <span className="preview-logo">Aura (灵光)</span>
+          <span className="preview-logo">Aura</span>
           {mode === 'pc' && (
             <div className="preview-nav-links">
               <span>首页</span>
@@ -226,10 +244,6 @@ const PhonePreview: React.FC<PhonePreviewProps> = ({ modules, selectedId, onSele
               <span>采购单</span>
             </div>
           )}
-          <div className="preview-header-icons">
-            <span>🔍</span>
-            <span>🛒</span>
-          </div>
         </div>
 
         {/* Content */}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Input, Button, Select } from 'antd';
+import { Input, Button } from 'antd';
 import { PlusOutlined, DeleteOutlined, PictureOutlined } from '@ant-design/icons';
 import type { CategoryGridModule, CategoryGridItem } from '../types';
 import LinkConfigPicker from './LinkConfigPicker';
@@ -82,22 +82,6 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
             />
           </div>
 
-          {/* 尺寸 */}
-          <div style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>尺寸</div>
-            <Select
-              size="small"
-              value={item.size}
-              onChange={(v) => updateItem(item.id, { size: v })}
-              style={{ width: '100%' }}
-              options={[
-                { value: 'large', label: '大 (占2列2行)' },
-                { value: 'medium', label: '中 (占1列1行)' },
-                { value: 'small', label: '小 (占1列1行)' },
-              ]}
-            />
-          </div>
-
           {/* 图片 */}
           <div style={{ marginBottom: 8 }}>
             <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>图片</div>
@@ -157,17 +141,6 @@ const CategoryGridEditor: React.FC<Props> = ({ module, onChange }) => {
               size="small"
               value={item.subtitle}
               onChange={(e) => updateItem(item.id, { subtitle: e.target.value })}
-            />
-          </div>
-
-          {/* 价格 */}
-          <div style={{ marginBottom: 8 }}>
-            <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>价格标签</div>
-            <Input
-              size="small"
-              placeholder="如 ¥399"
-              value={item.price}
-              onChange={(e) => updateItem(item.id, { price: e.target.value })}
             />
           </div>
 
