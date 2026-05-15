@@ -23,6 +23,66 @@ router.get('/categories', async (_req: Request, res: Response) => {
   }
 });
 
+// GET /api/client/products/hot - 热门商品（按销量排序）
+router.get('/hot', async (req: Request, res: Response) => {
+  try {
+    const limit = qn(req.query.limit, 10);
+
+    const products = await prisma.product.findMany({
+      where: { status: 'ON_SALE' },
+      include: {
+        images: {
+          where: { type: 'MAIN' },
+          orderBy: { sort: 'asc' },
+          take: 1,
+        },
+        skus: {
+          where: { status: true },
+          orderBy: { price: 'asc' },
+          take: 1,
+        },
+      },
+      orderBy: { salesCount: 'desc' },
+      take: limit,
+    });
+
+    const list = products.map(formatProduct);
+    return success(res, list);
+  } catch (e: any) {
+    return fail(res, e.message || '获取热门商品失败', 500);
+  }
+});
+
+// GET /api/client/products/new - 新品上架（按创建时间排序）
+router.get('/new', async (req: Request, res: Response) => {
+  try {
+    const limit = qn(req.query.limit, 10);
+
+    const products = await prisma.product.findMany({
+      where: { status: 'ON_SALE' },
+      include: {
+        images: {
+          where: { type: 'MAIN' },
+          orderBy: { sort: 'asc' },
+          take: 1,
+        },
+        skus: {
+          where: { status: true },
+          orderBy: { price: 'asc' },
+          take: 1,
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+
+    const list = products.map(formatProduct);
+    return success(res, list);
+  } catch (e: any) {
+    return fail(res, e.message || '获取新品列表失败', 500);
+  }
+});
+
 // GET /api/client/products - 商品列表
 router.get('/', async (req: Request, res: Response) => {
   try {
@@ -152,6 +212,17 @@ router.get('/:id', async (req: Request, res: Response) => {
     return fail(res, e.message || '获取商品详情失败', 500);
   }
 });
+
+// 格式化商品列表项
+function formatProduct(p: any) {
+  return {
+    id: p.id,
+    name: p.name,
+    image: p.images[0]?.url || null,
+    price: p.skus[0]?.price?.toString() || '0',
+    salesCount: p.salesCount,
+  };
+}
 
 // 构建分类树
 function buildCategoryTree(categories: any[]) {
