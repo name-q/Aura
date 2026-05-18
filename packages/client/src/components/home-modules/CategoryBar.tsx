@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Icon } from '../ui/Icon';
 
 import type { CategoryBarConfig } from './types';
 import { getLinkUrl } from './types';
@@ -20,9 +21,11 @@ const CategoryBar: React.FC<Props> = ({ config }) => {
           const url = getLinkUrl(item.link);
           const content = (
             <>
-              <span className="material-symbols-outlined text-[32px] text-secondary group-hover:text-primary transition-colors">
-                {item.icon || 'category'}
-              </span>
+              <Icon
+                name={item.icon || 'category'}
+                size={32}
+                className="text-secondary group-hover:text-primary transition-colors"
+              />
               <span className="font-label-sm text-label-sm text-primary">{item.label}</span>
             </>
           );

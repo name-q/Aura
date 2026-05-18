@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { Landmark, Copy, Info, Upload, FileText, CloudUpload } from 'lucide-react';
 import { toast } from '../../components/ui/Toast';
 import api from '../../services/api';
 
@@ -96,7 +97,7 @@ export default function VoucherUploadContent({
       <div className="bg-surface-bright border border-surface-container-high rounded-xl p-6 flex flex-col gap-6">
         <div>
           <h3 className="font-['Manrope'] text-xl font-semibold text-primary mb-4 flex items-center gap-2">
-            <span className="material-symbols-outlined">account_balance</span>
+            <Landmark size={24} className="text-primary" />
             收款方账户信息
           </h3>
           <div className="space-y-4">
@@ -112,13 +113,12 @@ export default function VoucherUploadContent({
               <span className="text-sm font-medium text-on-surface-variant">银行账号</span>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-bold text-primary tracking-widest">6222 8888 9999 1234</span>
-                <span
-                  className="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors text-sm"
-                  title="复制"
+                <Copy
+                  size={14}
+                  className="text-on-surface-variant cursor-pointer hover:text-primary transition-colors"
+
                   onClick={() => handleCopy('6222888899991234')}
-                >
-                  content_copy
-                </span>
+                />
               </div>
             </div>
           </div>
@@ -137,7 +137,7 @@ export default function VoucherUploadContent({
             </span>
           </div>
           <div className="mt-2 pt-2 border-t border-surface-container-highest flex items-start gap-2">
-            <span className="material-symbols-outlined text-error text-sm mt-0.5">info</span>
+            <Info size={14} className="text-error mt-0.5 shrink-0" />
             <p className="text-xs text-on-surface-variant leading-relaxed">
               请务必在转账备注或附言中填写订单编号{' '}
               <strong className="text-primary">{orderNo}</strong>，以加速财务审核进度。
@@ -149,7 +149,7 @@ export default function VoucherUploadContent({
       {/* Upload Zone Card */}
       <div className="bg-surface-bright border border-surface-container-high rounded-xl p-6 flex flex-col gap-6">
         <h3 className="font-['Manrope'] text-xl font-semibold text-primary mb-2 flex items-center gap-2">
-          <span className="material-symbols-outlined">upload_file</span>
+          <Upload size={24} className="text-primary" />
           上传凭证
         </h3>
 
@@ -173,15 +173,13 @@ export default function VoucherUploadContent({
             </div>
           ) : file ? (
             <div className="flex flex-col items-center gap-3">
-              <span className="material-symbols-outlined text-4xl text-primary">description</span>
+              <FileText size={36} className="text-primary" />
               <p className="text-sm font-medium text-primary">{file.name}</p>
               <p className="text-xs text-on-surface-variant">点击重新选择</p>
             </div>
           ) : (
             <>
-              <span className="material-symbols-outlined text-4xl text-on-surface-variant group-hover:text-primary transition-colors mb-4">
-                cloud_upload
-              </span>
+              <CloudUpload size={36} className="text-on-surface-variant group-hover:text-primary transition-colors mb-4" />
               <p className="text-sm font-medium text-primary text-center mb-1">
                 点击上传或将文件拖拽至此
               </p>

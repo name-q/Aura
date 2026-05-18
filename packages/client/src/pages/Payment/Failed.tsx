@@ -1,4 +1,5 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { CircleAlert } from 'lucide-react';
 
 export default function PaymentFailed() {
   const [searchParams] = useSearchParams();
@@ -14,12 +15,7 @@ export default function PaymentFailed() {
         <div className="flex flex-col items-center text-center">
           {/* Error Icon */}
           <div className="w-20 h-20 rounded-full bg-error-container/30 flex items-center justify-center mb-8">
-            <span
-              className="material-symbols-outlined text-4xl text-error"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-            >
-              error
-            </span>
+            <CircleAlert size={36} className="text-error" />
           </div>
 
           {/* Title & Subtext */}

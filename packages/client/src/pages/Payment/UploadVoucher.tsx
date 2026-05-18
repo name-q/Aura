@@ -1,4 +1,5 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Lock } from 'lucide-react';
 import VoucherUploadContent from './VoucherUploadContent';
 
 export default function UploadVoucher() {
@@ -29,7 +30,7 @@ export default function UploadVoucher() {
         </div>
         <div className="flex items-center gap-4">
           <span className="text-sm font-medium text-on-surface-variant">安全支付环境</span>
-          <span className="material-symbols-outlined text-on-surface-variant">lock</span>
+          <Lock size={20} className="text-on-surface-variant" />
         </div>
       </header>
 

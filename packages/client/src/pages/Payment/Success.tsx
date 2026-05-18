@@ -1,4 +1,5 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Lock, CheckCircle, Wallet } from 'lucide-react';
 
 export default function PaymentSuccess() {
   const [searchParams] = useSearchParams();
@@ -19,9 +20,7 @@ export default function PaymentSuccess() {
           Aura (灵光)
         </div>
         <div className="ml-auto text-sm font-medium text-on-surface-variant flex items-center space-x-2">
-          <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 0" }}>
-            lock
-          </span>
+          <Lock size={16} className="text-on-surface-variant" />
           <span>安全支付</span>
         </div>
       </header>
@@ -30,12 +29,7 @@ export default function PaymentSuccess() {
         {/* Success Card */}
         <div className="w-full max-w-[600px] bg-surface-container-lowest border border-surface-variant rounded-lg p-8 flex flex-col items-center text-center shadow-[0px_10px_30px_rgba(0,0,0,0.04)]">
           <div className="w-20 h-20 bg-primary-fixed rounded-full flex items-center justify-center mb-4 text-primary">
-            <span
-              className="material-symbols-outlined text-[40px]"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-            >
-              check_circle
-            </span>
+            <CheckCircle size={40} className="text-primary" />
           </div>
           <h1 className="text-[32px] font-semibold leading-[1.3] tracking-[-0.01em] text-primary mb-2 font-[Manrope]">
             支付成功
@@ -52,7 +46,7 @@ export default function PaymentSuccess() {
               ¥{amount}
             </span>
             <div className="flex items-center space-x-2 mt-2 text-on-surface-variant bg-surface-container-low px-4 py-1.5 rounded-full">
-              <span className="material-symbols-outlined text-sm">account_balance_wallet</span>
+              <Wallet size={14} className="text-on-surface-variant" />
               <span className="text-xs">支付方式: {paymentMethod}</span>
             </div>
           </div>

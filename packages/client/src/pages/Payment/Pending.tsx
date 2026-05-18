@@ -1,4 +1,5 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Clock } from 'lucide-react';
 
 export default function PaymentPending() {
   const [searchParams] = useSearchParams();
@@ -15,9 +16,7 @@ export default function PaymentPending() {
         {/* Status Icon */}
         <div className="mb-8 relative">
           <div className="w-24 h-24 rounded-full bg-surface-container flex items-center justify-center">
-            <span className="material-symbols-outlined text-[48px] text-primary">
-              hourglass_empty
-            </span>
+            <Clock size={48} className="text-primary" />
           </div>
           {/* Subtle pulsing indicator */}
           <div className="absolute top-0 right-0 w-6 h-6 bg-surface-container-lowest rounded-full flex items-center justify-center border border-surface-container-high">
