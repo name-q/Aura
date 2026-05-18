@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { getErrorMessage } from '../../../services/api';
 import { parseAmount, multiplyMoney } from '../../../utils/money';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -40,12 +40,7 @@ const OrderDetailPage: React.FC = () => {
   const [refundReason, setRefundReason] = useState('');
   const [refundSubmitting, setRefundSubmitting] = useState(false);
 
-  // 凭证上传
-  const [voucherModalOpen, setVoucherModalOpen] = useState(false);
-  const [voucherFile, setVoucherFile] = useState<File | null>(null);
-  const [voucherPreview, setVoucherPreview] = useState<string | null>(null);
-  const [voucherUploading, setVoucherUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+
 
   const fetchOrder = useCallback(async () => {
     if (!id) return;
@@ -111,46 +106,11 @@ const OrderDetailPage: React.FC = () => {
     }
   };
 
-  // 凭证上传相关
-  const handleVoucherFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setVoucherFile(file);
-    // 图片预览
-    if (file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = () => setVoucherPreview(reader.result as string);
-      reader.readAsDataURL(file);
-    } else {
-      setVoucherPreview(null);
-    }
-  };
 
-  const handleVoucherUpload = async () => {
-    if (!order || !voucherFile) {
-      toast.warning('请选择凭证文件');
-      return;
-    }
-    setVoucherUploading(true);
-    try {
-      await orderService.uploadVoucher(order.id, voucherFile);
-      toast.success('凭证上传成功');
-      setVoucherModalOpen(false);
-      setVoucherFile(null);
-      setVoucherPreview(null);
-      fetchOrder();
-    } catch (err) {
-      toast.error(getErrorMessage(err, '凭证上传失败'));
-    } finally {
-      setVoucherUploading(false);
-    }
-  };
 
-  const openVoucherModal = () => {
-    setVoucherFile(null);
-    setVoucherPreview(null);
-    setVoucherModalOpen(true);
-  };
+
+
+
 
   const formatPrice = (price: string | number): string => {
     const num = parseAmount(price);
@@ -223,7 +183,7 @@ const OrderDetailPage: React.FC = () => {
             </Button>
           )}
           {showUploadVoucher && (
-            <Button variant="primary" onClick={openVoucherModal}>
+            <Button variant="primary" onClick={() => navigate(`/payment/upload-voucher?orderId=${order.id}&orderNo=${order.orderNo}&amount=${order.totalAmount}`)}>
               上传凭证
             </Button>
           )}
@@ -337,7 +297,7 @@ const OrderDetailPage: React.FC = () => {
                     <span className="font-caption text-caption">暂未上传凭证</span>
                   </div>
                   {order.status === 'PENDING_PAYMENT' && (
-                    <Button variant="primary" size="sm" onClick={openVoucherModal}>
+                    <Button variant="primary" size="sm" onClick={() => navigate(`/payment/upload-voucher?orderId=${order.id}&orderNo=${order.orderNo}&amount=${order.totalAmount}`)}>
                       上传凭证
                     </Button>
                   )}
@@ -503,54 +463,6 @@ const OrderDetailPage: React.FC = () => {
         </div>
       </Modal>
 
-      {/* Voucher Upload Modal */}
-      <Modal open={voucherModalOpen} onClose={() => setVoucherModalOpen(false)} title="上传支付凭证">
-        <div className="flex flex-col gap-4">
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            请上传银行转账凭证（支持 JPG、PNG、PDF 格式，最大 10MB）
-          </p>
-          <div
-            className="border-2 border-dashed border-outline-variant rounded-lg p-8 flex flex-col items-center justify-center gap-3 cursor-pointer hover:border-primary hover:bg-surface-container-low transition-colors"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {voucherPreview ? (
-              <img src={voucherPreview} alt="凭证预览" className="max-h-48 object-contain rounded" />
-            ) : voucherFile ? (
-              <div className="flex items-center gap-2">
-                <Icon name="description" size={24} className="text-primary" />
-                <span className="font-label-sm text-label-sm text-primary">{voucherFile.name}</span>
-              </div>
-            ) : (
-              <>
-                <Icon name="cloud_upload" size={40} className="text-outline" />
-                <span className="font-label-sm text-label-sm text-on-surface-variant">
-                  点击选择文件
-                </span>
-              </>
-            )}
-          </div>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".jpg,.jpeg,.png,.pdf"
-            className="hidden"
-            onChange={handleVoucherFileChange}
-          />
-          <div className="flex justify-end gap-3 pt-2">
-            <Button variant="outline" onClick={() => setVoucherModalOpen(false)}>
-              取消
-            </Button>
-            <Button
-              variant="primary"
-              loading={voucherUploading}
-              disabled={!voucherFile}
-              onClick={handleVoucherUpload}
-            >
-              确认上传
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </main>
   );
 };
