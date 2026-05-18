@@ -9,6 +9,7 @@ import { Modal } from '../../../components/ui/Modal';
 import { Loading } from '../../../components/ui/Loading';
 import { toast } from '../../../components/ui/Toast';
 import { orderService, type OrderData } from '../../../services/order';
+import VoucherUploadContent from '../../Payment/VoucherUploadContent';
 import RefundView from './RefundView';
 import ShippingView from './ShippingView';
 
@@ -40,7 +41,8 @@ const OrderDetailPage: React.FC = () => {
   const [refundReason, setRefundReason] = useState('');
   const [refundSubmitting, setRefundSubmitting] = useState(false);
 
-
+  // 凭证上传弹窗
+  const [voucherModalOpen, setVoucherModalOpen] = useState(false);
 
   const fetchOrder = useCallback(async () => {
     if (!id) return;
@@ -106,11 +108,10 @@ const OrderDetailPage: React.FC = () => {
     }
   };
 
-
-
-
-
-
+  const handleVoucherSuccess = () => {
+    setVoucherModalOpen(false);
+    fetchOrder();
+  };
 
   const formatPrice = (price: string | number): string => {
     const num = parseAmount(price);
@@ -183,7 +184,7 @@ const OrderDetailPage: React.FC = () => {
             </Button>
           )}
           {showUploadVoucher && (
-            <Button variant="primary" onClick={() => navigate(`/payment/upload-voucher?orderId=${order.id}&orderNo=${order.orderNo}&amount=${order.totalAmount}`)}>
+            <Button variant="primary" onClick={() => setVoucherModalOpen(true)}>
               上传凭证
             </Button>
           )}
@@ -297,7 +298,7 @@ const OrderDetailPage: React.FC = () => {
                     <span className="font-caption text-caption">暂未上传凭证</span>
                   </div>
                   {order.status === 'PENDING_PAYMENT' && (
-                    <Button variant="primary" size="sm" onClick={() => navigate(`/payment/upload-voucher?orderId=${order.id}&orderNo=${order.orderNo}&amount=${order.totalAmount}`)}>
+                    <Button variant="primary" size="sm" onClick={() => setVoucherModalOpen(true)}>
                       上传凭证
                     </Button>
                   )}
@@ -463,6 +464,23 @@ const OrderDetailPage: React.FC = () => {
         </div>
       </Modal>
 
+      {/* Voucher Upload Modal */}
+      <Modal
+        open={voucherModalOpen}
+        onClose={() => setVoucherModalOpen(false)}
+        title="上传对公转账凭证"
+        width="max-w-4xl"
+      >
+        <p className="text-sm text-on-surface-variant mb-6">
+          请按照以下信息进行银行转账，并在此处上传您的转账成功截图或回执。
+        </p>
+        <VoucherUploadContent
+          orderId={order.id}
+          orderNo={order.orderNo}
+          amount={String(order.totalAmount)}
+          onSuccess={handleVoucherSuccess}
+        />
+      </Modal>
     </main>
   );
 };
