@@ -94,12 +94,24 @@ const CheckoutPage: React.FC = () => {
       // 清空已结算的购物车项
       await fetchCart();
 
-      // 跳转订单详情
+      // 跳转支付状态页
       const orderId = res?.id || res?.orderId;
-      if (orderId) {
-        navigate(`/account/orders/${orderId}`, { replace: true });
+      const orderNo = res?.orderNo;
+      const totalAmount = res?.totalAmount;
+      const params = new URLSearchParams();
+      if (orderId) params.set('orderId', orderId);
+      if (orderNo) params.set('orderNo', orderNo);
+      if (totalAmount) params.set('amount', String(totalAmount));
+
+      if (paymentMethod === 'balance') {
+        params.set('paymentMethod', '账户余额');
+        navigate(`/payment/success?${params.toString()}`, { replace: true });
+      } else if (paymentMethod === 'bank') {
+        params.set('paymentMethod', '企业网银');
+        navigate(`/payment/pending?${params.toString()}`, { replace: true });
       } else {
-        navigate('/account/orders', { replace: true });
+        params.set('paymentMethod', paymentMethod === 'alipay' ? '支付宝' : paymentMethod);
+        navigate(`/payment/success?${params.toString()}`, { replace: true });
       }
     } catch (err: any) {
       const message = err?.message || err?.msg || '提交订单失败，请重试';
