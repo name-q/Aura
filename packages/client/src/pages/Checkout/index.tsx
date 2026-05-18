@@ -108,10 +108,7 @@ const CheckoutPage: React.FC = () => {
         navigate(`/payment/success?${params.toString()}`, { replace: true });
       } else if (paymentMethod === 'bank') {
         params.set('paymentMethod', '企业网银');
-        navigate(`/payment/pending?${params.toString()}`, { replace: true });
-      } else {
-        params.set('paymentMethod', paymentMethod === 'alipay' ? '支付宝' : paymentMethod);
-        navigate(`/payment/success?${params.toString()}`, { replace: true });
+        navigate(`/payment/upload-voucher?${params.toString()}`, { replace: true });
       }
     } catch (err: any) {
       const message = err?.message || err?.msg || '提交订单失败，请重试';
@@ -210,8 +207,7 @@ const CheckoutPage: React.FC = () => {
             <div className="flex flex-col gap-3">
               {[
                 { key: 'balance', label: '账户余额', desc: `可用余额 ¥${formatMoney(balance, '')}` },
-                { key: 'bank', label: '企业网银', desc: '对公转账' },
-                { key: 'alipay', label: '支付宝', desc: '企业支付宝' },
+                { key: 'bank', label: '银行转账（企业网银）', desc: '对公转账，需上传凭证' },
               ].map((method) => (
                 <label
                   key={method.key}

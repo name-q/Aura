@@ -34,6 +34,7 @@ const Preview = lazy(() => import('../pages/Preview'));
 const PaymentSuccess = lazy(() => import('../pages/Payment/Success'));
 const PaymentFailed = lazy(() => import('../pages/Payment/Failed'));
 const PaymentPending = lazy(() => import('../pages/Payment/Pending'));
+const UploadVoucher = lazy(() => import('../pages/Payment/UploadVoucher'));
 
 const Loading = () => (
   <div className="flex justify-center items-center min-h-[60vh]">
@@ -65,6 +66,10 @@ const router = createBrowserRouter([
   {
     path: '/payment/pending',
     element: withSuspense(PaymentPending),
+  },
+  {
+    path: '/payment/upload-voucher',
+    element: withSuspense(UploadVoucher),
   },
   // Auth pages with minimal layout
   {

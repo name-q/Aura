@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { getErrorMessage } from '../../services/api';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
 import { toast } from '../../components/ui/Toast';
@@ -64,13 +64,14 @@ function isSpecValueAvailable(
 
 const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [addingToCart, setAddingToCart] = useState(false);
   const [selectedSpecs, setSelectedSpecs] = useState<Record<string, string>>({});
-  const addItem = useCartStore((s) => s.addItem);
+  const { addItem, fetchCart, toggleCheck } = useCartStore();
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -208,6 +209,44 @@ const ProductDetailPage: React.FC = () => {
       toast.success('已加入购物车');
     } catch (err) {
       toast.error(getErrorMessage(err, '加入购物车失败'));
+    } finally {
+      setAddingToCart(false);
+    }
+  };
+
+  const handleBuyNow = async () => {
+    if (specDimensions.length > 0 && !allSpecsSelected) {
+      toast.error('请选择完整规格');
+      return;
+    }
+
+    setAddingToCart(true);
+    try {
+      const targetSku = matchedSku || skus[0];
+      const skuId = targetSku?.id || product.id;
+      await addItem({
+        productId: product.id,
+        skuId,
+        name: product.name,
+        image: targetSku?.image || displayImages[0] || '',
+        specs: targetSku?.specs || {},
+        price: currentPrice,
+        quantity,
+        stock: currentStock,
+      });
+      // 刷新购物车获取最新数据
+      await fetchCart();
+      // 找到刚加入的项并勾选，取消其他项勾选
+      const updatedItems = useCartStore.getState().items;
+      updatedItems.forEach((cartItem) => {
+        const shouldCheck = cartItem.productId === product.id && cartItem.skuId === skuId;
+        if (cartItem.checked !== shouldCheck) {
+          toggleCheck(cartItem.id);
+        }
+      });
+      navigate('/checkout');
+    } catch (err) {
+      toast.error(getErrorMessage(err, '立即购买失败'));
     } finally {
       setAddingToCart(false);
     }
@@ -405,7 +444,7 @@ const ProductDetailPage: React.FC = () => {
               <Icon name="add_shopping_cart" size={20} className="mr-2" />
               {addingToCart ? '添加中...' : currentStock === 0 ? '暂无库存' : '加入购物车'}
             </Button>
-            <Button variant="outline" size="lg" disabled={currentStock === 0}>
+            <Button variant="outline" size="lg" onClick={handleBuyNow} disabled={addingToCart || currentStock === 0}>
               立即购买
             </Button>
           </div>

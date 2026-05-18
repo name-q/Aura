@@ -131,12 +131,12 @@ export const useCartStore = create<CartState>()(
             id: item.id,
             productId: item.productId,
             skuId: item.skuId,
-            name: item.productName || item.name || '',
-            image: item.image || item.productImage || '',
-            specs: item.specs || item.specsSnapshot || {},
-            price: parseAmount(item.price),
+            name: item.product?.name || item.name || '',
+            image: item.product?.image || item.product?.images?.[0] || item.image || '',
+            specs: item.sku?.specs || item.specs || {},
+            price: parseAmount(item.sku?.price ?? item.price),
             quantity: item.quantity || 1,
-            stock: item.stock ?? 999,
+            stock: item.sku?.stock ?? item.stock ?? 999,
             checked: true,
           }));
           set({ items });
