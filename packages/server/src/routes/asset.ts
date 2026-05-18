@@ -5,7 +5,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
 import { PrismaClient } from '@prisma/client';
-import { authenticate } from '../middlewares/auth.js';
+import { authenticate, authorize } from '../middlewares/auth.js';
 import { success, paginated, fail } from '../utils/response.js';
 import { qs, qn } from '../utils/query.js';
 
@@ -50,6 +50,7 @@ const upload = multer({
 });
 
 router.use(authenticate);
+router.use(authorize('decoration:view'));
 
 // ==================== 文件上传 ====================
 

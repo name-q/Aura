@@ -22,7 +22,17 @@ async function main() {
 
   const operatorRole = await prisma.role.upsert({
     where: { name: 'operator' },
-    update: {},
+    update: {
+      permissions: [
+        'dashboard:view',
+        'product:view', 'product:create', 'product:edit',
+        'category:view',
+        'order:view', 'order:edit', 'order:ship',
+        'enterprise:view',
+        'inventory:view',
+        'decoration:view',
+      ],
+    },
     create: {
       name: 'operator',
       description: '运营人员',
@@ -33,6 +43,7 @@ async function main() {
         'order:view', 'order:edit', 'order:ship',
         'enterprise:view',
         'inventory:view',
+        'decoration:view',
       ],
       isSystem: true,
     },

@@ -132,10 +132,10 @@ const App: React.FC = () => {
                   element={<PermissionRoute permission="invoice:view"><InvoiceDetail /></PermissionRoute>}
                 />
                 <Route path="notifications" element={<NotificationList />} />
-                <Route path="decoration/home" element={<DecorationPage />} />
-                <Route path="decoration/history" element={<DecorationHistory />} />
-                <Route path="decoration/templates" element={<DecorationTemplates />} />
-                <Route path="decoration/assets" element={<DecorationAssets />} />
+                <Route path="decoration/home" element={<PermissionRoute permission="decoration:view"><DecorationPage /></PermissionRoute>} />
+                <Route path="decoration/history" element={<PermissionRoute permission="decoration:view"><DecorationHistory /></PermissionRoute>} />
+                <Route path="decoration/templates" element={<PermissionRoute permission="decoration:view"><DecorationTemplates /></PermissionRoute>} />
+                <Route path="decoration/assets" element={<PermissionRoute permission="decoration:view"><DecorationAssets /></PermissionRoute>} />
                 <Route
                   path="settings/general"
                   element={<PermissionRoute permission="system:config"><ConfigPage /></PermissionRoute>}

@@ -128,9 +128,8 @@ const RolesPage: React.FC = () => {
     enterprise: '企业管理',
     finance: '财务管理',
     invoice: '发票管理',
-    user: '用户管理',
-    role: '角色管理',
-    setting: '系统设置',
+    decoration: '店铺装修',
+    system: '系统管理',
   };
 
   const isAdminRole = (record: Role) => record.name === 'admin';

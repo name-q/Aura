@@ -41,6 +41,7 @@ export function authenticate(req: Request, res: Response, next: NextFunction) {
 /**
  * 权限校验中间件
  * 传入所需权限码，用户拥有其中任一即可通过
+ * 支持通配符：permissions 包含 '*' 时跳过所有检查
  * 支持向后兼容：拥有 finance:invoice 的用户自动拥有所有 invoice:* 权限
  */
 export function authorize(...requiredPermissions: string[]) {
@@ -64,6 +65,11 @@ export function authorize(...requiredPermissions: string[]) {
 
       // 如果不需要特定权限，直接放行
       if (requiredPermissions.length === 0) {
+        return next();
+      }
+
+      // 通配符：拥有 '*' 权限跳过所有检查
+      if (userPermissions.includes('*')) {
         return next();
       }
 

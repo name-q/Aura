@@ -71,6 +71,7 @@ const menuItems: MenuItem[] = [
   { key: '/invoices', icon: <FileTextOutlined />, label: '发票管理', permission: 'invoice:view' },
   {
     key: '/decoration',
+    permission: 'decoration:view',
     icon: <AppstoreOutlined />,
     label: '店铺装修',
     children: [

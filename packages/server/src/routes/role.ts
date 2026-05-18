@@ -7,7 +7,7 @@ const router = Router();
 
 router.use(authenticate);
 
-/** 权限定义列表 */
+/** 权限定义列表 - 统一以前端权限码为准 */
 export const PERMISSIONS = [
   { code: 'dashboard:view', name: '仪表盘查看', module: 'dashboard' },
   { code: 'product:view', name: '商品查看', module: 'product' },
@@ -34,16 +34,11 @@ export const PERMISSIONS = [
   { code: 'invoice:audit', name: '发票审核', module: 'invoice' },
   { code: 'invoice:edit', name: '发票信息修改', module: 'invoice' },
   { code: 'invoice:upload', name: '发票文件上传/删除', module: 'invoice' },
-  { code: 'user:view', name: '用户查看', module: 'user' },
-  { code: 'user:create', name: '用户创建', module: 'user' },
-  { code: 'user:edit', name: '用户编辑', module: 'user' },
-  { code: 'user:delete', name: '用户删除', module: 'user' },
-  { code: 'role:view', name: '角色查看', module: 'role' },
-  { code: 'role:create', name: '角色创建', module: 'role' },
-  { code: 'role:edit', name: '角色编辑', module: 'role' },
-  { code: 'role:delete', name: '角色删除', module: 'role' },
-  { code: 'setting:view', name: '系统设置查看', module: 'setting' },
-  { code: 'setting:edit', name: '系统设置编辑', module: 'setting' },
+  { code: 'decoration:view', name: '店铺装修查看', module: 'decoration' },
+  { code: 'decoration:edit', name: '店铺装修编辑', module: 'decoration' },
+  { code: 'system:config', name: '系统设置', module: 'system' },
+  { code: 'system:role', name: '角色管理', module: 'system' },
+  { code: 'system:user', name: '用户管理', module: 'system' },
 ];
 
 // GET /api/roles/permissions - 权限列表

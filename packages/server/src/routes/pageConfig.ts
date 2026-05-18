@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { pageConfigService } from '../services/pageConfig.service.js';
 import { validateService } from '../services/validate.service.js';
-import { authenticate } from '../middlewares/auth.js';
+import { authenticate, authorize } from '../middlewares/auth.js';
 import { success, fail, paginated } from '../utils/response.js';
 
 const router = Router();
@@ -9,7 +9,7 @@ const router = Router();
 router.use(authenticate);
 
 // 列表
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', authorize('decoration:view'), async (req: Request, res: Response) => {
   try {
     const { page, pageSize, status, keyword } = req.query;
     const result = await pageConfigService.list({
@@ -25,7 +25,7 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 // 详情
-router.get('/:id', async (req: Request, res: Response) => {
+router.get('/:id', authorize('decoration:view'), async (req: Request, res: Response) => {
   try {
     const config = await pageConfigService.getById(req.params.id);
     if (!config) {
@@ -38,7 +38,7 @@ router.get('/:id', async (req: Request, res: Response) => {
 });
 
 // 创建
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', authorize('decoration:edit'), async (req: Request, res: Response) => {
   try {
     const { name, modules } = req.body;
     if (!name) {
@@ -52,7 +52,7 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 // 更新（保存草稿）
-router.put('/:id', async (req: Request, res: Response) => {
+router.put('/:id', authorize('decoration:edit'), async (req: Request, res: Response) => {
   try {
     const { name, modules } = req.body;
     const config = await pageConfigService.update(req.params.id, { name, modules });
@@ -63,7 +63,7 @@ router.put('/:id', async (req: Request, res: Response) => {
 });
 
 // 发布
-router.post('/:id/publish', async (req: Request, res: Response) => {
+router.post('/:id/publish', authorize('decoration:edit'), async (req: Request, res: Response) => {
   try {
     const operator = (req as any).user?.realName || (req as any).user?.username || 'system';
     const config = await pageConfigService.publish(req.params.id, operator);
@@ -74,7 +74,7 @@ router.post('/:id/publish', async (req: Request, res: Response) => {
 });
 
 // 引用完整性校验
-router.post('/:id/validate', async (req: Request, res: Response) => {
+router.post('/:id/validate', authorize('decoration:view'), async (req: Request, res: Response) => {
   try {
     const result = await validateService.validatePageConfig(req.params.id);
     success(res, result);
@@ -84,7 +84,7 @@ router.post('/:id/validate', async (req: Request, res: Response) => {
 });
 
 // 版本列表
-router.get('/:id/versions', async (req: Request, res: Response) => {
+router.get('/:id/versions', authorize('decoration:view'), async (req: Request, res: Response) => {
   try {
     const { page, pageSize } = req.query;
     const result = await pageConfigService.getVersions(
@@ -99,7 +99,7 @@ router.get('/:id/versions', async (req: Request, res: Response) => {
 });
 
 // 恢复版本
-router.post('/:id/versions/:vid/restore', async (req: Request, res: Response) => {
+router.post('/:id/versions/:vid/restore', authorize('decoration:edit'), async (req: Request, res: Response) => {
   try {
     const config = await pageConfigService.restoreVersion(req.params.id, req.params.vid);
     success(res, config, '恢复成功');
