@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { CheckCircle, ZoomIn, Info } from 'lucide-react';
 import { Icon } from '../../../components/ui/Icon';
 import { toast } from '../../../components/ui/Toast';
 import api from '../../../services/api';
@@ -91,39 +92,88 @@ export default function VoucherUploadSection({
     navigator.clipboard.writeText(text).then(() => toast.success('已复制'));
   };
 
-  // 已上传凭证 → 回显
+  // 已上传凭证 → 回显（按设计稿两栏布局，右侧为凭证预览）
   if (hasVoucher) {
     return (
       <section className="border border-surface-variant rounded-lg p-6 bg-surface-container-lowest">
         <h2 className="font-h3 text-h3 text-primary mb-6">支付凭证</h2>
-        <div className="flex items-start gap-6">
-          <div className="w-48 h-48 border border-surface-variant rounded-lg overflow-hidden bg-surface-container-low flex items-center justify-center">
-            {order.paymentVoucher!.endsWith('.pdf') ? (
-              <div className="flex flex-col items-center gap-2 text-on-surface-variant">
-                <Icon name="description" size={40} />
-                <span className="font-caption text-caption">PDF 凭证</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {/* 左侧：收款账户信息（保持不变） */}
+          <div className="bg-surface-container-low p-6 rounded-lg border border-surface-variant">
+            <h3 className="text-lg font-medium text-primary mb-4 flex items-center gap-2">
+              <Icon name="account_balance" size={20} className="text-on-surface-variant" />
+              收款账户信息
+            </h3>
+            <div className="space-y-4">
+              <div className="flex flex-col">
+                <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
+                  收款账户名称
+                </span>
+                <span className="font-medium text-primary">Aura 灵光集采商城</span>
               </div>
-            ) : (
-              <img
-                src={order.paymentVoucher!}
-                alt="支付凭证"
-                className="w-full h-full object-contain"
-              />
-            )}
+              <div className="flex flex-col">
+                <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
+                  开户银行
+                </span>
+                <span className="font-medium text-primary">招商银行上海分行</span>
+              </div>
+              <div className="flex flex-col">
+                <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
+                  银行账号
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-primary font-mono text-lg tracking-wider">
+                    6222 8888 9999 1234
+                  </span>
+                  <button
+                    className="text-on-surface-variant hover:text-primary transition-colors"
+                    title="复制银行账号"
+                    onClick={() => handleCopy('6222888899991234')}
+                  >
+                    <Icon name="content_copy" size={18} />
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-col gap-2">
-            <p className="font-body-md text-body-md text-primary flex items-center gap-2">
-              <Icon name="check_circle" size={18} className="text-green-600" />
-              凭证已上传，等待财务审核
+
+          {/* 右侧：支付凭证预览 */}
+          <div className="flex flex-col">
+            <h3 className="text-lg font-medium text-primary mb-4">支付凭证预览</h3>
+            <div className="relative flex-grow border border-surface-variant rounded-lg overflow-hidden group">
+              {order.paymentVoucher!.endsWith('.pdf') ? (
+                <div className="w-full h-full min-h-[200px] flex flex-col items-center justify-center gap-2 text-on-surface-variant bg-surface-container-low">
+                  <Icon name="description" size={40} />
+                  <span className="font-caption text-caption">PDF 凭证</span>
+                </div>
+              ) : (
+                <img
+                  src={order.paymentVoucher!}
+                  alt="支付凭证"
+                  className="w-full h-full object-cover"
+                />
+              )}
+              {/* 左上角浮动标签 */}
+              <div className="absolute top-3 left-3 bg-primary/80 text-on-primary px-3 py-1 rounded-full text-caption flex items-center gap-1 backdrop-blur-sm">
+                <CheckCircle size={14} />
+                已上传
+              </div>
+              {/* hover 放大按钮 */}
+              <a
+                href={order.paymentVoucher!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+              >
+                <span className="bg-white/90 p-2 rounded-full shadow-lg text-primary">
+                  <ZoomIn size={24} />
+                </span>
+              </a>
+            </div>
+            <p className="mt-3 text-caption text-secondary flex items-center gap-1">
+              <Info size={16} />
+              财务团队正在核对您的汇款，预计 1-3 个工作日内完成审核。
             </p>
-            <a
-              href={order.paymentVoucher!}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-caption text-caption text-primary hover:underline"
-            >
-              查看原图
-            </a>
           </div>
         </div>
       </section>
@@ -216,7 +266,7 @@ export default function VoucherUploadSection({
             ) : (
               <>
                 <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-4 group-hover:bg-primary group-hover:text-on-primary transition-colors text-on-surface-variant">
-                  <Icon name="upload_file" size={24} />
+                  <Icon name="upload" size={24} />
                 </div>
                 <p className="font-body-md text-body-md font-medium text-primary mb-1">
                   点击或拖拽文件至此处
