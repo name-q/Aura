@@ -176,6 +176,8 @@ model Order {
   status          OrderStatus @default(PENDING_PAYMENT)
   addressSnapshot Json        @map("address_snapshot")
   remark          String?
+  paymentMethod   String?     @map("payment_method")
+  paymentVoucher  String?     @map("payment_voucher")
   paidAt          DateTime?   @map("paid_at")
   shippedAt       DateTime?   @map("shipped_at")
   completedAt     DateTime?   @map("completed_at")

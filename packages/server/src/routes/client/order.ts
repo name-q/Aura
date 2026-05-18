@@ -1,4 +1,8 @@
 import { Router, Request, Response } from 'express';
+import multer from "multer";
+import path from "path";
+import { fileURLToPath } from "url";
+import { randomUUID } from "crypto";
 import { PrismaClient, OrderStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { clientAuth } from '../../middlewares/clientAuth.js';
@@ -197,6 +201,66 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
+
+// ==================== Voucher Upload ====================
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const voucherUploadDir = path.resolve(__dirname, '../../../uploads');
+
+const voucherStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, voucherUploadDir),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    cb(null, `voucher-${Date.now()}-${randomUUID().slice(0, 8)}${ext}`);
+  },
+});
+
+const voucherUpload = multer({
+  storage: voucherStorage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = /\.(jpg|jpeg|png|pdf)$/i;
+    if (allowed.test(path.extname(file.originalname))) {
+      cb(null, true);
+    } else {
+      cb(new Error('仅支持 JPG、PNG 或 PDF 格式'));
+    }
+  },
+});
+
+// POST /api/client/orders/upload-voucher - 上传支付凭证
+router.post('/upload-voucher', voucherUpload.single('file'), async (req: Request, res: Response) => {
+  try {
+    if (!req.file) {
+      return fail(res, '请上传凭证文件', 400);
+    }
+
+    const orderId = req.body.orderId;
+    const userId = req.client!.userId;
+    const voucherUrl = `/uploads/${req.file.filename}`;
+
+    // 如果提供了 orderId，更新订单的凭证字段
+    if (orderId) {
+      const order = await prisma.order.findUnique({ where: { id: orderId } });
+      if (!order || order.userId !== userId) {
+        return fail(res, '订单不存在', 404);
+      }
+      await prisma.order.update({
+        where: { id: orderId },
+        data: {
+          paymentVoucher: voucherUrl,
+          paymentMethod: 'bank_transfer',
+          status: 'PENDING_SHIPMENT',
+          paidAt: new Date(),
+        },
+      });
+    }
+
+    success(res, { url: voucherUrl }, '凭证上传成功');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
 
 // GET /api/client/orders/stats - 订单统计
 router.get("/stats", async (req: Request, res: Response) => {
