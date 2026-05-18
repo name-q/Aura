@@ -87,8 +87,8 @@ const CheckoutPage: React.FC = () => {
         addressId: selectedAddressId,
         cartItemIds,
         remark: remark.trim() || undefined,
+        paymentMethod: paymentMethod === 'bank' ? 'bank_transfer' : 'balance',
       });
-
       toast.success('订单提交成功');
 
       // 清空已结算的购物车项

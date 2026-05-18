@@ -4,6 +4,7 @@ export interface CreateOrderParams {
   addressId: string;
   cartItemIds: string[];
   remark?: string;
+  paymentMethod?: 'balance' | 'bank_transfer';
 }
 
 export interface OrderItem {
@@ -39,10 +40,13 @@ export interface OrderData {
   orderNo: string;
   status: string;
   totalAmount: string;
+  paymentMethod: string | null;
+  paymentVoucher: string | null;
   items: OrderItem[];
   addressSnapshot: Record<string, string>;
   remark: string | null;
   createdAt: string;
+  paidAt?: string | null;
   completedAt?: string | null;
   shipment?: ShipmentData | null;
   refund?: RefundData | null;
@@ -126,6 +130,17 @@ export const orderService = {
   /** 申请退款 */
   refundOrder: async (id: string, params: { reason: string; amount?: number }): Promise<void> => {
     await api.post(`/client/orders/${id}/refund`, params);
+  },
+
+  /** 上传支付凭证 */
+  uploadVoucher: async (orderId: string, file: File): Promise<{ url: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('orderId', orderId);
+    const res = await api.post('/client/orders/upload-voucher', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res as unknown as { url: string };
   },
 
   /** 再次购买 - 将订单商品重新加入购物车 */

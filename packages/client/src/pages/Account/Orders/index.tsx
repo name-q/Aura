@@ -13,6 +13,7 @@ import { orderService, type OrderData } from '../../../services/order';
 
 const tabItems = [
   { key: 'all', label: '全部订单' },
+  { key: 'PENDING_PAYMENT', label: '待付款' },
   { key: 'PENDING_SHIPMENT', label: '待发货' },
   { key: 'SHIPPED', label: '待收货' },
   { key: 'COMPLETED', label: '已完成' },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getErrorMessage } from '../../../services/api';
 import { parseAmount, multiplyMoney } from '../../../utils/money';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -22,9 +22,15 @@ const statusLabelMap: Record<string, string> = {
   REFUNDED: '已退款',
 };
 
+const paymentMethodLabelMap: Record<string, string> = {
+  balance: '账户余额',
+  bank_transfer: '银行转账（企业网银）',
+};
+
 const OrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();  const [activeTab, setActiveTab] = useState('overview');
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('overview');
   const [order, setOrder] = useState<OrderData | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
@@ -33,6 +39,13 @@ const OrderDetailPage: React.FC = () => {
   const [refundModalOpen, setRefundModalOpen] = useState(false);
   const [refundReason, setRefundReason] = useState('');
   const [refundSubmitting, setRefundSubmitting] = useState(false);
+
+  // 凭证上传
+  const [voucherModalOpen, setVoucherModalOpen] = useState(false);
+  const [voucherFile, setVoucherFile] = useState<File | null>(null);
+  const [voucherPreview, setVoucherPreview] = useState<string | null>(null);
+  const [voucherUploading, setVoucherUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchOrder = useCallback(async () => {
     if (!id) return;
@@ -98,6 +111,47 @@ const OrderDetailPage: React.FC = () => {
     }
   };
 
+  // 凭证上传相关
+  const handleVoucherFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setVoucherFile(file);
+    // 图片预览
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = () => setVoucherPreview(reader.result as string);
+      reader.readAsDataURL(file);
+    } else {
+      setVoucherPreview(null);
+    }
+  };
+
+  const handleVoucherUpload = async () => {
+    if (!order || !voucherFile) {
+      toast.warning('请选择凭证文件');
+      return;
+    }
+    setVoucherUploading(true);
+    try {
+      await orderService.uploadVoucher(order.id, voucherFile);
+      toast.success('凭证上传成功');
+      setVoucherModalOpen(false);
+      setVoucherFile(null);
+      setVoucherPreview(null);
+      fetchOrder();
+    } catch (err) {
+      toast.error(getErrorMessage(err, '凭证上传失败'));
+    } finally {
+      setVoucherUploading(false);
+    }
+  };
+
+  const openVoucherModal = () => {
+    setVoucherFile(null);
+    setVoucherPreview(null);
+    setVoucherModalOpen(true);
+  };
+
   const formatPrice = (price: string | number): string => {
     const num = parseAmount(price);
     return num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -124,6 +178,10 @@ const OrderDetailPage: React.FC = () => {
     ...(order.shipment ? [{ key: 'shipping', label: '物流信息' }] : []),
     ...(order.refund ? [{ key: 'refund', label: '退款详情' }] : []),
   ];
+
+  const isBankTransfer = order.paymentMethod === 'bank_transfer';
+  const hasVoucher = !!order.paymentVoucher;
+  const showUploadVoucher = isBankTransfer && !hasVoucher && order.status === 'PENDING_PAYMENT';
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 py-stack-lg">
@@ -159,9 +217,14 @@ const OrderDetailPage: React.FC = () => {
           </div>
         </div>
         <div className="flex gap-3">
-          {order.status === 'PENDING_SHIPMENT' && (
+          {(order.status === 'PENDING_SHIPMENT' || order.status === 'PENDING_PAYMENT') && (
             <Button variant="outline" loading={actionLoading} onClick={handleCancel}>
               取消订单
+            </Button>
+          )}
+          {showUploadVoucher && (
+            <Button variant="primary" onClick={openVoucherModal}>
+              上传凭证
             </Button>
           )}
           {order.status === 'SHIPPED' && (
@@ -218,12 +281,70 @@ const OrderDetailPage: React.FC = () => {
                   支付方式
                 </span>
                 <div className="flex items-center gap-2">
-                  <Icon name="account_balance_wallet" size={18} className="text-on-surface-variant" />
-                  <p className="font-body-md text-body-md">余额支付</p>
+                  <Icon
+                    name={isBankTransfer ? 'account_balance' : 'account_balance_wallet'}
+                    size={18}
+                    className="text-on-surface-variant"
+                  />
+                  <p className="font-body-md text-body-md">
+                    {paymentMethodLabelMap[order.paymentMethod || ''] || '余额支付'}
+                  </p>
                 </div>
               </div>
             </div>
           </section>
+
+          {/* Voucher Section - 银行转账订单 */}
+          {isBankTransfer && (
+            <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
+              <h3 className="font-h3 text-h3 text-primary mb-4">支付凭证</h3>
+              {hasVoucher ? (
+                <div className="flex items-start gap-4">
+                  <div className="w-40 h-40 border border-surface-variant rounded-lg overflow-hidden bg-surface-container-low flex items-center justify-center">
+                    {order.paymentVoucher!.endsWith('.pdf') ? (
+                      <div className="flex flex-col items-center gap-2">
+                        <Icon name="picture_as_pdf" size={32} className="text-error" />
+                        <span className="font-caption text-caption text-on-surface-variant">PDF 凭证</span>
+                      </div>
+                    ) : (
+                      <img
+                        src={order.paymentVoucher!}
+                        alt="支付凭证"
+                        className="w-full h-full object-contain cursor-pointer"
+                        onClick={() => window.open(order.paymentVoucher!, '_blank')}
+                      />
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <p className="font-label-sm text-label-sm text-green-600 flex items-center gap-1">
+                      <Icon name="check_circle" size={16} />
+                      凭证已上传
+                    </p>
+                    <a
+                      href={order.paymentVoucher!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-caption text-caption text-primary hover:underline"
+                    >
+                      查看原图
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-4">
+                  <div className="w-40 h-40 border-2 border-dashed border-outline-variant rounded-lg flex flex-col items-center justify-center gap-2 text-on-surface-variant">
+                    <Icon name="cloud_upload" size={32} />
+                    <span className="font-caption text-caption">暂未上传凭证</span>
+                  </div>
+                  {order.status === 'PENDING_PAYMENT' && (
+                    <Button variant="primary" size="sm" onClick={openVoucherModal}>
+                      上传凭证
+                    </Button>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Shipping Info Summary */}
           {order.shipment && (
@@ -377,6 +498,55 @@ const OrderDetailPage: React.FC = () => {
             </Button>
             <Button variant="primary" loading={refundSubmitting} onClick={handleRefundSubmit}>
               提交申请
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Voucher Upload Modal */}
+      <Modal open={voucherModalOpen} onClose={() => setVoucherModalOpen(false)} title="上传支付凭证">
+        <div className="flex flex-col gap-4">
+          <p className="font-body-md text-body-md text-on-surface-variant">
+            请上传银行转账凭证（支持 JPG、PNG、PDF 格式，最大 10MB）
+          </p>
+          <div
+            className="border-2 border-dashed border-outline-variant rounded-lg p-8 flex flex-col items-center justify-center gap-3 cursor-pointer hover:border-primary hover:bg-surface-container-low transition-colors"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {voucherPreview ? (
+              <img src={voucherPreview} alt="凭证预览" className="max-h-48 object-contain rounded" />
+            ) : voucherFile ? (
+              <div className="flex items-center gap-2">
+                <Icon name="description" size={24} className="text-primary" />
+                <span className="font-label-sm text-label-sm text-primary">{voucherFile.name}</span>
+              </div>
+            ) : (
+              <>
+                <Icon name="cloud_upload" size={40} className="text-outline" />
+                <span className="font-label-sm text-label-sm text-on-surface-variant">
+                  点击选择文件
+                </span>
+              </>
+            )}
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".jpg,.jpeg,.png,.pdf"
+            className="hidden"
+            onChange={handleVoucherFileChange}
+          />
+          <div className="flex justify-end gap-3 pt-2">
+            <Button variant="outline" onClick={() => setVoucherModalOpen(false)}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              loading={voucherUploading}
+              disabled={!voucherFile}
+              onClick={handleVoucherUpload}
+            >
+              确认上传
             </Button>
           </div>
         </div>

@@ -21,6 +21,7 @@ const createOrderSchema = z.object({
   addressId: z.string().min(1, '收货地址不能为空'),
   cartItemIds: z.array(z.string()).min(1, '请选择要结算的商品'),
   remark: z.string().optional(),
+  paymentMethod: z.enum(['balance', 'bank_transfer']).optional().default('balance'),
 });
 
 const refundSchema = z.object({
@@ -54,7 +55,7 @@ router.post('/', async (req: Request, res: Response) => {
       return fail(res, parsed.error.errors[0].message);
     }
 
-    const { addressId, cartItemIds, remark } = parsed.data;
+    const { addressId, cartItemIds, remark, paymentMethod } = parsed.data;
     const userId = req.client!.userId;
     const enterpriseId = req.client!.enterpriseId;
 
@@ -65,11 +66,18 @@ router.post('/', async (req: Request, res: Response) => {
         throw new Error('收货地址不存在');
       }
 
-      // 2. 获取购物车项（校验属于当前用户）
+      // 2. 获取购物车项（校验属于当前用户），包含商品图片用于 fallback
       const cartItems = await tx.cart.findMany({
         where: { id: { in: cartItemIds }, userId },
         include: {
-          product: { select: { id: true, name: true, status: true } },
+          product: {
+            select: {
+              id: true,
+              name: true,
+              status: true,
+              images: { where: { type: 'MAIN' }, orderBy: { sort: 'asc' }, take: 1 },
+            },
+          },
           sku: true,
         },
       });
@@ -103,15 +111,28 @@ router.post('/', async (req: Request, res: Response) => {
         totalAmount = totalAmount.add(subtotal);
       }
 
-      // 5. 校验企业余额充足
+      // 5. 根据支付方式处理
       const enterprise = await tx.enterprise.findUnique({
         where: { id: enterpriseId },
       });
       if (!enterprise) {
         throw new Error('企业信息不存在');
       }
-      if (enterprise.balance.lessThan(totalAmount)) {
-        throw new Error('企业余额不足');
+
+      let orderStatus: OrderStatus;
+      if (paymentMethod === 'balance') {
+        // 余额支付：校验余额并扣减
+        if (enterprise.balance.lessThan(totalAmount)) {
+          throw new Error('企业余额不足');
+        }
+        await tx.enterprise.update({
+          where: { id: enterpriseId },
+          data: { balance: { decrement: totalAmount } },
+        });
+        orderStatus = 'PENDING_SHIPMENT';
+      } else {
+        // 银行转账：不扣余额，状态为待付款
+        orderStatus = 'PENDING_PAYMENT';
       }
 
       // 6. 扣减库存
@@ -127,13 +148,7 @@ router.post('/', async (req: Request, res: Response) => {
         });
       }
 
-      // 7. 扣减企业余额
-      await tx.enterprise.update({
-        where: { id: enterpriseId },
-        data: { balance: { decrement: totalAmount } },
-      });
-
-      // 8. 创建订单 + 订单项
+      // 7. 创建订单 + 订单项
       const addressSnapshot = {
         name: address.name,
         phone: address.phone,
@@ -149,36 +164,44 @@ router.post('/', async (req: Request, res: Response) => {
           userId,
           enterpriseId,
           totalAmount,
-          status: 'PENDING_SHIPMENT',
+          status: orderStatus,
+          paymentMethod,
+          paidAt: paymentMethod === 'balance' ? new Date() : null,
           addressSnapshot,
           remark: remark || null,
           items: {
-            create: cartItems.map((item) => ({
-              skuId: item.skuId,
-              productName: item.product.name,
-              specsSnapshot: item.sku.specs as Prisma.JsonObject,
-              price: item.sku.price,
-              quantity: item.quantity,
-              image: item.sku.image,
-            })),
+            create: cartItems.map((item) => {
+              // 图片优先用 SKU 图片，fallback 到商品主图
+              const image = item.sku.image || item.product.images[0]?.url || null;
+              return {
+                skuId: item.skuId,
+                productName: item.product.name,
+                specsSnapshot: item.sku.specs as Prisma.JsonObject,
+                price: item.sku.price,
+                quantity: item.quantity,
+                image,
+              };
+            }),
           },
         },
         include: { items: true },
       });
 
-      // 9. 创建余额记录
-      const balanceAfter = enterprise.balance.sub(totalAmount);
-      await tx.balanceRecord.create({
-        data: {
-          enterpriseId,
-          type: 'CONSUME',
-          amount: totalAmount,
-          balanceAfter,
-          remark: `订单 ${newOrder.orderNo} 消费`,
-        },
-      });
+      // 8. 余额支付时创建余额记录
+      if (paymentMethod === 'balance') {
+        const balanceAfter = enterprise.balance.sub(totalAmount);
+        await tx.balanceRecord.create({
+          data: {
+            enterpriseId,
+            type: 'CONSUME',
+            amount: totalAmount,
+            balanceAfter,
+            remark: `订单 ${newOrder.orderNo} 消费`,
+          },
+        });
+      }
 
-      // 10. 删除已结算的购物车项
+      // 9. 删除已结算的购物车项
       await tx.cart.deleteMany({
         where: { id: { in: cartItemIds } },
       });
@@ -249,7 +272,6 @@ router.post('/upload-voucher', voucherUpload.single('file'), async (req: Request
         where: { id: orderId },
         data: {
           paymentVoucher: voucherUrl,
-          paymentMethod: 'bank_transfer',
           status: 'PENDING_SHIPMENT',
           paidAt: new Date(),
         },
@@ -293,14 +315,43 @@ router.get('/', async (req: Request, res: Response) => {
       prisma.order.count({ where }),
       prisma.order.findMany({
         where,
-        include: { items: true },
+        include: {
+          items: {
+            include: {
+              sku: {
+                select: {
+                  image: true,
+                  product: { select: { images: { where: { type: 'MAIN' }, orderBy: { sort: 'asc' }, take: 1 } } },
+                },
+              },
+            },
+          },
+        },
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
     ]);
 
-    paginated(res, list, total, page, pageSize);
+    // 补全 orderItem 图片：优先 item.image，其次 sku.image，最后 product 主图
+    const enrichedList = list.map((order) => ({
+      ...order,
+      items: order.items.map((item) => {
+        const fallbackImage = item.sku?.product?.images?.[0]?.url || null;
+        return {
+          id: item.id,
+          orderId: item.orderId,
+          skuId: item.skuId,
+          productName: item.productName,
+          specsSnapshot: item.specsSnapshot,
+          price: item.price,
+          quantity: item.quantity,
+          image: item.image || item.sku?.image || fallbackImage,
+        };
+      }),
+    }));
+
+    paginated(res, enrichedList, total, page, pageSize);
   } catch (e: any) {
     fail(res, e.message, 500);
   }
@@ -314,7 +365,16 @@ router.get('/:id', async (req: Request, res: Response) => {
     const order = await prisma.order.findUnique({
       where: { id: req.params.id },
       include: {
-        items: true,
+        items: {
+          include: {
+            sku: {
+              select: {
+                image: true,
+                product: { select: { images: { where: { type: 'MAIN' }, orderBy: { sort: 'asc' }, take: 1 } } },
+              },
+            },
+          },
+        },
         shipment: true,
         refund: true,
       },
@@ -324,7 +384,25 @@ router.get('/:id', async (req: Request, res: Response) => {
       return fail(res, '订单不存在', 404);
     }
 
-    success(res, order);
+    // 补全图片
+    const enrichedOrder = {
+      ...order,
+      items: order.items.map((item) => {
+        const fallbackImage = item.sku?.product?.images?.[0]?.url || null;
+        return {
+          id: item.id,
+          orderId: item.orderId,
+          skuId: item.skuId,
+          productName: item.productName,
+          specsSnapshot: item.specsSnapshot,
+          price: item.price,
+          quantity: item.quantity,
+          image: item.image || item.sku?.image || fallbackImage,
+        };
+      }),
+    };
+
+    success(res, enrichedOrder);
   } catch (e: any) {
     fail(res, e.message, 500);
   }
@@ -343,7 +421,7 @@ router.post('/:id/cancel', async (req: Request, res: Response) => {
     if (!order || order.userId !== userId) {
       return fail(res, '订单不存在', 404);
     }
-    if (order.status !== 'PENDING_SHIPMENT') {
+    if (order.status !== 'PENDING_SHIPMENT' && order.status !== 'PENDING_PAYMENT') {
       return fail(res, '当前订单状态不允许取消');
     }
 
@@ -360,30 +438,32 @@ router.post('/:id/cancel', async (req: Request, res: Response) => {
         });
       }
 
-      // 退还余额
-      await tx.enterprise.update({
-        where: { id: order.enterpriseId },
-        data: { balance: { increment: order.totalAmount } },
-      });
+      // 余额支付时退还余额
+      if (order.paymentMethod === 'balance') {
+        await tx.enterprise.update({
+          where: { id: order.enterpriseId },
+          data: { balance: { increment: order.totalAmount } },
+        });
+
+        // 创建余额记录
+        const enterprise = await tx.enterprise.findUnique({
+          where: { id: order.enterpriseId },
+        });
+        await tx.balanceRecord.create({
+          data: {
+            enterpriseId: order.enterpriseId,
+            type: 'REFUND',
+            amount: order.totalAmount,
+            balanceAfter: enterprise!.balance,
+            remark: `订单 ${order.orderNo} 取消退款`,
+          },
+        });
+      }
 
       // 更新订单状态
       await tx.order.update({
         where: { id: order.id },
         data: { status: 'CANCELLED' },
-      });
-
-      // 创建余额记录
-      const enterprise = await tx.enterprise.findUnique({
-        where: { id: order.enterpriseId },
-      });
-      await tx.balanceRecord.create({
-        data: {
-          enterpriseId: order.enterpriseId,
-          type: 'REFUND',
-          amount: order.totalAmount,
-          balanceAfter: enterprise!.balance,
-          remark: `订单 ${order.orderNo} 取消退款`,
-        },
       });
     });
 
