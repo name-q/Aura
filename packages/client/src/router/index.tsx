@@ -31,6 +31,9 @@ const AiGuide = lazy(() => import('../pages/AiGuide'));
 const StaticPage = lazy(() => import('../pages/Static'));
 const Notification = lazy(() => import('../pages/Notification'));
 const Preview = lazy(() => import('../pages/Preview'));
+const PaymentSuccess = lazy(() => import('../pages/Payment/Success'));
+const PaymentFailed = lazy(() => import('../pages/Payment/Failed'));
+const PaymentPending = lazy(() => import('../pages/Payment/Pending'));
 
 const Loading = () => (
   <div className="flex justify-center items-center min-h-[60vh]">
@@ -49,6 +52,19 @@ const router = createBrowserRouter([
   {
     path: '/preview/product',
     element: withSuspense(Preview),
+  },
+  // Payment status pages - standalone, no layout (transactional screens)
+  {
+    path: '/payment/success',
+    element: withSuspense(PaymentSuccess),
+  },
+  {
+    path: '/payment/failed',
+    element: withSuspense(PaymentFailed),
+  },
+  {
+    path: '/payment/pending',
+    element: withSuspense(PaymentPending),
   },
   // Auth pages with minimal layout
   {
