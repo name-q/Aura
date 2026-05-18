@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getErrorMessage } from '../../../services/api';
 import { parseAmount, multiplyMoney } from '../../../utils/money';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -9,9 +9,9 @@ import { Modal } from '../../../components/ui/Modal';
 import { Loading } from '../../../components/ui/Loading';
 import { toast } from '../../../components/ui/Toast';
 import { orderService, type OrderData } from '../../../services/order';
-import VoucherUploadContent from '../../Payment/VoucherUploadContent';
 import RefundView from './RefundView';
 import ShippingView from './ShippingView';
+import VoucherUploadSection from './VoucherUploadSection';
 
 const statusLabelMap: Record<string, string> = {
   PENDING_PAYMENT: '待付款',
@@ -41,8 +41,8 @@ const OrderDetailPage: React.FC = () => {
   const [refundReason, setRefundReason] = useState('');
   const [refundSubmitting, setRefundSubmitting] = useState(false);
 
-  // 凭证上传弹窗
-  const [voucherModalOpen, setVoucherModalOpen] = useState(false);
+  // 凭证上传区域 ref
+  const voucherSectionRef = useRef<HTMLDivElement>(null);
 
   const fetchOrder = useCallback(async () => {
     if (!id) return;
@@ -108,8 +108,11 @@ const OrderDetailPage: React.FC = () => {
     }
   };
 
+  const handleScrollToVoucher = () => {
+    voucherSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   const handleVoucherSuccess = () => {
-    setVoucherModalOpen(false);
     fetchOrder();
   };
 
@@ -184,7 +187,7 @@ const OrderDetailPage: React.FC = () => {
             </Button>
           )}
           {showUploadVoucher && (
-            <Button variant="primary" onClick={() => setVoucherModalOpen(true)}>
+            <Button variant="primary" onClick={handleScrollToVoucher}>
               上传凭证
             </Button>
           )}
@@ -257,54 +260,14 @@ const OrderDetailPage: React.FC = () => {
 
           {/* Voucher Section - 银行转账订单 */}
           {isBankTransfer && (
-            <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
-              <h3 className="font-h3 text-h3 text-primary mb-4">支付凭证</h3>
-              {hasVoucher ? (
-                <div className="flex items-start gap-4">
-                  <div className="w-40 h-40 border border-surface-variant rounded-lg overflow-hidden bg-surface-container-low flex items-center justify-center">
-                    {order.paymentVoucher!.endsWith('.pdf') ? (
-                      <div className="flex flex-col items-center gap-2">
-                        <Icon name="picture_as_pdf" size={32} className="text-error" />
-                        <span className="font-caption text-caption text-on-surface-variant">PDF 凭证</span>
-                      </div>
-                    ) : (
-                      <img
-                        src={order.paymentVoucher!}
-                        alt="支付凭证"
-                        className="w-full h-full object-contain cursor-pointer"
-                        onClick={() => window.open(order.paymentVoucher!, '_blank')}
-                      />
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <p className="font-label-sm text-label-sm text-green-600 flex items-center gap-1">
-                      <Icon name="check_circle" size={16} />
-                      凭证已上传
-                    </p>
-                    <a
-                      href={order.paymentVoucher!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-caption text-caption text-primary hover:underline"
-                    >
-                      查看原图
-                    </a>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-4">
-                  <div className="w-40 h-40 border-2 border-dashed border-outline-variant rounded-lg flex flex-col items-center justify-center gap-2 text-on-surface-variant">
-                    <Icon name="cloud_upload" size={32} />
-                    <span className="font-caption text-caption">暂未上传凭证</span>
-                  </div>
-                  {order.status === 'PENDING_PAYMENT' && (
-                    <Button variant="primary" size="sm" onClick={() => setVoucherModalOpen(true)}>
-                      上传凭证
-                    </Button>
-                  )}
-                </div>
-              )}
-            </section>
+            <div ref={voucherSectionRef}>
+              <VoucherUploadSection
+                order={order}
+                hasVoucher={hasVoucher}
+                showUpload={showUploadVoucher}
+                onSuccess={handleVoucherSuccess}
+              />
+            </div>
           )}
 
           {/* Shipping Info Summary */}
@@ -462,24 +425,6 @@ const OrderDetailPage: React.FC = () => {
             </Button>
           </div>
         </div>
-      </Modal>
-
-      {/* Voucher Upload Modal */}
-      <Modal
-        open={voucherModalOpen}
-        onClose={() => setVoucherModalOpen(false)}
-        title="上传对公转账凭证"
-        width="max-w-4xl"
-      >
-        <p className="text-sm text-on-surface-variant mb-6">
-          请按照以下信息进行银行转账，并在此处上传您的转账成功截图或回执。
-        </p>
-        <VoucherUploadContent
-          orderId={order.id}
-          orderNo={order.orderNo}
-          amount={String(order.totalAmount)}
-          onSuccess={handleVoucherSuccess}
-        />
       </Modal>
     </main>
   );
