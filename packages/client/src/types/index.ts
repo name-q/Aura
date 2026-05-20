@@ -14,6 +14,7 @@ export interface Product {
   skus: ProductSku[];
   specs: ProductSpec[];
   details: string;
+  detail?: string;
   createdAt: string;
 }
 

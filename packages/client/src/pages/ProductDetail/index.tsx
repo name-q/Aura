@@ -466,6 +466,17 @@ const ProductDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* 商品图文详情 */}
+      {product.detail && (
+        <section className="mt-12 border-t border-surface-variant pt-8">
+          <h2 className="font-h3 text-h3 text-on-surface mb-6">商品详情</h2>
+          <div
+            className="prose prose-sm max-w-none text-on-surface-variant [&_img]:rounded-lg [&_img]:my-4 [&_img]:max-w-full [&_h2]:text-on-surface [&_h2]:font-semibold [&_h2]:text-lg [&_h2]:mt-6 [&_h2]:mb-3 [&_p]:leading-relaxed [&_p]:mb-3"
+            dangerouslySetInnerHTML={{ __html: product.detail }}
+          />
+        </section>
+      )}
     </main>
   );
 };

@@ -79,12 +79,13 @@ export const productService = {
   },
 
   async create(data: CreateProductDto) {
-    const { skus, images, ...productData } = data;
+    const { skus, images, categoryId, ...productData } = data;
 
     return prisma.product.create({
       data: {
         ...productData,
         status: productData.status || 'DRAFT',
+        category: { connect: { id: categoryId } },
         skus: {
           create: skus.map((sku) => ({
             specs: sku.specs,
@@ -114,12 +115,15 @@ export const productService = {
   },
 
   async update(id: string, data: UpdateProductDto) {
-    const { skus, images, ...productData } = data;
+    const { skus, images, categoryId, ...productData } = data;
 
     // 更新商品基本信息
     const product = await prisma.product.update({
       where: { id },
-      data: productData,
+      data: {
+        ...productData,
+        ...(categoryId && { category: { connect: { id: categoryId } } }),
+      },
     });
 
     // 如果传了 skus，先删后建
