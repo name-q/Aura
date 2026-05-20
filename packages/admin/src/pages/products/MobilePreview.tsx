@@ -13,7 +13,7 @@ interface MobilePreviewProps {
 
 // Client preview URL (same host, different port in dev)
 const PREVIEW_URL = import.meta.env.DEV
-  ? 'http://localhost:5173/preview/product'
+  ? 'http://localhost:5678/preview/product'
   : '/preview/product';
 
 const MobilePreview: React.FC<MobilePreviewProps> = ({

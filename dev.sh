@@ -35,12 +35,12 @@ start_server() {
 }
 
 start_admin() {
-  echo -e "${CYAN}🖥  Admin${NC}   → http://localhost:5174"
+  echo -e "${CYAN}🖥  Admin${NC}   → http://localhost:5677"
   pnpm dev:admin &
 }
 
 start_client() {
-  echo -e "${CYAN}🛒 Client${NC}  → http://localhost:5173"
+  echo -e "${CYAN}🛒 Client${NC}  → http://localhost:5678"
   pnpm dev:client &
 }
 
@@ -61,8 +61,8 @@ case $MODE in
     echo ""
     echo -e "${GREEN}全部服务已启动！${NC}"
     echo -e "  Server:  http://localhost:3080"
-    echo -e "  Admin:   http://localhost:5174"
-    echo -e "  Client:  http://localhost:5173"
+    echo -e "  Admin:   http://localhost:5677"
+    echo -e "  Client:  http://localhost:5678"
     echo ""
     echo -e "${YELLOW}按 Ctrl+C 停止所有服务${NC}"
     ;;

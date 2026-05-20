@@ -35,6 +35,18 @@ export interface CreateProductDto {
 
 export interface UpdateProductDto extends Partial<CreateProductDto> {}
 
+// Product 模型允许的直接更新字段
+function pickProductFields(data: Record<string, any>) {
+  const allowed: Record<string, any> = {};
+  if (data.name !== undefined) allowed.name = data.name;
+  if (data.brand !== undefined) allowed.brand = data.brand;
+  if (data.description !== undefined) allowed.description = data.description;
+  if (data.detail !== undefined) allowed.detail = data.detail;
+  if (data.status !== undefined) allowed.status = data.status;
+  if (data.sort !== undefined) allowed.sort = data.sort;
+  return allowed;
+}
+
 export const productService = {
   async list(query: ProductListQuery) {
     const { page = 1, pageSize = 20, keyword, categoryId, status } = query;
@@ -79,7 +91,8 @@ export const productService = {
   },
 
   async create(data: CreateProductDto) {
-    const { skus, images, categoryId, ...productData } = data;
+    const { skus, images, categoryId, ...rest } = data;
+    const productData = pickProductFields(rest) as any;
 
     return prisma.product.create({
       data: {
@@ -115,7 +128,8 @@ export const productService = {
   },
 
   async update(id: string, data: UpdateProductDto) {
-    const { skus, images, categoryId, ...productData } = data;
+    const { skus, images, categoryId, ...rest } = data;
+    const productData = pickProductFields(rest) as any;
 
     // 更新商品基本信息
     const product = await prisma.product.update({
