@@ -32,6 +32,7 @@ const ProductForm: React.FC = () => {
   const [spuStock, setSpuStock] = useState<number>(0);
   const [spuTaxRate, setSpuTaxRate] = useState<number | null>(null);
   const [spuStatus, setSpuStatus] = useState<boolean>(true);
+  const [spuTechParams, setSpuTechParams] = useState<{key: string; value: string}[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [detail, setDetail] = useState('');
@@ -66,6 +67,7 @@ const ProductForm: React.FC = () => {
       setSpuStock(product.stock ?? 0);
       setSpuTaxRate(product.taxRate != null ? Number(product.taxRate) : null);
       setSpuStatus(product.status !== false);
+      setSpuTechParams(Array.isArray(product.techParams) ? product.techParams : []);
       if (product.images?.length) {
         setFileList(
           product.images.map((img: any) => ({
@@ -99,6 +101,7 @@ const ProductForm: React.FC = () => {
             image: sku.image,
             taxRate: sku.taxRate != null ? Number(sku.taxRate) : null,
             status: sku.status !== false,
+            techParams: sku.techParams || [],
           })),
         });
       }
@@ -143,6 +146,7 @@ const ProductForm: React.FC = () => {
         stock: spuStock,
         taxRate: spuTaxRate,
         status: spuStatus,
+        techParams: spuTechParams.length ? spuTechParams.filter(p => p.key || p.value) : null,
         skus: skuData.skus.map((s) => ({
           id: isCuid(s.key) ? s.key : undefined,
           specs: s.specs,
@@ -152,6 +156,7 @@ const ProductForm: React.FC = () => {
           image: s.image,
           taxRate: s.taxRate,
           status: s.status,
+          techParams: s.techParams?.length ? s.techParams.filter((p: any) => p.key || p.value) : null,
         })),
         images,
       };
@@ -385,6 +390,8 @@ const ProductForm: React.FC = () => {
                 else if (field === 'stock') setSpuStock(val as number ?? 0);
                 else if (field === 'taxRate') setSpuTaxRate(val);
               }}
+              spuTechParams={spuTechParams}
+              onSpuTechParamsChange={setSpuTechParams}
             />
           </section>
 

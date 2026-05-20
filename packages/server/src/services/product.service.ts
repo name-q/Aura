@@ -26,6 +26,7 @@ export interface CreateProductDto {
     barcode?: string;
     taxRate?: number;
     status?: boolean;
+    techParams?: any;
   }[];
   images?: {
     url: string;
@@ -51,6 +52,7 @@ export interface UpdateProductDto {
     barcode?: string;
     taxRate?: number;
     status?: boolean;
+    techParams?: any;
   }[];
   images?: {
     url: string;
@@ -62,6 +64,7 @@ export interface UpdateProductDto {
   price?: number;
   stock?: number;
   taxRate?: number;
+  techParams?: any;
 }
 
 // Product 模型允许的直接更新字段（白名单）
@@ -80,6 +83,7 @@ function pickProductFields(data: Record<string, any>) {
     }
   }
   if (data.sort !== undefined) allowed.sort = data.sort;
+  if (data.techParams !== undefined) allowed.techParams = data.techParams;
   return allowed;
 }
 
@@ -149,6 +153,7 @@ export const productService = {
             barcode: sku.barcode,
             taxRate: sku.taxRate ?? 13,
             status: sku.status !== false,
+            techParams: sku.techParams || null,
           })),
         },
         images: images
@@ -262,6 +267,7 @@ export const productService = {
             barcode: sku.barcode || null,
             taxRate: sku.taxRate ?? 13,
             status: sku.status !== false,
+            techParams: sku.techParams !== undefined ? sku.techParams : undefined,
           },
         })
       );
@@ -280,6 +286,7 @@ export const productService = {
             barcode: sku.barcode || null,
             taxRate: sku.taxRate ?? 13,
             status: sku.status !== false,
+            techParams: sku.techParams || null,
           })),
         })
       );

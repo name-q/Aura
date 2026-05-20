@@ -60,6 +60,7 @@ function normalizeProduct(raw: any): Product {
     category: typeof raw.category === 'object' ? raw.category?.name || '' : (raw.category || ''),
     categoryId: raw.categoryId || (typeof raw.category === 'object' ? raw.category?.id : '') || '',
     sales: raw.salesCount || raw.sales || 0,
+    skus: Array.isArray(raw.skus) ? raw.skus.map((sku: any) => ({ ...sku, price: typeof sku.price === 'string' ? parseFloat(sku.price) || 0 : (sku.price || 0) })) : [],
   };
 }
 

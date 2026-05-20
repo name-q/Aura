@@ -196,6 +196,7 @@ router.get('/:id', async (req: Request, res: Response) => {
       brand: product.brand,
       description: product.description,
       detail: product.detail,
+      techParams: product.techParams,
       salesCount: product.salesCount,
       category: product.category,
       images: product.images.map((img) => ({
@@ -209,6 +210,7 @@ router.get('/:id', async (req: Request, res: Response) => {
         price: sku.price.toString(),
         stock: sku.stock,
         image: sku.image,
+        techParams: sku.techParams,
       })),
     });
   } catch (e: any) {

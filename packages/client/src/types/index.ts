@@ -15,6 +15,7 @@ export interface Product {
   specs: ProductSpec[];
   details: string;
   detail?: string;
+  techParams?: { key: string; value: string }[];
   createdAt: string;
 }
 
@@ -26,6 +27,7 @@ export interface ProductSku {
   originalPrice?: number;
   stock: number;
   image?: string;
+  techParams?: { key: string; value: string }[];
 }
 
 export interface ProductSpec {
@@ -37,6 +39,7 @@ export interface SpecValue {
   label: string;
   value: string;
   image?: string;
+  techParams?: { key: string; value: string }[];
   disabled?: boolean;
 }
 
@@ -46,6 +49,7 @@ export interface Category {
   name: string;
   icon?: string;
   image?: string;
+  techParams?: { key: string; value: string }[];
   children?: Category[];
 }
 

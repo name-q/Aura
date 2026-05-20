@@ -462,4 +462,70 @@
       border-radius: 2px;
     }
   }
+
+  .single-mode-tech-params {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e2e2;
+
+    .tech-params-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+
+      label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #4c4546;
+      }
+
+      .tech-param-add-btn {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: #5e5e5e;
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 4px 8px;
+        border-radius: 4px;
+        transition: all 0.15s;
+
+        &:hover {
+          background: #f3f3f4;
+          color: #000;
+        }
+      }
+    }
+
+    .tech-param-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+
+      .tech-param-remove-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border: none;
+        background: none;
+        color: #7e7576;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.15s;
+
+        &:hover {
+          background: #ffdad6;
+          color: #ba1a1a;
+        }
+      }
+    }
+  }
 }

@@ -41,6 +41,10 @@ export interface SkuMatrixProps {
   spuTaxRate?: number | null;
   /** SPU-level status */
   spuStatus?: boolean;
+  /** SPU-level tech params (single-product mode) */
+  spuTechParams?: TechParam[];
+  /** Callback for SPU-level tech params changes */
+  onSpuTechParamsChange?: (params: TechParam[]) => void;
 }
 
 const SkuMatrix: React.FC<SkuMatrixProps> = ({
@@ -52,6 +56,8 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
   spuTaxRate,
   spuStatus,
   onSpuFieldChange,
+  spuTechParams,
+  onSpuTechParamsChange,
 }) => {
   const [specs, setSpecs] = useState<SpecDimension[]>(value?.specs || []);
   const [skus, setSkus] = useState<SkuRow[]>(value?.skus || []);
@@ -351,6 +357,56 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
                 controls={false}
               />
             </div>
+          </div>
+          {/* SPU-level tech params in single mode */}
+          <div className="single-mode-tech-params">
+            <div className="tech-params-header">
+              <label>技术参数</label>
+              <button
+                className="tech-param-add-btn"
+                onClick={() => {
+                  const params = [...(spuTechParams || []), { key: '', value: '' }];
+                  onSpuTechParamsChange?.(params);
+                }}
+              >
+                <Plus size={12} /> 添加参数
+              </button>
+            </div>
+            {(spuTechParams || []).map((param, idx) => (
+              <div key={idx} className="tech-param-row">
+                <Input
+                  size="small"
+                  value={param.key}
+                  onChange={(e) => {
+                    const params = [...(spuTechParams || [])];
+                    params[idx] = { ...params[idx], key: e.target.value };
+                    onSpuTechParamsChange?.(params);
+                  }}
+                  placeholder="参数名"
+                  style={{ width: 120 }}
+                />
+                <Input
+                  size="small"
+                  value={param.value}
+                  onChange={(e) => {
+                    const params = [...(spuTechParams || [])];
+                    params[idx] = { ...params[idx], value: e.target.value };
+                    onSpuTechParamsChange?.(params);
+                  }}
+                  placeholder="参数值"
+                  style={{ flex: 1 }}
+                />
+                <button
+                  className="tech-param-remove-btn"
+                  onClick={() => {
+                    const params = (spuTechParams || []).filter((_, i) => i !== idx);
+                    onSpuTechParamsChange?.(params);
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       )}

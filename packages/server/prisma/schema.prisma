@@ -111,6 +111,7 @@ model Product {
   status      ProductStatus @default(DRAFT)
   sort        Int           @default(0)
   salesCount  Int           @default(0) @map("sales_count")
+  techParams  Json?         @map("tech_params")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
@@ -138,6 +139,7 @@ model ProductSku {
   barcode   String?
   status    Boolean @default(true)
   taxRate   Int     @default(13) @map("tax_rate") // 税率百分比，默认13%
+  techParams Json?   @map("tech_params")
 
   product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems OrderItem[]
