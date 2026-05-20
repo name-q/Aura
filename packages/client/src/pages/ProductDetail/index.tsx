@@ -457,7 +457,7 @@ const ProductDetailPage: React.FC = () => {
             <div>
               <h3 className="font-label-sm text-label-sm text-primary mb-4">参数规格</h3>
               <div className="grid grid-cols-1 gap-y-0">
-                {currentTechParams.slice(0, 6).map((param, idx) => (
+                {currentTechParams.map((param, idx) => (
                   <div
                     key={idx}
                     className="flex justify-between py-2 border-b border-surface-container-high"
@@ -494,27 +494,6 @@ const ProductDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 详细参数 Section */}
-      {currentTechParams.length > 0 && (
-        <section className="mt-16 pt-16 border-t border-surface-variant">
-          <h3 className="font-h3 text-h3 text-primary text-center mb-8">详细参数</h3>
-          <div className="w-full border-t border-surface-container-high">
-            <div className="flex flex-col sm:flex-row py-6 border-b border-surface-container-high">
-              <div className="w-full sm:w-1/3 font-label-sm text-label-sm text-on-surface-variant mb-2 sm:mb-0">
-                规格参数
-              </div>
-              <div className="w-full sm:w-2/3 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {currentTechParams.map((param, idx) => (
-                  <div key={idx}>
-                    <span className="text-on-surface-variant block text-sm mb-1">{param.key}</span>
-                    <span className="text-primary font-body-md">{param.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* 商品图文详情 */}
       {product.detail && (
