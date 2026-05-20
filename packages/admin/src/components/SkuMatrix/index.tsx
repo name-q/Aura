@@ -179,6 +179,12 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
     emitChange(specs, newSkus);
   };
 
+  const updateSkuFields = (key: string, fields: Partial<SkuRow>) => {
+    const newSkus = skus.map((s) => (s.key === key ? { ...s, ...fields } : s));
+    setSkus(newSkus);
+    emitChange(specs, newSkus);
+  };
+
   // Sync SPU config to all SKUs
   const handleSyncSpuConfig = () => {
     if (skus.length === 0) {
@@ -498,8 +504,7 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
                                 e.stopPropagation();
                                 const currentImages = sku.images || (sku.image ? [sku.image] : []);
                                 const newImages = currentImages.filter((_, i) => i !== imgIdx);
-                                updateSkuField(sku.key, 'images', newImages);
-                                updateSkuField(sku.key, 'image', newImages[0] || '');
+                                updateSkuFields(sku.key, { images: newImages, image: newImages[0] || '' });
                               }}
                             >
                               <X size={10} />
@@ -517,8 +522,7 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
                                 if (url) {
                                   const currentImages = sku.images || (sku.image ? [sku.image] : []);
                                   const newImages = [...currentImages, url];
-                                  updateSkuField(sku.key, 'images', newImages);
-                                  updateSkuField(sku.key, 'image', newImages[0] || '');
+                                  updateSkuFields(sku.key, { images: newImages, image: newImages[0] || '' });
                                 }
                               }
                             }}
