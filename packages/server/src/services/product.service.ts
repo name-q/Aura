@@ -25,6 +25,7 @@ export interface CreateProductDto {
     image?: string;
     barcode?: string;
     taxRate?: number;
+    status?: boolean;
   }[];
   images?: {
     url: string;
@@ -33,9 +34,37 @@ export interface CreateProductDto {
   }[];
 }
 
-export interface UpdateProductDto extends Partial<CreateProductDto> {}
+export interface UpdateProductDto {
+  name?: string;
+  categoryId?: string;
+  brand?: string;
+  description?: string;
+  detail?: string;
+  status?: ProductStatus | boolean;
+  sort?: number;
+  skus?: {
+    id?: string; // 有 id 表示更新已有 SKU，无 id 表示新增
+    specs: Record<string, string>;
+    price: number;
+    stock: number;
+    image?: string;
+    barcode?: string;
+    taxRate?: number;
+    status?: boolean;
+  }[];
+  images?: {
+    url: string;
+    sort?: number;
+    type?: 'MAIN' | 'DETAIL' | 'SKU';
+  }[];
+  // 以下字段前端可能传但不属于 Product 模型，忽略即可
+  tags?: string[];
+  price?: number;
+  stock?: number;
+  taxRate?: number;
+}
 
-// Product 模型允许的直接更新字段
+// Product 模型允许的直接更新字段（白名单）
 function pickProductFields(data: Record<string, any>) {
   const allowed: Record<string, any> = {};
   if (data.name !== undefined) allowed.name = data.name;
@@ -43,7 +72,7 @@ function pickProductFields(data: Record<string, any>) {
   if (data.description !== undefined) allowed.description = data.description;
   if (data.detail !== undefined) allowed.detail = data.detail;
   if (data.status !== undefined) {
-    // 前端传布尔值(true=上架, false=下架)，转为枚举
+    // 前端可能传布尔值(true=上架, false=下架)，转为枚举
     if (typeof data.status === 'boolean') {
       allowed.status = data.status ? 'ON_SALE' : 'OFF_SALE';
     } else {
@@ -52,6 +81,11 @@ function pickProductFields(data: Record<string, any>) {
   }
   if (data.sort !== undefined) allowed.sort = data.sort;
   return allowed;
+}
+
+// 判断字符串是否为 cuid 格式（简单判断：25位字母数字开头为c）
+function isCuid(str: string): boolean {
+  return /^c[a-z0-9]{24,}$/i.test(str);
 }
 
 export const productService = {
@@ -114,6 +148,7 @@ export const productService = {
             image: sku.image,
             barcode: sku.barcode,
             taxRate: sku.taxRate ?? 13,
+            status: sku.status !== false,
           })),
         },
         images: images
@@ -138,8 +173,8 @@ export const productService = {
     const { skus, images, categoryId, ...rest } = data;
     const productData = pickProductFields(rest) as any;
 
-    // 更新商品基本信息
-    const product = await prisma.product.update({
+    // 1. 更新商品基本信息
+    await prisma.product.update({
       where: { id },
       data: {
         ...productData,
@@ -147,36 +182,150 @@ export const productService = {
       },
     });
 
-    // 如果传了 skus，先删后建
+    // 2. SKU 更新：diff 策略（不暴力删除）
     if (skus) {
-      await prisma.productSku.deleteMany({ where: { productId: id } });
-      await prisma.productSku.createMany({
-        data: skus.map((sku) => ({
-          productId: id,
-          specs: sku.specs,
-          price: sku.price,
-          stock: sku.stock,
-          image: sku.image,
-          barcode: sku.barcode,
-          taxRate: sku.taxRate ?? 13,
-        })),
-      });
+      await this.updateSkus(id, skus);
     }
 
-    // 如果传了 images，先删后建
+    // 3. 图片更新：图片无外键引用，可以安全删除重建
     if (images) {
       await prisma.productImage.deleteMany({ where: { productId: id } });
-      await prisma.productImage.createMany({
-        data: images.map((img, idx) => ({
-          productId: id,
-          url: img.url,
-          sort: img.sort ?? idx,
-          type: img.type || 'MAIN',
-        })),
-      });
+      if (images.length > 0) {
+        await prisma.productImage.createMany({
+          data: images.map((img, idx) => ({
+            productId: id,
+            url: img.url,
+            sort: img.sort ?? idx,
+            type: img.type || 'MAIN',
+          })),
+        });
+      }
     }
 
     return this.getById(id);
+  },
+
+  /**
+   * SKU diff 更新策略：
+   * - 前端传的 SKU 有合法 id → 更新已有 SKU
+   * - 前端传的 SKU 无 id 或 id 不是 cuid → 新增 SKU
+   * - 数据库中有但前端没传的 SKU → 检查是否被订单引用
+   *   - 未被引用：物理删除
+   *   - 已被引用：软下架（status: false）
+   */
+  async updateSkus(
+    productId: string,
+    incomingSkus: UpdateProductDto['skus']
+  ) {
+    if (!incomingSkus) return;
+
+    // 获取当前数据库中的 SKU
+    const existingSkus = await prisma.productSku.findMany({
+      where: { productId },
+      select: { id: true },
+    });
+    const existingIds = new Set(existingSkus.map((s) => s.id));
+
+    // 分类：更新 vs 新增
+    const toUpdate: typeof incomingSkus = [];
+    const toCreate: typeof incomingSkus = [];
+
+    for (const sku of incomingSkus) {
+      if (sku.id && isCuid(sku.id) && existingIds.has(sku.id)) {
+        toUpdate.push(sku);
+      } else {
+        toCreate.push(sku);
+      }
+    }
+
+    // 找出需要移除的 SKU（数据库有但前端没传的）
+    const incomingIds = new Set(
+      incomingSkus.filter((s) => s.id && isCuid(s.id)).map((s) => s.id!)
+    );
+    const toRemoveIds = existingSkus
+      .filter((s) => !incomingIds.has(s.id))
+      .map((s) => s.id);
+
+    // 执行更新
+    const operations: Prisma.PrismaPromise<any>[] = [];
+
+    // 更新已有 SKU
+    for (const sku of toUpdate) {
+      operations.push(
+        prisma.productSku.update({
+          where: { id: sku.id! },
+          data: {
+            specs: sku.specs,
+            price: sku.price,
+            stock: sku.stock,
+            image: sku.image || null,
+            barcode: sku.barcode || null,
+            taxRate: sku.taxRate ?? 13,
+            status: sku.status !== false,
+          },
+        })
+      );
+    }
+
+    // 新增 SKU
+    if (toCreate.length > 0) {
+      operations.push(
+        prisma.productSku.createMany({
+          data: toCreate.map((sku) => ({
+            productId,
+            specs: sku.specs,
+            price: sku.price,
+            stock: sku.stock,
+            image: sku.image || null,
+            barcode: sku.barcode || null,
+            taxRate: sku.taxRate ?? 13,
+            status: sku.status !== false,
+          })),
+        })
+      );
+    }
+
+    // 处理需要移除的 SKU
+    if (toRemoveIds.length > 0) {
+      // 查询哪些 SKU 被订单引用
+      const referencedSkus = await prisma.orderItem.findMany({
+        where: { skuId: { in: toRemoveIds } },
+        select: { skuId: true },
+      });
+      const referencedIds = new Set(referencedSkus.map((r) => r.skuId));
+
+      const canDelete = toRemoveIds.filter((id) => !referencedIds.has(id));
+      const mustSoftDelete = toRemoveIds.filter((id) => referencedIds.has(id));
+
+      // 物理删除未被引用的 SKU（先清理购物车引用）
+      if (canDelete.length > 0) {
+        operations.push(
+          prisma.cart.deleteMany({ where: { skuId: { in: canDelete } } })
+        );
+        operations.push(
+          prisma.productSku.deleteMany({ where: { id: { in: canDelete } } })
+        );
+      }
+
+      // 软下架已被引用的 SKU
+      if (mustSoftDelete.length > 0) {
+        operations.push(
+          prisma.productSku.updateMany({
+            where: { id: { in: mustSoftDelete } },
+            data: { status: false },
+          })
+        );
+        // 清理这些 SKU 的购物车条目（已下架不应留在购物车）
+        operations.push(
+          prisma.cart.deleteMany({ where: { skuId: { in: mustSoftDelete } } })
+        );
+      }
+    }
+
+    // 事务执行所有操作
+    if (operations.length > 0) {
+      await prisma.$transaction(operations);
+    }
   },
 
   async delete(id: string) {

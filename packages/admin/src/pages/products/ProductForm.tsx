@@ -14,7 +14,9 @@ import type { UploadFile, UploadProps } from 'antd/es/upload';
 import RichEditor from '@/components/RichEditor';
 import SkuMatrix, { type SpecDimension, type SkuRow } from '@/components/SkuMatrix';
 import MobilePreview from './MobilePreview';
-import './ProductForm.less';
+
+// 判断字符串是否为 cuid 格式
+const isCuid = (str: string): boolean => /^c[a-z0-9]{24,}$/i.test(str);import './ProductForm.less';
 
 const ProductForm: React.FC = () => {
   const navigate = useNavigate();
@@ -142,6 +144,7 @@ const ProductForm: React.FC = () => {
         taxRate: spuTaxRate,
         status: spuStatus,
         skus: skuData.skus.map((s) => ({
+          id: isCuid(s.key) ? s.key : undefined,
           specs: s.specs,
           price: s.price || 0,
           stock: s.stock,
