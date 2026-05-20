@@ -14,6 +14,7 @@ const ProductForm = lazy(() => import('@/pages/products/ProductForm'));
 const CategoryList = lazy(() => import('@/pages/category'));
 const InventoryPage = lazy(() => import('@/pages/products/Inventory'));
 const OrderList = lazy(() => import('@/pages/orders'));
+const OrderDetail = lazy(() => import('@/pages/orders/Detail'));
 const EnterpriseList = lazy(() => import('@/pages/enterprises'));
 const RechargePage = lazy(() => import('@/pages/finance/Recharge'));
 const RecordsPage = lazy(() => import('@/pages/finance/Records'));
@@ -110,6 +111,10 @@ const App: React.FC = () => {
                 <Route
                   path="orders"
                   element={<PermissionRoute permission="order:view"><OrderList /></PermissionRoute>}
+                />
+                <Route
+                  path="orders/:id"
+                  element={<PermissionRoute permission="order:view"><OrderDetail /></PermissionRoute>}
                 />
                 <Route
                   path="enterprises"

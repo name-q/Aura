@@ -9,15 +9,18 @@ export interface Order {
   status: string;
   addressSnapshot: any;
   remark?: string;
+  paymentMethod?: string;
+  paymentVoucher?: string;
   paidAt?: string;
   shippedAt?: string;
   completedAt?: string;
   createdAt: string;
-  enterprise: { id: string; name: string };
-  user: { id: string; realName: string; username: string };
+  updatedAt: string;
+  enterprise: { id: string; name: string; balance?: string };
+  user: { id: string; realName: string; username: string; phone?: string };
   items: OrderItem[];
-  shipment?: { company: string; trackingNo: string };
-  refund?: { amount: string; reason: string; status: string };
+  shipment?: { id: string; company: string; trackingNo: string; createdAt: string };
+  refund?: { id: string; amount: string; reason: string; status: string; remark?: string; createdAt: string; updatedAt: string };
 }
 
 export interface OrderItem {
@@ -43,4 +46,8 @@ export function shipOrder(id: string, data: { company: string; trackingNo: strin
 
 export function handleRefund(id: string, data: { action: 'approve' | 'reject'; remark?: string }) {
   return request.post(`/orders/${id}/refund`, data);
+}
+
+export function verifyPayment(id: string, data: { action: 'approve' | 'reject'; remark?: string }) {
+  return request.post(`/orders/${id}/verify-payment`, data);
 }

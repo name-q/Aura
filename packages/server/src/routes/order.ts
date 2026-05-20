@@ -173,3 +173,55 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
 });
 
 export default router;
+
+// 银行转账凭证审核
+router.post('/:id/verify-payment', async (req: Request, res: Response) => {
+  try {
+    const { action, remark } = req.body;
+    if (!['approve', 'reject'].includes(action)) {
+      return fail(res, 'action 必须为 approve 或 reject');
+    }
+
+    const order = await prisma.order.findUnique({
+      where: { id: req.params.id },
+      include: { enterprise: true },
+    });
+    if (!order) return fail(res, '订单不存在', 404);
+    if (order.status !== 'PENDING_PAYMENT') return fail(res, '订单状态不允许此操作');
+    if (!order.paymentVoucher) return fail(res, '该订单未上传转账凭证');
+
+    if (action === 'approve') {
+      await prisma.order.update({
+        where: { id: req.params.id },
+        data: { status: 'PENDING_SHIPMENT', paidAt: new Date() },
+      });
+
+      NotificationService.createUserNotification(
+        order.userId,
+        'ORDER',
+        '转账审核通过',
+        `您的订单${order.orderNo}转账凭证已审核通过，商家将尽快发货`,
+        '/account/orders',
+        order.id
+      ).catch(() => {});
+    } else {
+      await prisma.order.update({
+        where: { id: req.params.id },
+        data: { paymentVoucher: null },
+      });
+
+      NotificationService.createUserNotification(
+        order.userId,
+        'ORDER',
+        '转账凭证被驳回',
+        `您的订单${order.orderNo}转账凭证审核未通过${remark ? '，原因：' + remark : ''}，请重新上传`,
+        '/account/orders',
+        order.id
+      ).catch(() => {});
+    }
+
+    success(res, null, action === 'approve' ? '审核通过' : '已驳回');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Space, Input, Select, Tag, Card, message, Modal, Form } from 'antd';
-import { SearchOutlined, EyeOutlined, SendOutlined } from '@ant-design/icons';
-import { getOrders, shipOrder, handleRefund, type Order } from '@/services/order';
+import { Table, Button, Space, Input, Select, Tag, Card, message } from 'antd';
+import { SearchOutlined, EyeOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
+import { getOrders, type Order } from '@/services/order';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 
@@ -16,6 +17,7 @@ const statusMap: Record<string, { text: string; color: string }> = {
 };
 
 const OrderList: React.FC = () => {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<Order[]>([]);
   const [total, setTotal] = useState(0);
@@ -23,9 +25,6 @@ const OrderList: React.FC = () => {
   const [pageSize, setPageSize] = useState(20);
   const [keyword, setKeyword] = useState('');
   const [status, setStatus] = useState<string | undefined>();
-  const [shipModal, setShipModal] = useState<{ visible: boolean; orderId: string }>({ visible: false, orderId: '' });
-  const [detailModal, setDetailModal] = useState<{ visible: boolean; order: Order | null }>({ visible: false, order: null });
-  const [shipForm] = Form.useForm();
 
   const fetchData = async () => {
     setLoading(true);
@@ -41,29 +40,6 @@ const OrderList: React.FC = () => {
   };
 
   useEffect(() => { fetchData(); }, [page, pageSize, status]);
-
-  const handleShip = async () => {
-    try {
-      const values = await shipForm.validateFields();
-      await shipOrder(shipModal.orderId, values);
-      message.success('发货成功');
-      setShipModal({ visible: false, orderId: '' });
-      shipForm.resetFields();
-      fetchData();
-    } catch (e: any) {
-      if (!e.errorFields) message.error(e.message);
-    }
-  };
-
-  const handleRefundAction = async (orderId: string, action: 'approve' | 'reject') => {
-    try {
-      await handleRefund(orderId, { action });
-      message.success(action === 'approve' ? '退款成功' : '已拒绝退款');
-      fetchData();
-    } catch (e: any) {
-      message.error(e.message);
-    }
-  };
 
   const columns: ColumnsType<Order> = [
     { title: '订单号', dataIndex: 'orderNo', width: 180 },
@@ -92,28 +68,16 @@ const OrderList: React.FC = () => {
     },
     {
       title: '操作',
-      width: 200,
+      width: 100,
       render: (_, record) => (
-        <Space size="small">
-          <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => setDetailModal({ visible: true, order: record })}>
-            详情
-          </Button>
-          {record.status === 'PENDING_SHIPMENT' && (
-            <Button type="link" size="small" icon={<SendOutlined />} onClick={() => setShipModal({ visible: true, orderId: record.id })}>
-              发货
-            </Button>
-          )}
-          {record.status === 'REFUND_REQUESTED' && (
-            <>
-              <Button type="link" size="small" onClick={() => handleRefundAction(record.id, 'approve')}>
-                同意退款
-              </Button>
-              <Button type="link" size="small" danger onClick={() => handleRefundAction(record.id, 'reject')}>
-                拒绝
-              </Button>
-            </>
-          )}
-        </Space>
+        <Button
+          type="link"
+          size="small"
+          icon={<EyeOutlined />}
+          onClick={() => navigate(`/orders/${record.id}`)}
+        >
+          详情
+        </Button>
       ),
     },
   ];
@@ -158,58 +122,6 @@ const OrderList: React.FC = () => {
           }}
         />
       </Card>
-
-      {/* 发货弹窗 */}
-      <Modal
-        title="订单发货"
-        open={shipModal.visible}
-        onOk={handleShip}
-        onCancel={() => { setShipModal({ visible: false, orderId: '' }); shipForm.resetFields(); }}
-      >
-        <Form form={shipForm} layout="vertical">
-          <Form.Item name="company" label="快递公司" rules={[{ required: true, message: '请输入快递公司' }]}>
-            <Input placeholder="如：顺丰速运" />
-          </Form.Item>
-          <Form.Item name="trackingNo" label="快递单号" rules={[{ required: true, message: '请输入快递单号' }]}>
-            <Input placeholder="快递单号" />
-          </Form.Item>
-        </Form>
-      </Modal>
-
-      {/* 详情弹窗 */}
-      <Modal
-        title={`订单详情 - ${detailModal.order?.orderNo || ''}`}
-        open={detailModal.visible}
-        onCancel={() => setDetailModal({ visible: false, order: null })}
-        footer={null}
-        width={640}
-      >
-        {detailModal.order && (
-          <div>
-            <p><strong>企业：</strong>{detailModal.order.enterprise.name}</p>
-            <p><strong>下单人：</strong>{detailModal.order.user.realName}</p>
-            <p><strong>金额：</strong>¥{Number(detailModal.order.totalAmount).toFixed(2)}</p>
-            <p><strong>状态：</strong>{statusMap[detailModal.order.status]?.text}</p>
-            <p><strong>下单时间：</strong>{dayjs(detailModal.order.createdAt).format('YYYY-MM-DD HH:mm:ss')}</p>
-            {detailModal.order.shipment && (
-              <p><strong>物流：</strong>{detailModal.order.shipment.company} - {detailModal.order.shipment.trackingNo}</p>
-            )}
-            {detailModal.order.remark && <p><strong>备注：</strong>{detailModal.order.remark}</p>}
-            <Table
-              rowKey="id"
-              size="small"
-              pagination={false}
-              dataSource={detailModal.order.items}
-              columns={[
-                { title: '商品', dataIndex: 'productName' },
-                { title: '规格', dataIndex: 'specsSnapshot', render: (v) => JSON.stringify(v) },
-                { title: '单价', dataIndex: 'price', render: (v) => `¥${Number(v).toFixed(2)}` },
-                { title: '数量', dataIndex: 'quantity' },
-              ]}
-            />
-          </div>
-        )}
-      </Modal>
     </div>
   );
 };
