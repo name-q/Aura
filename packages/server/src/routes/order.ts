@@ -145,7 +145,7 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
       await prisma.$transaction([
         prisma.order.update({
           where: { id: req.params.id },
-          data: { status: 'PENDING_SHIPMENT' },
+          data: { status: (order.refund?.previousStatus || 'PENDING_SHIPMENT') as OrderStatus },
         }),
         prisma.refund.update({
           where: { orderId: req.params.id },

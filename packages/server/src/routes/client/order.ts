@@ -539,6 +539,7 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
           orderId: order.id,
           amount: refundAmount,
           reason,
+          previousStatus: order.status,
           status: 'PENDING',
         },
       }),

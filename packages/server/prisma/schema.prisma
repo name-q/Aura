@@ -238,6 +238,7 @@ model Refund {
   reason    String
   status    RefundStatus @default(PENDING)
   remark    String?
+  previousStatus String? @map("previous_status")
   createdAt DateTime     @default(now()) @map("created_at")
   updatedAt DateTime     @updatedAt @map("updated_at")
 
