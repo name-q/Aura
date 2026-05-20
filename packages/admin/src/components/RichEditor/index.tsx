@@ -11,6 +11,10 @@ import Highlight from '@tiptap/extension-highlight';
 import Typography from '@tiptap/extension-typography';
 import Dropcursor from '@tiptap/extension-dropcursor';
 import Gapcursor from '@tiptap/extension-gapcursor';
+import { Table } from '@tiptap/extension-table';
+import TableRow from '@tiptap/extension-table-row';
+import TableCell from '@tiptap/extension-table-cell';
+import TableHeader from '@tiptap/extension-table-header';
 import { ImageResize } from './extensions/ImageResize';
 import Toolbar from './Toolbar';
 import SlashCommandMenu from './SlashCommand';
@@ -65,6 +69,15 @@ const RichEditor: React.FC<RichEditorProps> = ({
       Dropcursor.configure({ color: '#000', width: 2 }),
       Gapcursor,
       ImageResize,
+      Table.configure({
+        resizable: true,
+        handleWidth: 5,
+        cellMinWidth: 80,
+        lastColumnResizable: true,
+      }),
+      TableRow,
+      TableCell,
+      TableHeader,
     ],
     content: value || '',
     onUpdate: ({ editor: ed }) => {

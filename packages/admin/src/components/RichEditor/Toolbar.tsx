@@ -12,6 +12,13 @@ import {
   AlignCenter,
   AlignRight,
   ChevronDown,
+  Table as TableIcon,
+
+  Trash2,
+  Columns,
+  Rows,
+  TableCellsMerge,
+  TableCellsSplit,
 } from 'lucide-react';
 import { Dropdown, Tooltip, Upload } from 'antd';
 import type { MenuProps } from 'antd';
@@ -37,6 +44,85 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
     return 'T';
   };
 
+  const tableItems: MenuProps['items'] = [
+    {
+      key: 'insert',
+      label: '插入表格 (3×3)',
+      icon: <TableIcon size={14} />,
+      onClick: () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+    },
+    { type: 'divider' },
+    {
+      key: 'addColBefore',
+      label: '左侧插入列',
+      icon: <Columns size={14} />,
+      onClick: () => editor.chain().focus().addColumnBefore().run(),
+      disabled: !editor.can().addColumnBefore(),
+    },
+    {
+      key: 'addColAfter',
+      label: '右侧插入列',
+      icon: <Columns size={14} />,
+      onClick: () => editor.chain().focus().addColumnAfter().run(),
+      disabled: !editor.can().addColumnAfter(),
+    },
+    {
+      key: 'deleteCol',
+      label: '删除当前列',
+      icon: <Trash2 size={14} />,
+      onClick: () => editor.chain().focus().deleteColumn().run(),
+      disabled: !editor.can().deleteColumn(),
+      danger: true,
+    },
+    { type: 'divider' },
+    {
+      key: 'addRowBefore',
+      label: '上方插入行',
+      icon: <Rows size={14} />,
+      onClick: () => editor.chain().focus().addRowBefore().run(),
+      disabled: !editor.can().addRowBefore(),
+    },
+    {
+      key: 'addRowAfter',
+      label: '下方插入行',
+      icon: <Rows size={14} />,
+      onClick: () => editor.chain().focus().addRowAfter().run(),
+      disabled: !editor.can().addRowAfter(),
+    },
+    {
+      key: 'deleteRow',
+      label: '删除当前行',
+      icon: <Trash2 size={14} />,
+      onClick: () => editor.chain().focus().deleteRow().run(),
+      disabled: !editor.can().deleteRow(),
+      danger: true,
+    },
+    { type: 'divider' },
+    {
+      key: 'mergeCells',
+      label: '合并单元格',
+      icon: <TableCellsMerge size={14} />,
+      onClick: () => editor.chain().focus().mergeCells().run(),
+      disabled: !editor.can().mergeCells(),
+    },
+    {
+      key: 'splitCell',
+      label: '拆分单元格',
+      icon: <TableCellsSplit size={14} />,
+      onClick: () => editor.chain().focus().splitCell().run(),
+      disabled: !editor.can().splitCell(),
+    },
+    { type: 'divider' },
+    {
+      key: 'deleteTable',
+      label: '删除表格',
+      icon: <Trash2 size={14} />,
+      onClick: () => editor.chain().focus().deleteTable().run(),
+      disabled: !editor.can().deleteTable(),
+      danger: true,
+    },
+  ];
+
   const handleImageUpload = useCallback((file: File) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -61,7 +147,6 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
   }, [editor]);
 
   const handleToggleBold = useCallback(() => {
-    // Fix: explicitly unset when active to avoid toggle bug with combined marks
     if (editor.isActive('bold')) {
       editor.chain().focus().unsetBold().run();
     } else {
@@ -70,7 +155,6 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
   }, [editor]);
 
   const handleToggleUnderline = useCallback(() => {
-    // Fix: explicitly unset when active to avoid toggle bug with combined marks
     if (editor.isActive('underline')) {
       editor.chain().focus().unsetUnderline().run();
     } else {
@@ -168,6 +252,19 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
           <Image size={15} />
         </ToolBtn>
       </Upload>
+
+      <span className="toolbar-divider" />
+
+      <Dropdown menu={{ items: tableItems }} trigger={['click']}>
+        <Tooltip title="表格" mouseEnterDelay={0.5}>
+          <button
+            type="button"
+            className={`rich-editor-toolbar-btn ${editor.isActive('table') ? 'active' : ''}`}
+          >
+            <TableIcon size={15} />
+          </button>
+        </Tooltip>
+      </Dropdown>
 
       <span className="toolbar-divider" />
 
