@@ -52,4 +52,68 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  /* 富文本详情区域的表格样式 - 设计稿风格 */
+  .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+    margin: 24px 0;
+    border-top: 1px solid #e8e8e8;
+  }
+
+  .prose table th,
+  .prose table td {
+    border: none;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 16px 12px;
+    text-align: left;
+    vertical-align: top;
+    font-size: 16px;
+    line-height: 1.6;
+    word-break: break-word;
+  }
+
+  .prose table th {
+    font-weight: 500;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    color: #4c4546;
+    background: transparent;
+    width: 33.33%;
+  }
+
+  .prose table td {
+    color: #1a1c1c;
+  }
+
+  /* 第一列作为分组标题样式 */
+  .prose table td:first-child,
+  .prose table th:first-child {
+    font-weight: 500;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    color: #4c4546;
+    width: 33.33%;
+    padding-right: 24px;
+  }
+
+  /* 表格行 hover 效果 */
+  .prose table tr:hover td {
+    background-color: rgba(0, 0, 0, 0.01);
+  }
+
+  /* 响应式：小屏幕表格 */
+  @media (max-width: 640px) {
+    .prose table th,
+    .prose table td {
+      padding: 12px 8px;
+      font-size: 14px;
+    }
+
+    .prose table td:first-child,
+    .prose table th:first-child {
+      font-size: 13px;
+    }
+  }
 }
