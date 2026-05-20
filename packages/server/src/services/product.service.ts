@@ -42,7 +42,14 @@ function pickProductFields(data: Record<string, any>) {
   if (data.brand !== undefined) allowed.brand = data.brand;
   if (data.description !== undefined) allowed.description = data.description;
   if (data.detail !== undefined) allowed.detail = data.detail;
-  if (data.status !== undefined) allowed.status = data.status;
+  if (data.status !== undefined) {
+    // 前端传布尔值(true=上架, false=下架)，转为枚举
+    if (typeof data.status === 'boolean') {
+      allowed.status = data.status ? 'ON_SALE' : 'OFF_SALE';
+    } else {
+      allowed.status = data.status;
+    }
+  }
   if (data.sort !== undefined) allowed.sort = data.sort;
   return allowed;
 }
