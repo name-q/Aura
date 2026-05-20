@@ -7,12 +7,30 @@ import {
   Image,
   Minus,
 } from 'lucide-react';
+import { message } from 'antd';
+import request from '@/services/request';
 
 export interface SlashCommandItem {
   title: string;
   description: string;
   icon: React.ReactNode;
   command: (editor: Editor) => void;
+}
+
+/** 上传图片到服务器，返回 URL */
+async function uploadImageFile(file: File): Promise<string | null> {
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    const res = await request.post('/upload/image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    const url = res.data?.data?.url || res.data?.url;
+    return url || null;
+  } catch {
+    message.error('图片上传失败');
+    return null;
+  }
 }
 
 const defaultCommands: SlashCommandItem[] = [
@@ -42,15 +60,13 @@ const defaultCommands: SlashCommandItem[] = [
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = 'image/*';
-      input.onchange = (e) => {
+      input.onchange = async (e) => {
         const file = (e.target as HTMLInputElement).files?.[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const src = ev.target?.result as string;
-          if (src) editor.chain().focus().setImage({ src }).run();
-        };
-        reader.readAsDataURL(file);
+        const url = await uploadImageFile(file);
+        if (url) {
+          editor.chain().focus().setImage({ src: url }).run();
+        }
       };
       input.click();
     },

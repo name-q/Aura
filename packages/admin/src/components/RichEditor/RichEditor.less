@@ -164,23 +164,27 @@
         height: 0;
       }
 
-      // Table styles - 设计稿风格（无边框分组表格）
+      // Table styles - 设计稿风格（简洁分组表格）
       table {
         border-collapse: collapse;
         width: 100%;
         margin: 16px 0;
         table-layout: fixed;
         overflow: hidden;
+        border: none;
+        border-top: 1px solid #e8e2e3;
 
         td,
         th {
-          border: 1px solid #cfc4c5;
-          padding: 8px 12px;
+          border: none;
+          border-bottom: 1px solid #e8e2e3;
+          padding: 12px 16px;
           position: relative;
           vertical-align: top;
           min-width: 80px;
-          font-size: 13px;
-          line-height: 18px;
+          font-size: 14px;
+          line-height: 20px;
+          color: #1b1b1b;
 
           > * {
             margin-bottom: 0;
@@ -188,13 +192,25 @@
         }
 
         th {
-          background: #f7f5f5;
-          font-weight: 600;
-          color: #1b1b1b;
+          background: transparent;
+          font-weight: 500;
+          font-size: 12px;
+          letter-spacing: 0.02em;
+          color: #7e7576;
+          text-transform: none;
         }
 
-        td {
-          background: #fff;
+        // 第一列作为分组标题
+        td:first-child,
+        th:first-child {
+          font-weight: 500;
+          font-size: 12px;
+          color: #7e7576;
+          width: 33%;
+        }
+
+        tr:hover td {
+          background: rgba(0, 0, 0, 0.01);
         }
 
         // Selected cell highlight
@@ -202,7 +218,7 @@
           content: '';
           position: absolute;
           inset: 0;
-          background: rgba(74, 144, 217, 0.08);
+          background: rgba(74, 144, 217, 0.06);
           pointer-events: none;
           z-index: 2;
         }

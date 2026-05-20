@@ -13,18 +13,34 @@ import {
   AlignRight,
   ChevronDown,
   Table as TableIcon,
-
   Trash2,
   Columns,
   Rows,
   TableCellsMerge,
   TableCellsSplit,
 } from 'lucide-react';
-import { Dropdown, Tooltip, Upload } from 'antd';
+import { Dropdown, Tooltip, Upload, message } from 'antd';
 import type { MenuProps } from 'antd';
+import request from '@/services/request';
 
 interface ToolbarProps {
   editor: Editor | null;
+}
+
+/** 上传图片到服务器，返回 URL */
+async function uploadImageFile(file: File): Promise<string | null> {
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    const res = await request.post('/upload/image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    const url = res.data?.data?.url || res.data?.url;
+    return url || null;
+  } catch {
+    message.error('图片上传失败');
+    return null;
+  }
 }
 
 const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
@@ -123,15 +139,11 @@ const Toolbar: React.FC<ToolbarProps> = ({ editor }) => {
     },
   ];
 
-  const handleImageUpload = useCallback((file: File) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const src = e.target?.result as string;
-      if (src) {
-        editor.chain().focus().setImage({ src }).run();
-      }
-    };
-    reader.readAsDataURL(file);
+  const handleImageUpload = useCallback(async (file: File) => {
+    const url = await uploadImageFile(file);
+    if (url) {
+      editor.chain().focus().setImage({ src: url }).run();
+    }
     return false;
   }, [editor]);
 
