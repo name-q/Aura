@@ -27,6 +27,7 @@ export interface CreateProductDto {
     taxRate?: number;
     status?: boolean;
     techParams?: any;
+    images?: string[];
   }[];
   images?: {
     url: string;
@@ -53,6 +54,7 @@ export interface UpdateProductDto {
     taxRate?: number;
     status?: boolean;
     techParams?: any;
+    images?: string[];
   }[];
   images?: {
     url: string;
@@ -154,6 +156,7 @@ export const productService = {
             taxRate: sku.taxRate ?? 13,
             status: sku.status !== false,
             techParams: sku.techParams || null,
+            images: sku.images?.length ? sku.images : Prisma.DbNull,
           })),
         },
         images: images
@@ -268,6 +271,7 @@ export const productService = {
             taxRate: sku.taxRate ?? 13,
             status: sku.status !== false,
             techParams: sku.techParams !== undefined ? sku.techParams : undefined,
+            images: sku.images !== undefined ? (sku.images?.length ? sku.images : Prisma.DbNull) : undefined,
           },
         })
       );
@@ -287,6 +291,7 @@ export const productService = {
             taxRate: sku.taxRate ?? 13,
             status: sku.status !== false,
             techParams: sku.techParams || null,
+            images: sku.images?.length ? sku.images : Prisma.DbNull,
           })),
         })
       );

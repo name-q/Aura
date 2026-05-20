@@ -27,6 +27,7 @@ export interface ProductSku {
   originalPrice?: number;
   stock: number;
   image?: string;
+  images?: string[];
   techParams?: { key: string; value: string }[];
 }
 
@@ -39,6 +40,7 @@ export interface SpecValue {
   label: string;
   value: string;
   image?: string;
+  images?: string[];
   techParams?: { key: string; value: string }[];
   disabled?: boolean;
 }
@@ -49,6 +51,7 @@ export interface Category {
   name: string;
   icon?: string;
   image?: string;
+  images?: string[];
   techParams?: { key: string; value: string }[];
   children?: Category[];
 }

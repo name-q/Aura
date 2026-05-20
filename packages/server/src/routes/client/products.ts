@@ -210,6 +210,7 @@ router.get('/:id', async (req: Request, res: Response) => {
         price: sku.price.toString(),
         stock: sku.stock,
         image: sku.image,
+        images: sku.images,
         techParams: sku.techParams,
       })),
     });

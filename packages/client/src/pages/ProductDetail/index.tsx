@@ -122,36 +122,39 @@ const ProductDetailPage: React.FC = () => {
     return findMatchedSku(product.skus, selectedSpecs);
   }, [product?.skus, selectedSpecs]);
 
-  // 图片列表
-  const displayImages = useMemo(() => {
+  // SPU 图片列表
+  const spuImages = useMemo(() => {
     if (!product) return [];
-    const spuImages: string[] = Array.isArray(product.images)
+    return Array.isArray(product.images)
       ? product.images.map((img: any) => (typeof img === 'string' ? img : img.url)).filter(Boolean)
       : [];
-    return spuImages;
   }, [product]);
 
-  // SKU 图片联动
-  useEffect(() => {
-    if (matchedSku?.image) {
-      const skuImageIndex = displayImages.findIndex((img) => img === matchedSku.image);
-      if (skuImageIndex >= 0) {
-        setSelectedImage(skuImageIndex);
-      } else {
-        setSelectedImage(-1);
+  // 当前展示的图片组：优先 SKU images > [SKU image] > SPU images
+  const displayImages = useMemo(() => {
+    if (matchedSku) {
+      // 优先使用 SKU 多图
+      if (matchedSku.images && matchedSku.images.length > 0) {
+        return matchedSku.images;
       }
-    } else if (matchedSku && !matchedSku.image) {
-      setSelectedImage(0);
+      // 兼容单图字段
+      if (matchedSku.image) {
+        return [matchedSku.image];
+      }
     }
-  }, [matchedSku, displayImages]);
+    // fallback 到 SPU 图片
+    return spuImages;
+  }, [matchedSku, spuImages]);
+
+  // SKU 切换时重置选中图片索引
+  useEffect(() => {
+    setSelectedImage(0);
+  }, [matchedSku]);
 
   // 当前展示的主图 URL
   const currentMainImage = useMemo(() => {
-    if (selectedImage === -1 && matchedSku?.image) {
-      return matchedSku.image;
-    }
     return displayImages[selectedImage] || displayImages[0] || '';
-  }, [selectedImage, matchedSku, displayImages]);
+  }, [selectedImage, displayImages]);
 
   // 当前价格
   const currentPrice = useMemo(() => {
@@ -286,8 +289,8 @@ const ProductDetailPage: React.FC = () => {
 
       <div className="flex flex-col lg:flex-row gap-16">
         {/* Image Gallery */}
-        <div className="lg:w-3/5">
-          <div className="w-full aspect-[4/3] bg-surface-container-low rounded-lg overflow-hidden flex items-center justify-center mb-4">
+        <div className="lg:w-3/5 flex flex-col gap-2">
+          <div className="w-full aspect-[4/3] bg-surface-container-low flex items-center justify-center overflow-hidden">
             {currentMainImage ? (
               <img
                 src={currentMainImage}
@@ -304,32 +307,16 @@ const ProductDetailPage: React.FC = () => {
               {displayImages.map((img, i) => (
                 <button
                   key={i}
-                  className={`aspect-square bg-surface-container-low rounded overflow-hidden transition-all ${
+                  className={`aspect-square bg-surface-container-low overflow-hidden transition-all ${
                     selectedImage === i
-                      ? 'ring-1 ring-primary'
-                      : 'hover:ring-1 hover:ring-primary/50'
+                      ? 'border border-on-surface'
+                      : 'border border-transparent hover:border-outline-variant'
                   }`}
                   onClick={() => setSelectedImage(i)}
                 >
                   <img src={img} alt="" className="w-full h-full object-cover mix-blend-multiply" />
                 </button>
               ))}
-              {matchedSku?.image && !displayImages.includes(matchedSku.image) && (
-                <button
-                  className={`aspect-square bg-surface-container-low rounded overflow-hidden transition-all ${
-                    selectedImage === -1
-                      ? 'ring-1 ring-primary'
-                      : 'hover:ring-1 hover:ring-primary/50'
-                  }`}
-                  onClick={() => setSelectedImage(-1)}
-                >
-                  <img
-                    src={matchedSku.image}
-                    alt="SKU"
-                    className="w-full h-full object-cover mix-blend-multiply"
-                  />
-                </button>
-              )}
             </div>
           )}
         </div>

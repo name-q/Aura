@@ -102,6 +102,7 @@ const ProductForm: React.FC = () => {
             taxRate: sku.taxRate != null ? Number(sku.taxRate) : null,
             status: sku.status !== false,
             techParams: sku.techParams || [],
+            images: sku.images || (sku.image ? [sku.image] : []),
           })),
         });
       }
@@ -157,6 +158,7 @@ const ProductForm: React.FC = () => {
           taxRate: s.taxRate,
           status: s.status,
           techParams: s.techParams?.length ? s.techParams.filter((p: any) => p.key || p.value) : null,
+          images: s.images?.length ? s.images : null,
         })),
         images,
       };

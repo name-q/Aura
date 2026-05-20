@@ -22,6 +22,7 @@ export interface SkuRow {
   stock: number;
   skuCode: string;
   image?: string;
+  images?: string[];
   taxRate?: number | null;
   status: boolean;
   techParams?: TechParam[];
@@ -487,24 +488,50 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
                 <React.Fragment key={sku.key}>
                   <tr className={expandedRows.has(sku.key) ? 'row-expanded' : ''}>
                     <td className="col-img">
-                      <Upload
-                        accept="image/*"
-                        showUploadList={false}
-                        customRequest={onImageUpload}
-                        onChange={({ file }) => {
-                          if (file.status === 'done') {
-                            updateSkuField(sku.key, 'image', (file.response as { url?: string })?.url);
-                          }
-                        }}
-                      >
-                        <div className="sku-thumb">
-                          {sku.image ? (
-                            <img src={sku.image} alt="" />
-                          ) : (
-                            <ImagePlus size={14} />
-                          )}
-                        </div>
-                      </Upload>
+                      <div className="sku-images-grid">
+                        {(sku.images || (sku.image ? [sku.image] : [])).map((imgUrl, imgIdx) => (
+                          <div key={imgIdx} className="sku-thumb has-image">
+                            <img src={imgUrl} alt="" />
+                            <button
+                              className="sku-thumb-remove"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const currentImages = sku.images || (sku.image ? [sku.image] : []);
+                                const newImages = currentImages.filter((_, i) => i !== imgIdx);
+                                updateSkuField(sku.key, 'images', newImages);
+                                updateSkuField(sku.key, 'image', newImages[0] || '');
+                              }}
+                            >
+                              <X size={10} />
+                            </button>
+                          </div>
+                        ))}
+                        {(sku.images || (sku.image ? [sku.image] : [])).length < 4 && (
+                          <Upload
+                            accept="image/*"
+                            showUploadList={false}
+                            customRequest={onImageUpload}
+                            onChange={({ file }) => {
+                              if (file.status === 'done') {
+                                const url = (file.response as { url?: string })?.url;
+                                if (url) {
+                                  const currentImages = sku.images || (sku.image ? [sku.image] : []);
+                                  const newImages = [...currentImages, url];
+                                  updateSkuField(sku.key, 'images', newImages);
+                                  updateSkuField(sku.key, 'image', newImages[0] || '');
+                                }
+                              }
+                            }}
+                          >
+                            <div className="sku-thumb">
+                              <ImagePlus size={14} />
+                            </div>
+                          </Upload>
+                        )}
+                      </div>
+                      {(sku.images || (sku.image ? [sku.image] : [])).length > 0 && (
+                        <span className="sku-images-count">{(sku.images || (sku.image ? [sku.image] : [])).length}/4</span>
+                      )}
                     </td>
                     {specs.map((dim) => (
                       <td key={dim.name} className="col-spec">{sku.specs[dim.name]}</td>
