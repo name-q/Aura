@@ -79,7 +79,6 @@ const MobilePreview: React.FC<MobilePreviewProps> = ({
       </div>
 
       <div className="phone-frame">
-        <div className="phone-notch" />
         <iframe
           ref={iframeRef}
           src={PREVIEW_URL}
