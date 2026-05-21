@@ -22,7 +22,7 @@ function ensurePaginated<T>(res: unknown): PaginatedResult<T> {
   if (res && typeof res === 'object') {
     const obj = res as Record<string, unknown>;
     return {
-      items: Array.isArray(obj.items) ? obj.items : Array.isArray(obj.data) ? obj.data : [],
+      items: Array.isArray(obj.items) ? obj.items : Array.isArray(obj.list) ? obj.list : Array.isArray(obj.data) ? obj.data : [],
       total: typeof obj.total === 'number' ? obj.total : 0,
       page: typeof obj.page === 'number' ? obj.page : 1,
       pageSize: typeof obj.pageSize === 'number' ? obj.pageSize : 12,
