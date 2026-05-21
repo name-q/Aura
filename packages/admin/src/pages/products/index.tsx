@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Table, Button, Space, Input, Select, Tag, message, Card, Image, Popconfirm,
+  Table, Button, Space, Input, Select, Tag, message, Card, Image, Popconfirm, TreeSelect,
 } from 'antd';
 import {
   PlusOutlined, SearchOutlined, EditOutlined, DeleteOutlined, PictureOutlined,
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import { getProducts, deleteProduct, batchUpdateStatus, type Product } from '@/services/product';
+import { getProducts, deleteProduct, batchUpdateStatus, getCategoryTree, type Product, type Category } from '@/services/product';
 import type { ColumnsType } from 'antd/es/table';
 import './index.less';
 
@@ -26,11 +26,13 @@ const ProductList: React.FC = () => {
   const [keyword, setKeyword] = useState('');
   const [status, setStatus] = useState<string | undefined>();
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
+  const [categoryId, setCategoryId] = useState<string | undefined>();
+  const [categories, setCategories] = useState<Category[]>([]);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res: any = await getProducts({ page, pageSize, keyword, status });
+      const res: any = await getProducts({ page, pageSize, keyword, status, categoryId });
       setData(res.data.items);
       setTotal(res.data.total);
     } catch (e: any) {
@@ -42,7 +44,13 @@ const ProductList: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-  }, [page, pageSize, status]);
+  }, [page, pageSize, status, categoryId]);
+
+  useEffect(() => {
+    getCategoryTree().then((res: any) => {
+      setCategories(res.data || []);
+    }).catch(() => {});
+  }, []);
 
   const handleSearch = () => {
     setPage(1);
@@ -191,6 +199,22 @@ const ProductList: React.FC = () => {
                 { value: 'ON_SALE', label: '在售' },
                 { value: 'OFF_SALE', label: '已下架' },
               ]}
+            />
+            <TreeSelect
+              placeholder="商品分类"
+              value={categoryId}
+              onChange={(val) => { setCategoryId(val); setPage(1); }}
+              allowClear
+              style={{ width: 160 }}
+              treeData={categories.map((c) => ({
+                title: c.name,
+                value: c.id,
+                children: c.children?.map((child) => ({
+                  title: child.name,
+                  value: child.id,
+                })),
+              }))}
+              treeDefaultExpandAll
             />
             <Button type="primary" icon={<SearchOutlined />} onClick={handleSearch}>
               搜索

@@ -92,7 +92,8 @@ router.get('/', async (req: Request, res: Response) => {
     const pageSize = qn(req.query.pageSize, 20);
     const keyword = req.query.keyword as string | undefined;
     const categoryId = req.query.categoryId as string | undefined;
-    const sort = req.query.sort as string | undefined; // price_asc, price_desc, sales, newest
+    const sortBy = req.query.sortBy as string | undefined;
+    const sort = (req.query.sort as string | undefined) || sortBy; // 兼容 sort 和 sortBy 两个参数名
 
     const where: Prisma.ProductWhereInput = {
       status: 'ON_SALE',
@@ -104,6 +105,7 @@ router.get('/', async (req: Request, res: Response) => {
         { name: { contains: keyword, mode: 'insensitive' } },
         { brand: { contains: keyword, mode: 'insensitive' } },
         { description: { contains: keyword, mode: 'insensitive' } },
+        { tags: { array_contains: [keyword] } },
       ];
     }
 
@@ -197,6 +199,7 @@ router.get('/:id', async (req: Request, res: Response) => {
       description: product.description,
       detail: product.detail,
       techParams: product.techParams,
+      tags: product.tags,
       salesCount: product.salesCount,
       category: product.category,
       images: product.images.map((img) => ({

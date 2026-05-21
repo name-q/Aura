@@ -112,6 +112,7 @@ model Product {
   sort        Int           @default(0)
   salesCount  Int           @default(0) @map("sales_count")
   techParams  Json?         @map("tech_params")
+  tags        Json?
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 

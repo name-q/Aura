@@ -86,6 +86,7 @@ function pickProductFields(data: Record<string, any>) {
   }
   if (data.sort !== undefined) allowed.sort = data.sort;
   if (data.techParams !== undefined) allowed.techParams = data.techParams;
+  if (data.tags !== undefined) allowed.tags = data.tags;
   return allowed;
 }
 
@@ -103,6 +104,7 @@ export const productService = {
       where.OR = [
         { name: { contains: keyword, mode: 'insensitive' } },
         { brand: { contains: keyword, mode: 'insensitive' } },
+        { description: { contains: keyword, mode: 'insensitive' } },
       ];
     }
     if (categoryId) where.categoryId = categoryId;
