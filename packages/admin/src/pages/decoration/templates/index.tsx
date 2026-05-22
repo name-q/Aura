@@ -172,7 +172,7 @@ const DecorationTemplates: React.FC = () => {
                     </div>
                   )}
                   {template.isActive && (
-                    <span className="template-card-badge">已发布</span>
+                    <span className="template-card-badge">使用中</span>
                   )}
                   <div className="template-card-preview-overlay" />
                 </div>
@@ -211,20 +211,30 @@ const DecorationTemplates: React.FC = () => {
                       onClick={() => handleEdit(template)}
                       title="编辑名称"
                     />
-                    <Popconfirm
-                      title="确认删除此模板？"
-                      onConfirm={() => handleDelete(template)}
-                      okText="删除"
-                      cancelText="取消"
-                    >
+                    {template.isActive ? (
                       <Button
                         type="text"
                         size="small"
                         icon={<DeleteOutlined />}
-                        danger
-                        title="删除"
+                        disabled
+                        title="使用中的模板不可删除"
                       />
-                    </Popconfirm>
+                    ) : (
+                      <Popconfirm
+                        title="确认删除此模板？"
+                        onConfirm={() => handleDelete(template)}
+                        okText="删除"
+                        cancelText="取消"
+                      >
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<DeleteOutlined />}
+                          danger
+                          title="删除"
+                        />
+                      </Popconfirm>
+                    )}
                   </div>
                   <Popconfirm
                     title="确认应用此模板？"

@@ -180,7 +180,7 @@ const DecorationPage: React.FC = () => {
   const loadConfig = async () => {
     try {
       const res: any = await getPageConfigs();
-      const list = res?.data?.items || res?.data || [];
+      const list = res?.data?.list || res?.data?.items || [];
       if (Array.isArray(list) && list.length > 0) {
         const config = list[0];
         setPageConfigId(config.id);

@@ -76,8 +76,11 @@ export const templateService = {
     });
   },
 
-  // 删除
+  // 删除（使用中的模板不允许删除）
   async delete(id: string) {
+    const template = await prisma.homeTemplate.findUnique({ where: { id } });
+    if (!template) throw new Error('模板不存在');
+    if (template.isActive) throw new Error('当前使用中的模板不允许删除');
     return prisma.homeTemplate.delete({ where: { id } });
   },
 

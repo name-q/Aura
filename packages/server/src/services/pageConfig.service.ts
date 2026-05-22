@@ -105,6 +105,26 @@ export const pageConfigService = {
         },
       });
 
+      // 自动保存/更新为活跃模板
+      const activeTemplate = await tx.homeTemplate.findFirst({ where: { isActive: true } });
+      if (activeTemplate) {
+        // 更新现有活跃模板的modules
+        await tx.homeTemplate.update({
+          where: { id: activeTemplate.id },
+          data: { modules: config.modules as any },
+        });
+      } else {
+        // 首次发布，创建一个活跃模板
+        await tx.homeTemplate.create({
+          data: {
+            name: `首页模板 v${newVersion}`,
+            description: '自动保存的发布模板',
+            modules: config.modules as any,
+            isActive: true,
+          },
+        });
+      }
+
       return updated;
     });
   },
