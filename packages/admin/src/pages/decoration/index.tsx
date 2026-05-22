@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Button, message, Space, Empty, Badge, Tooltip, Popover } from 'antd';
 import {
   PlusOutlined,
-  SaveOutlined,
+
   SendOutlined,
   EyeOutlined,
   EyeInvisibleOutlined,
@@ -162,7 +162,7 @@ const DecorationPage: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [pageConfigId, setPageConfigId] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+
   const [publishing, setPublishing] = useState(false);
   const [validationIssues, setValidationIssues] = useState<ValidationIssue[]>([]);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
@@ -252,25 +252,6 @@ const DecorationPage: React.FC = () => {
     if (selectedId === id) setSelectedId(null);
   };
 
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      if (pageConfigId) {
-        await updatePageConfig(pageConfigId, { modules });
-      } else {
-        const res: any = await createPageConfig({ name: '首页配置', modules });
-        const id = res?.data?.id;
-        if (id) setPageConfigId(id);
-      }
-      message.success('保存成功');
-      // 保存后重新校验
-      if (pageConfigId) runValidation(pageConfigId);
-    } catch (err: any) {
-      message.error(err?.message || '保存失败');
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handlePublish = async () => {
     setPublishing(true);
@@ -343,9 +324,6 @@ const DecorationPage: React.FC = () => {
           )}
           <Button icon={<SnippetsOutlined />} onClick={() => setSaveTemplateOpen(true)}>
             保存为模板
-          </Button>
-          <Button icon={<SaveOutlined />} onClick={handleSave} loading={saving}>
-            保存草稿
           </Button>
           <Button type="primary" icon={<SendOutlined />} onClick={handlePublish} loading={publishing}>
             发布
