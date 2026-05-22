@@ -37,7 +37,7 @@ export async function enterpriseCheck(req: Request, res: Response, next: NextFun
     }
 
     if (enterprise.status !== 'APPROVED') {
-      return fail(res, '企业审核中，暂时无法操作', 403, 403);
+      return fail(res, '您的企业账号正在审核中，审核通过后即可购买商品', 403, 403);
     }
 
     next();

@@ -6,6 +6,7 @@ import { randomUUID } from "crypto";
 import { PrismaClient, OrderStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { clientAuth } from '../../middlewares/clientAuth.js';
+import { enterpriseCheck } from '../../middlewares/enterpriseCheck.js';
 import { success, fail, paginated } from '../../utils/response.js';
 import { qs, qn } from '../../utils/query.js';
 import { NotificationService } from '../../services/notification.service.js';
@@ -48,7 +49,7 @@ function generateOrderNo(): string {
 // ==================== Routes ====================
 
 // POST /api/client/orders - 创建订单（从购物车结算）
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', enterpriseCheck, async (req: Request, res: Response) => {
   try {
     const parsed = createOrderSchema.safeParse(req.body);
     if (!parsed.success) {

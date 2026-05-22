@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { toast } from '../../components/ui/Toast';
 import { useUserStore } from '../../stores/user';
+import api from '../../services/api';
 
-type LoginTab = 'phone' | 'password';
+type LoginTab = 'password' | 'sms';
 
 const Login: React.FC = () => {
   const [activeTab, setActiveTab] = useState<LoginTab>('password');
@@ -12,25 +13,81 @@ const Login: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [smsPhone, setSmsPhone] = useState('');
+  const [smsCode, setSmsCode] = useState('');
+  const [countdown, setCountdown] = useState(0);
+  const [smsEnabled, setSmsEnabled] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const login = useUserStore((s) => s.login);
+  const setUser = useUserStore((s) => s.setUser);
+  const setToken = useUserStore((s) => s.setToken);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // 如果是被 401 踢出来的，显示提示
-  React.useEffect(() => {
+  useEffect(() => {
     if (searchParams.get('expired') === '1') {
       toast.warning('登录已过期，请重新登录');
     }
   }, [searchParams]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // 获取登录方式配置
+  useEffect(() => {
+    api.get('/client/auth/login-methods')
+      .then((res: any) => {
+        setSmsEnabled(res?.sms === true);
+      })
+      .catch(() => {
+        setSmsEnabled(false);
+      });
+  }, []);
 
-    if (activeTab === 'phone') {
-      toast.warning('手机验证码登录暂未开放');
+  // 倒计时
+  useEffect(() => {
+    if (countdown > 0) {
+      timerRef.current = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            if (timerRef.current) clearInterval(timerRef.current);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [countdown]);
+
+  // 发送验证码
+  const handleSendCode = useCallback(async () => {
+    if (!smsPhone.trim()) {
+      toast.error('请输入手机号');
       return;
     }
+    if (!/^1[3-9]\d{9}$/.test(smsPhone.trim())) {
+      toast.error('手机号格式不正确');
+      return;
+    }
+    if (countdown > 0 || sendingCode) return;
 
+    setSendingCode(true);
+    try {
+      await api.post('/client/auth/sms/send', { phone: smsPhone.trim() });
+      toast.success('验证码已发送');
+      setCountdown(60);
+    } catch (err: any) {
+      const msg = err?.message || '发送失败';
+      toast.error(msg);
+    } finally {
+      setSendingCode(false);
+    }
+  }, [smsPhone, countdown, sendingCode]);
+
+  // 密码登录
+  const handlePasswordLogin = async () => {
     if (!phone.trim()) {
       toast.error('请输入手机号');
       return;
@@ -53,6 +110,59 @@ const Login: React.FC = () => {
     }
   };
 
+  // 短信登录
+  const handleSmsLogin = async () => {
+    if (!smsPhone.trim()) {
+      toast.error('请输入手机号');
+      return;
+    }
+    if (!smsCode.trim()) {
+      toast.error('请输入验证码');
+      return;
+    }
+    if (smsCode.trim().length !== 6) {
+      toast.error('验证码为6位数字');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res: any = await api.post('/client/auth/sms/login', {
+        phone: smsPhone.trim(),
+        code: smsCode.trim(),
+      });
+      // 手动设置 token 和 user
+      const { token, user } = res;
+      localStorage.setItem('aura_token', token);
+      setToken(token);
+      setUser({
+        id: user.id,
+        username: user.phone || '',
+        nickname: user.realName || '',
+        avatar: user.avatar || '',
+        phone: user.phone || '',
+        email: user.email || '',
+        company: user.enterprise?.name || '',
+      });
+      toast.success('登录成功');
+      navigate('/', { replace: true });
+    } catch (err: any) {
+      const message = err?.message || '登录失败，请重试';
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (activeTab === 'password') {
+      await handlePasswordLogin();
+    } else {
+      await handleSmsLogin();
+    }
+  };
+
   return (
     <main className="flex-grow flex items-center justify-center pt-24 pb-16 px-6">
       <div className="w-full max-w-md bg-surface-container-lowest p-8 md:p-10 border border-surface-variant rounded-lg shadow-[0px_10px_30px_rgba(0,0,0,0.04)]">
@@ -66,17 +176,19 @@ const Login: React.FC = () => {
 
         {/* Tab Navigation */}
         <div className="flex border-b border-surface-variant mb-8 relative">
-          <button
-            className={`flex-1 pb-3 text-center font-label-sm text-label-sm transition-colors ${
-              activeTab === 'phone'
-                ? 'text-primary border-b-2 border-primary'
-                : 'text-on-surface-variant hover:text-primary'
-            }`}
-            onClick={() => setActiveTab('phone')}
-            type="button"
-          >
-            手机登录
-          </button>
+          {smsEnabled && (
+            <button
+              className={`flex-1 pb-3 text-center font-label-sm text-label-sm transition-colors ${
+                activeTab === 'sms'
+                  ? 'text-primary border-b-2 border-primary'
+                  : 'text-on-surface-variant hover:text-primary'
+              }`}
+              onClick={() => setActiveTab('sms')}
+              type="button"
+            >
+              手机登录
+            </button>
+          )}
           <button
             className={`flex-1 pb-3 text-center font-label-sm text-label-sm transition-colors ${
               activeTab === 'password'
@@ -92,13 +204,13 @@ const Login: React.FC = () => {
 
         {/* Form */}
         <form className="space-y-6" onSubmit={handleSubmit}>
-          {activeTab === 'phone' ? (
+          {activeTab === 'sms' ? (
             <div className="space-y-4">
               {/* Phone Number */}
               <div>
                 <label
                   className="block font-label-sm text-label-sm text-on-surface mb-2"
-                  htmlFor="phone"
+                  htmlFor="sms-phone"
                 >
                   手机号码
                 </label>
@@ -108,11 +220,12 @@ const Login: React.FC = () => {
                   </span>
                   <input
                     className="w-full pl-14 pr-4 py-3 bg-surface-bright border border-surface-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors placeholder:text-outline-variant"
-                    id="phone"
-                    name="phone"
+                    id="sms-phone"
+                    name="sms-phone"
                     placeholder="请输入您的手机号码"
-                    required
                     type="tel"
+                    value={smsPhone}
+                    onChange={(e) => setSmsPhone(e.target.value)}
                   />
                 </div>
               </div>
@@ -120,29 +233,38 @@ const Login: React.FC = () => {
               <div>
                 <label
                   className="block font-label-sm text-label-sm text-on-surface mb-2"
-                  htmlFor="code"
+                  htmlFor="sms-code"
                 >
                   验证码
                 </label>
-                <div className="flex gap-4">
+                <div className="flex gap-3">
                   <input
                     className="flex-grow px-4 py-3 bg-surface-bright border border-surface-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors placeholder:text-outline-variant"
-                    id="code"
-                    name="code"
+                    id="sms-code"
+                    name="sms-code"
                     placeholder="6位验证码"
                     type="text"
+                    maxLength={6}
+                    value={smsCode}
+                    onChange={(e) => setSmsCode(e.target.value.replace(/\D/g, ''))}
                   />
                   <button
-                    className="px-6 py-3 border border-surface-variant rounded-lg font-label-sm text-label-sm text-on-surface-variant cursor-not-allowed opacity-60 whitespace-nowrap"
+                    className={`px-5 py-3 border rounded-lg font-label-sm text-label-sm whitespace-nowrap transition-colors ${
+                      countdown > 0 || sendingCode
+                        ? 'border-surface-variant text-on-surface-variant cursor-not-allowed opacity-60'
+                        : 'border-primary text-primary hover:bg-primary/5 cursor-pointer'
+                    }`}
                     type="button"
-                    disabled
+                    disabled={countdown > 0 || sendingCode}
+                    onClick={handleSendCode}
                   >
-                    暂未开放
+                    {sendingCode
+                      ? '发送中...'
+                      : countdown > 0
+                        ? `${countdown}s`
+                        : '获取验证码'}
                   </button>
                 </div>
-                <p className="mt-1 font-caption text-caption text-on-surface-variant">
-                  短信验证码登录暂未开放，请使用密码登录
-                </p>
               </div>
             </div>
           ) : (

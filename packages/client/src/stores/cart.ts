@@ -41,8 +41,10 @@ export const useCartStore = create<CartState>()(
             // 重新拉取购物车以保持同步
             await get().fetchCart();
             void res;
-          } catch {
-            // 如果后端失败，回退到本地
+          } catch (err: any) {
+            // 企业审核拦截(403)直接抛出，让调用方处理
+            if (err?._httpStatus === 403) throw err;
+            // 其他错误回退到本地
             addItemLocal(set, get, item);
           }
         } else {

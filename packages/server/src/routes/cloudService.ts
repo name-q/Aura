@@ -165,7 +165,6 @@ router.post('/oss/test', async (req: Request, res: Response) => {
   }
 });
 
-export default router;
 
 // POST /api/admin/cloud-services/sms/test — 发送测试短信
 router.post('/sms/test', async (req: Request, res: Response) => {
@@ -188,3 +187,5 @@ router.post('/sms/test', async (req: Request, res: Response) => {
     fail(res, e.message || '测试发送失败', 500);
   }
 });
+
+export default router;
