@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { authenticate } from '../middlewares/auth.js';
+import { authenticate, authorize } from '../middlewares/auth.js';
 import { settingService } from '../services/setting.service.js';
 import { testOssConnection, OssConfig } from '../services/oss.service.js';
 import { success, fail } from '../utils/response.js';
@@ -9,7 +9,7 @@ const router = Router();
 router.use(authenticate);
 
 // GET /api/admin/cloud-services — 获取所有云服务配置
-router.get('/', async (_req: Request, res: Response) => {
+router.get('/', authorize('system:config'), async (_req: Request, res: Response) => {
   try {
     const smsEnabled = await settingService.get('cloud:sms:enabled');
     const smsConfig = await settingService.get('cloud:sms:config');
@@ -55,7 +55,7 @@ router.get('/', async (_req: Request, res: Response) => {
 });
 
 // PUT /api/admin/cloud-services/sms — 更新SMS配置
-router.put('/sms', async (req: Request, res: Response) => {
+router.put('/sms', authorize('system:config'), async (req: Request, res: Response) => {
   try {
     const { enabled, config } = req.body;
 
@@ -90,7 +90,7 @@ router.put('/sms', async (req: Request, res: Response) => {
 });
 
 // PUT /api/admin/cloud-services/oss — 更新OSS配置
-router.put('/oss', async (req: Request, res: Response) => {
+router.put('/oss', authorize('system:config'), async (req: Request, res: Response) => {
   try {
     const { enabled, config } = req.body;
 
@@ -125,7 +125,7 @@ router.put('/oss', async (req: Request, res: Response) => {
 });
 
 // POST /api/admin/cloud-services/oss/test — 测试OSS连接
-router.post('/oss/test', async (req: Request, res: Response) => {
+router.post('/oss/test', authorize('system:config'), async (req: Request, res: Response) => {
   try {
     const { accessKeyId, accessKeySecret, endpoint, bucket, internal } = req.body;
 
@@ -167,7 +167,7 @@ router.post('/oss/test', async (req: Request, res: Response) => {
 
 
 // POST /api/admin/cloud-services/sms/test — 发送测试短信
-router.post('/sms/test', async (req: Request, res: Response) => {
+router.post('/sms/test', authorize('system:config'), async (req: Request, res: Response) => {
   try {
     const { phone } = req.body;
     if (!phone) {

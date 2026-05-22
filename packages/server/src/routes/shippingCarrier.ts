@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient, Prisma } from '@prisma/client';
-import { authenticate } from '../middlewares/auth.js';
+import { authenticate, authorize } from '../middlewares/auth.js';
 import { success, fail, paginated } from '../utils/response.js';
 import { qs, qn } from '../utils/query.js';
 
@@ -10,7 +10,7 @@ const prisma = new PrismaClient();
 router.use(authenticate);
 
 // GET /api/shipping-carriers — 列表（Admin 用，含分页）
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', authorize('system:config'), async (req: Request, res: Response) => {
   try {
     const page = qn(req.query.page, 1);
     const pageSize = qn(req.query.pageSize, 20);
@@ -38,7 +38,7 @@ router.get('/', async (req: Request, res: Response) => {
 });
 
 // GET /api/shipping-carriers/enabled — 获取启用的物流公司列表
-router.get('/enabled', async (_req: Request, res: Response) => {
+router.get('/enabled', authorize('system:config', 'order:ship', 'order:view'), async (_req: Request, res: Response) => {
   try {
     const list = await prisma.shippingCarrier.findMany({
       where: { enabled: true },
@@ -52,7 +52,7 @@ router.get('/enabled', async (_req: Request, res: Response) => {
 });
 
 // POST /api/shipping-carriers — 新增
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', authorize('system:config'), async (req: Request, res: Response) => {
   try {
     const { name, trackingUrl, enabled } = req.body;
     if (!name?.trim()) return fail(res, '物流公司名称不能为空');
@@ -71,7 +71,7 @@ router.post('/', async (req: Request, res: Response) => {
 });
 
 // PUT /api/shipping-carriers/:id — 编辑
-router.put('/:id', async (req: Request, res: Response) => {
+router.put('/:id', authorize('system:config'), async (req: Request, res: Response) => {
   try {
     const { name, trackingUrl, enabled } = req.body;
     const existing = await prisma.shippingCarrier.findUnique({ where: { id: req.params.id } });
@@ -92,7 +92,7 @@ router.put('/:id', async (req: Request, res: Response) => {
 });
 
 // DELETE /api/shipping-carriers/:id — 删除
-router.delete('/:id', async (req: Request, res: Response) => {
+router.delete('/:id', authorize('system:config'), async (req: Request, res: Response) => {
   try {
     const existing = await prisma.shippingCarrier.findUnique({ where: { id: req.params.id } });
     if (!existing) return fail(res, '物流公司不存在', 404);
