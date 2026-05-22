@@ -160,7 +160,7 @@ const CarriersPage: React.FC = () => {
         </Button>
       </div>
 
-      <Card bodyStyle={{ padding: 0 }}>
+      <Card>
         <Table
           rowKey="id"
           columns={columns}
