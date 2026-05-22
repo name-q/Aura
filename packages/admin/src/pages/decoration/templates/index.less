@@ -1,88 +1,103 @@
 .template-page {
-  padding: 24px;
+  padding: 32px 40px;
 }
 
 .template-header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 24px;
+  align-items: flex-end;
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e8e8e8;
 }
 
-.template-title {
-  font-size: 24px;
-  font-weight: 700;
-  margin: 0 0 4px;
-  color: #1b1b1b;
+.template-header-left {
+  .template-title {
+    font-size: 32px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    color: #1b1b1b;
+    letter-spacing: -0.02em;
+    line-height: 40px;
+  }
+
+  .template-subtitle {
+    font-size: 13px;
+    color: #5e5e63;
+    margin: 0;
+    line-height: 18px;
+  }
 }
 
-.template-subtitle {
-  font-size: 14px;
-  color: #666;
-  margin: 0;
-}
-
-.template-header-actions {
+.template-header-right {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
+}
+
+.template-search-input {
+  width: 240px;
+}
+
+.template-empty {
+  margin-top: 120px;
 }
 
 .template-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 24px;
+
+  @media (max-width: 1600px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .template-card {
   background: #fff;
   border: 1px solid #e8e8e8;
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  position: relative;
-  transition: border-color 0.2s;
+  transition: all 0.3s;
 
   &:hover {
-    border-color: #111;
+    border-color: #7e7576;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
 
-    .template-card-actions-hover {
-      opacity: 1;
+    .template-card-preview img {
+      transform: scale(1.05);
     }
 
-    .template-card-preview img,
-    .template-card-placeholder {
-      transform: scale(1.03);
+    .template-card-preview-overlay {
+      background: rgba(0, 0, 0, 0.03);
     }
   }
-
-  &.template-card-active {
-    border-color: #111;
-  }
-}
-
-.template-active-tag {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 2;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 10px;
 }
 
 .template-card-preview {
-  height: 180px;
-  background: #f3f3f3;
+  height: 192px;
+  background: #eeeeee;
   border-bottom: 1px solid #e8e8e8;
   overflow: hidden;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.5s;
+    transition: transform 0.7s;
   }
 }
 
@@ -92,9 +107,29 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #999;
-  font-size: 13px;
-  transition: transform 0.5s;
+}
+
+.template-card-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(4px);
+  border: 1px solid #e8e8e8;
+  color: #1b1b1b;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.template-card-preview-overlay {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  transition: background 0.3s;
 }
 
 .template-card-body {
@@ -105,10 +140,7 @@
 }
 
 .template-card-title-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
 
 .template-card-name {
@@ -116,31 +148,47 @@
   font-weight: 600;
   margin: 0;
   color: #1b1b1b;
+  line-height: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.template-card-actions-hover {
+.template-card-dates {
+  margin-top: auto;
   display: flex;
-  gap: 2px;
-  opacity: 0;
-  transition: opacity 0.2s;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.template-card-desc {
-  font-size: 13px;
-  color: #666;
-  margin: 0 0 12px;
-  flex: 1;
-  line-height: 1.4;
+.template-card-date {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: #5e5e63;
+  line-height: 16px;
+}
+
+.template-card-date-label {
+  margin-right: 4px;
+  color: #7e7576;
 }
 
 .template-card-footer {
-  margin-top: auto;
+  padding: 12px 16px;
+  border-top: 1px solid #e8e8e8;
+  background: #f9f9f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-.template-footer {
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid #e8e8e8;
+.template-card-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.template-apply-btn {
   font-size: 13px;
-  color: #666;
+  font-weight: 500;
 }

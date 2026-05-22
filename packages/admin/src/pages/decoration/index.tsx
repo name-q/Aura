@@ -9,6 +9,7 @@ import {
   DeleteOutlined,
   HolderOutlined,
   WarningOutlined,
+  SnippetsOutlined,
 } from '@ant-design/icons';
 import { Image, Grid2x2, Package, Sparkles, LayoutTemplate, Navigation, Star, Minus } from 'lucide-react';
 import {
@@ -42,6 +43,7 @@ import ProductShowcaseEditor from './components/ProductShowcaseEditor';
 import SpacerEditor from './components/SpacerEditor';
 import { getPageConfigs, createPageConfig, updatePageConfig, publishPageConfig } from '@/services/decoration';
 import { validatePageConfig } from '@/services/template';
+import SaveTemplateModal from './components/SaveTemplateModal';
 import './index.less';
 
 const MODULE_ICON_MAP: Record<string, React.ReactNode> = {
@@ -163,6 +165,7 @@ const DecorationPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [validationIssues, setValidationIssues] = useState<ValidationIssue[]>([]);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -338,6 +341,9 @@ const DecorationPage: React.FC = () => {
               </Badge>
             </Tooltip>
           )}
+          <Button icon={<SnippetsOutlined />} onClick={() => setSaveTemplateOpen(true)}>
+            保存为模板
+          </Button>
           <Button icon={<SaveOutlined />} onClick={handleSave} loading={saving}>
             保存草稿
           </Button>
@@ -393,6 +399,9 @@ const DecorationPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* 保存为模板弹窗 */}
+      <SaveTemplateModal open={saveTemplateOpen} onClose={() => setSaveTemplateOpen(false)} modules={modules} />
 
       {/* 添加组件弹窗 */}
       <AddModuleModal open={addModalOpen} onClose={() => setAddModalOpen(false)} onAdd={handleAddModule} />
