@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Card, Button, Space, Tag, Spin, message, Breadcrumb, Timeline, Alert,
+  Card, Button, Space, Tag, Spin, message, Breadcrumb, Timeline, Alert, Select,
   Modal, Input, Form, Image,
 } from 'antd';
 import {
@@ -10,6 +10,7 @@ import {
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getOrder, shipOrder, handleRefund, verifyPayment, type Order } from '@/services/order';
+import { getEnabledCarriers } from '@/services/shippingCarrier';
 import dayjs from 'dayjs';
 import './Detail.less';
 
@@ -36,6 +37,7 @@ const OrderDetail: React.FC = () => {
   const [shipModal, setShipModal] = useState(false);
   const [shipForm] = Form.useForm();
   const [shipLoading, setShipLoading] = useState(false);
+  const [carriers, setCarriers] = useState<Array<{ id: string; name: string; trackingUrl: string | null }>>([]);
   const [rejectModal, setRejectModal] = useState<'voucher' | 'refund' | null>(null);
   const [rejectRemark, setRejectRemark] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -54,13 +56,20 @@ const OrderDetail: React.FC = () => {
   };
 
   useEffect(() => { fetchOrder(); }, [id]);
+  useEffect(() => {
+    getEnabledCarriers().then((res: any) => setCarriers(res.data || [])).catch(() => {});
+  }, []);
 
   // 发货
   const handleShip = async () => {
     try {
       const values = await shipForm.validateFields();
+      if (values.company !== '自配送' && !values.trackingNo?.trim()) {
+        message.warning('请输入快递单号');
+        return;
+      }
       setShipLoading(true);
-      await shipOrder(order!.id, values);
+      await shipOrder(order!.id, { company: values.company, trackingNo: values.trackingNo || '' });
       message.success('发货成功');
       setShipModal(false);
       shipForm.resetFields();
@@ -444,10 +453,10 @@ const OrderDetail: React.FC = () => {
           {showShipAction && (
             <Card className="detail-card ship-form-card" title="发货操作">
               <Form form={shipForm} layout="vertical">
-                <Form.Item name="company" label="快递公司" rules={[{ required: true, message: '请输入快递公司' }]}>
-                  <Input placeholder="如：顺丰速运" />
+                <Form.Item name="company" label="快递公司" rules={[{ required: true, message: '请选择快递公司' }]}>
+                  <Select placeholder="请选择快递公司">{carriers.map(c => (<Select.Option key={c.id} value={c.name}>{c.name}</Select.Option>))}<Select.Option value="自配送">自配送</Select.Option></Select>
                 </Form.Item>
-                <Form.Item name="trackingNo" label="快递单号" rules={[{ required: true, message: '请输入快递单号' }]}>
+                <Form.Item name="trackingNo" label="快递单号" rules={[{ required: false }]} extra="自配送时可不填">
                   <Input placeholder="快递单号" />
                 </Form.Item>
                 <Button type="primary" icon={<SendOutlined />} loading={shipLoading} onClick={handleShip} block>
@@ -468,10 +477,10 @@ const OrderDetail: React.FC = () => {
         confirmLoading={shipLoading}
       >
         <Form form={shipForm} layout="vertical">
-          <Form.Item name="company" label="快递公司" rules={[{ required: true, message: '请输入快递公司' }]}>
-            <Input placeholder="如：顺丰速运" />
+          <Form.Item name="company" label="快递公司" rules={[{ required: true, message: '请选择快递公司' }]}>
+            <Select placeholder="请选择快递公司">{carriers.map(c => (<Select.Option key={c.id} value={c.name}>{c.name}</Select.Option>))}<Select.Option value="自配送">自配送</Select.Option></Select>
           </Form.Item>
-          <Form.Item name="trackingNo" label="快递单号" rules={[{ required: true, message: '请输入快递单号' }]}>
+          <Form.Item name="trackingNo" label="快递单号" rules={[{ required: false }]} extra="自配送时可不填">
             <Input placeholder="快递单号" />
           </Form.Item>
         </Form>

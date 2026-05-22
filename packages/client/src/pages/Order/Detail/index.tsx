@@ -35,6 +35,7 @@ const OrderDetailPage: React.FC = () => {
   const [order, setOrder] = useState<OrderData | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [carriers, setCarriers] = useState<Array<{ id: string; name: string; trackingUrl: string | null }>>([]);
 
   // 退款弹窗
   const [refundModalOpen, setRefundModalOpen] = useState(false);
@@ -60,6 +61,19 @@ const OrderDetailPage: React.FC = () => {
   useEffect(() => {
     fetchOrder();
   }, [fetchOrder]);
+
+  useEffect(() => {
+    fetch("/api/client/shipping-carriers").then(r => r.json()).then(res => {
+      if (res.data) setCarriers(res.data);
+    }).catch(() => {});
+  }, []);
+
+  const getTrackingUrl = (company: string, trackingNo: string): string | null => {
+    if (company === "自配送" || !trackingNo) return null;
+    const carrier = carriers.find(c => c.name === company);
+    if (!carrier?.trackingUrl) return null;
+    return carrier.trackingUrl.replace("{orderId}", trackingNo);
+  };
 
   const handleCancel = async () => {
     if (!order || !window.confirm('确定要取消该订单吗？')) return;
@@ -280,17 +294,39 @@ const OrderDetailPage: React.FC = () => {
                     <p className="font-label-sm text-label-sm text-primary">
                       {order.shipment.company}
                     </p>
-                    <p className="font-caption text-caption text-on-surface-variant">
-                      运单号: {order.shipment.trackingNo}
-                    </p>
+                    {order.shipment.trackingNo && (
+                      <p className="font-caption text-caption text-on-surface-variant">
+                        运单号: {order.shipment.trackingNo}
+                      </p>
+                    )}
                   </div>
                 </div>
-                <button
-                  className="font-caption text-caption text-primary hover:underline"
-                  onClick={() => setActiveTab('shipping')}
-                >
-                  查看物流详情 →
-                </button>
+                <div className="flex items-center gap-3">
+                  {order.shipment.trackingNo && (
+                    <button
+                      className="font-caption text-caption text-primary hover:underline flex items-center gap-1"
+                      onClick={() => { navigator.clipboard.writeText(order!.shipment!.trackingNo); toast.success("已复制运单号"); }}
+                    >
+                      <Icon name="content_copy" size={14} />
+                      复制单号
+                    </button>
+                  )}
+                  {order.shipment.trackingNo && getTrackingUrl(order.shipment.company, order.shipment.trackingNo) && (
+                    <button
+                      className="font-caption text-caption text-primary hover:underline flex items-center gap-1"
+                      onClick={() => window.open(getTrackingUrl(order!.shipment!.company, order!.shipment!.trackingNo)!, "_blank")}
+                    >
+                      <Icon name="open_in_new" size={14} />
+                      查询物流
+                    </button>
+                  )}
+                  <button
+                    className="font-caption text-caption text-primary hover:underline"
+                    onClick={() => setActiveTab("shipping")}
+                  >
+                    详情 →
+                  </button>
+                </div>
               </div>
             </section>
           )}
@@ -380,6 +416,7 @@ const OrderDetailPage: React.FC = () => {
             phone: order.addressSnapshot.phone,
             address: `${order.addressSnapshot.province} ${order.addressSnapshot.city} ${order.addressSnapshot.district} ${order.addressSnapshot.detail}`,
           }}
+          trackingUrl={getTrackingUrl(order.shipment.company, order.shipment.trackingNo)}
         />
       )}
 

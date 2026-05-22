@@ -11,6 +11,7 @@ import configRouter from './config.js';
 import notificationRouter from './notification.js';
 import userRouter from './user.js';
 import pageConfigRouter from './pageConfig.js';
+import shippingCarrierRouter from './shippingCarrier.js';
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use('/config', configRouter);
 router.use('/notifications', notificationRouter);
 router.use('/user', userRouter);
 router.use('/page-config', pageConfigRouter);
+router.use('/shipping-carriers', shippingCarrierRouter);
 
 export default router;

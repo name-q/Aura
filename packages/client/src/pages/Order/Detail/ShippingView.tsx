@@ -14,6 +14,7 @@ interface ShippingInfo {
 }
 
 interface ShippingViewProps {
+  trackingUrl?: string | null;
   shipping: ShippingInfo;
   orderItems: Array<{
     name: string;
@@ -29,7 +30,7 @@ interface ShippingViewProps {
   };
 }
 
-const ShippingView: React.FC<ShippingViewProps> = ({ shipping, orderItems, address }) => {
+const ShippingView: React.FC<ShippingViewProps> = ({ shipping, orderItems, address, trackingUrl }) => {
   const statusMap: Record<string, { label: string; variant: 'default' | 'primary' | 'success' | 'warning' }> = {
     pending: { label: '待发货', variant: 'warning' },
     shipped: { label: '已发货', variant: 'primary' },
@@ -69,6 +70,14 @@ const ShippingView: React.FC<ShippingViewProps> = ({ shipping, orderItems, addre
           >
             复制
           </button>
+          {trackingUrl && (
+            <button
+              onClick={() => window.open(trackingUrl, "_blank")}
+              className="font-caption text-caption text-primary hover:underline underline-offset-4 transition-colors ml-3"
+            >
+              查询物流
+            </button>
+          )}
         </div>
 
         {/* Timeline */}

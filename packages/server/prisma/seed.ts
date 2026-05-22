@@ -164,6 +164,23 @@ async function main() {
   }
   console.log('✅ System configs created');
 
+  // Shipping Carriers
+  const carriers = [
+    { name: '顺丰速运', trackingUrl: 'https://www.sf-express.com/chn/sc/waybill/waybill-detail/{orderId}' },
+    { name: '中通快递', trackingUrl: 'https://www.zto.com/guestservice/bill?billno={orderId}' },
+    { name: '圆通速递', trackingUrl: 'https://www.yto.net.cn/query/index.html' },
+    { name: '韵达快递', trackingUrl: 'https://www.yundaex.com/cn/tracking?mailNo={orderId}' },
+    { name: '申通快递', trackingUrl: 'https://www.sto.cn/query/detail?billNo={orderId}' },
+  ];
+
+  for (const carrier of carriers) {
+    const existing = await prisma.shippingCarrier.findFirst({ where: { name: carrier.name } });
+    if (!existing) {
+      await prisma.shippingCarrier.create({ data: { name: carrier.name, trackingUrl: carrier.trackingUrl, enabled: true } });
+    }
+  }
+  console.log('✅ Shipping carriers created');
+
   console.log('\n🎉 Seed completed!');
 }
 

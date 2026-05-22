@@ -23,6 +23,7 @@ const InvoiceDetail = lazy(() => import('@/pages/invoices/Detail'));
 const RolesPage = lazy(() => import('@/pages/settings/Roles'));
 const ConfigPage = lazy(() => import('@/pages/settings/Config'));
 const UsersPage = lazy(() => import('@/pages/settings/Users'));
+const CarriersPage = lazy(() => import('@/pages/settings/Carriers'));
 const NotificationList = lazy(() => import('@/pages/notifications'));
 const ForbiddenPage = lazy(() => import('@/pages/403'));
 const DecorationPage = lazy(() => import('@/pages/decoration'));
@@ -152,6 +153,10 @@ const App: React.FC = () => {
                 <Route
                   path="settings/users"
                   element={<PermissionRoute permission="system:user"><UsersPage /></PermissionRoute>}
+                />
+                <Route
+                  path="settings/carriers"
+                  element={<PermissionRoute permission="system:config"><CarriersPage /></PermissionRoute>}
                 />
                 <Route path="403" element={<ForbiddenPage />} />
               </Route>
