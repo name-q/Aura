@@ -27,7 +27,6 @@ const CarriersPage = lazy(() => import('@/pages/settings/Carriers'));
 const NotificationList = lazy(() => import('@/pages/notifications'));
 const ForbiddenPage = lazy(() => import('@/pages/403'));
 const DecorationPage = lazy(() => import('@/pages/decoration'));
-const DecorationHistory = lazy(() => import('@/pages/decoration/history'));
 const DecorationTemplates = lazy(() => import('@/pages/decoration/templates'));
 const DecorationAssets = lazy(() => import('@/pages/decoration/assets'));
 
@@ -139,7 +138,6 @@ const App: React.FC = () => {
                 />
                 <Route path="notifications" element={<NotificationList />} />
                 <Route path="decoration/home" element={<PermissionRoute permission="decoration:view"><DecorationPage /></PermissionRoute>} />
-                <Route path="decoration/history" element={<PermissionRoute permission="decoration:view"><DecorationHistory /></PermissionRoute>} />
                 <Route path="decoration/templates" element={<PermissionRoute permission="decoration:view"><DecorationTemplates /></PermissionRoute>} />
                 <Route path="decoration/assets" element={<PermissionRoute permission="decoration:view"><DecorationAssets /></PermissionRoute>} />
                 <Route

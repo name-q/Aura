@@ -21,13 +21,7 @@ export function publishPageConfig(id: string) {
   return request.post(`/page-configs/${id}/publish`);
 }
 
-export function getPageVersions(id: string) {
-  return request.get(`/page-configs/${id}/versions`);
-}
 
-export function restoreVersion(id: string, versionId: string) {
-  return request.post(`/page-configs/${id}/versions/${versionId}/restore`);
-}
 
 // 获取分类列表（用于选择器）
 export function getCategories() {

@@ -76,7 +76,6 @@ const menuItems: MenuItem[] = [
     label: '店铺装修',
     children: [
       { key: '/decoration/home', label: '首页装修' },
-      { key: '/decoration/history', label: '历史记录' },
       { key: '/decoration/templates', label: '模板管理' },
       { key: '/decoration/assets', label: '素材管理' },
     ],
