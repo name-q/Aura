@@ -419,7 +419,7 @@ const DecorationAssets: React.FC = () => {
         onCancel={() => setFolderModalVisible(false)}
         onOk={handleFolderSubmit}
         okText={editingFolder ? '保存' : '创建'}
-        destroyOnClose
+        destroyOnHidden
       >
         <Input
           placeholder="请输入文件夹名称"

@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { clientAuth } from '../../middlewares/clientAuth.js';
+import { enterpriseCheck } from '../../middlewares/enterpriseCheck.js';
 import { success, fail } from '../../utils/response.js';
 
 const router = Router();
@@ -84,8 +85,8 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/client/cart - 添加商品到购物车
-router.post('/', async (req: Request, res: Response) => {
+// POST /api/client/cart - 添加商品到购物车（需要企业审核通过）
+router.post('/', enterpriseCheck, async (req: Request, res: Response) => {
   try {
     const parsed = addToCartSchema.safeParse(req.body);
     if (!parsed.success) {

@@ -247,7 +247,7 @@ const InventoryPage: React.FC = () => {
         onOk={handleAdjust}
         onCancel={() => setAdjustModal(false)}
         confirmLoading={submitting}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical">
           <Form.Item label="当前库存">
@@ -273,7 +273,7 @@ const InventoryPage: React.FC = () => {
         onOk={handleThreshold}
         onCancel={() => setThresholdModal(false)}
         confirmLoading={submitting}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={thresholdForm} layout="vertical">
           <Form.Item

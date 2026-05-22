@@ -254,7 +254,7 @@ const DecorationTemplates: React.FC = () => {
         confirmLoading={editSaving}
         okText="保存"
         cancelText="取消"
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={editForm} layout="vertical" style={{ marginTop: 16 }}>
           <Form.Item
@@ -278,7 +278,7 @@ const DecorationTemplates: React.FC = () => {
         footer={null}
         width={900}
         centered
-        destroyOnClose
+        destroyOnHidden
       >
         <div style={{ height: 640, overflow: 'hidden', display: 'flex', justifyContent: 'center' }}>
           <PhonePreview modules={previewModules} selectedId={null} onSelect={() => {}} />

@@ -252,7 +252,7 @@ const UsersPage: React.FC = () => {
         onCancel={() => { setModalOpen(false); form.resetFields(); }}
         confirmLoading={submitting}
         width={520}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical">
           <Form.Item

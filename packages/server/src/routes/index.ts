@@ -19,6 +19,7 @@ import pageConfigRouter from './pageConfig.js';
 import assetRouter from './asset.js';
 import templateRouter from './template.js';
 import shippingCarrierRouter from './shippingCarrier.js';
+import cloudServiceRouter from './cloudService.js';
 import { authenticate } from '../middlewares/auth.js';
 import { success } from '../utils/response.js';
 
@@ -43,6 +44,7 @@ router.use('/page-configs', pageConfigRouter);
 router.use('/admin/assets', assetRouter);
 router.use('/templates', templateRouter);
 router.use('/shipping-carriers', shippingCarrierRouter);
+router.use('/admin/cloud-services', cloudServiceRouter);
 router.use('/client', clientRouter);
 
 // GET /api/permissions - 独立的权限列表端点

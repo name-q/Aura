@@ -5,11 +5,13 @@ import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
 import { authenticate } from '../middlewares/auth.js';
 import { success, fail } from '../utils/response.js';
+import { getOssConfig, uploadToOss } from '../services/oss.service.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.resolve(__dirname, '../../uploads');
 
-const storage = multer.diskStorage({
+// 本地存储配置
+const localStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname);
@@ -17,45 +19,129 @@ const storage = multer.diskStorage({
   },
 });
 
-const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    const allowed = /\.(jpg|jpeg|png|gif|webp|svg|pdf)$/i;
-    if (allowed.test(path.extname(file.originalname))) {
-      cb(null, true);
-    } else {
-      cb(new Error('不支持的文件格式'));
-    }
-  },
-});
+// 内存存储（用于 OSS 上传）
+const memoryStorage = multer.memoryStorage();
+
+const fileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const allowed = /\.(jpg|jpeg|png|gif|webp|svg|pdf)$/i;
+  if (allowed.test(path.extname(file.originalname))) {
+    cb(null, true);
+  } else {
+    cb(new Error('不支持的文件格式'));
+  }
+};
+
+const limits = { fileSize: 10 * 1024 * 1024 };
+
+const localUpload = multer({ storage: localStorage, limits, fileFilter });
+const memoryUpload = multer({ storage: memoryStorage, limits, fileFilter });
 
 const router = Router();
 
 router.use(authenticate);
 
-// 单文件上传
-router.post('/image', upload.single('file'), (req: Request, res: Response) => {
-  if (!req.file) {
-    fail(res, '请选择文件', 400);
-    return;
+/**
+ * 生成文件名
+ */
+function generateFilename(originalname: string): string {
+  const ext = path.extname(originalname);
+  return `${Date.now()}-${randomUUID().slice(0, 8)}${ext}`;
+}
+
+/**
+ * 处理单文件上传（自动判断 OSS 或本地）
+ */
+router.post('/image', async (req: Request, res: Response) => {
+  try {
+    const ossConfig = await getOssConfig();
+
+    if (ossConfig) {
+      // OSS 上传模式：使用内存存储
+      memoryUpload.single('file')(req, res, async (err) => {
+        if (err) {
+          return fail(res, err.message, 400);
+        }
+        if (!req.file) {
+          return fail(res, '请选择文件', 400);
+        }
+
+        try {
+          const filename = generateFilename(req.file.originalname);
+          const url = await uploadToOss(ossConfig, filename, req.file.buffer, req.file.mimetype);
+          success(res, { url, filename });
+        } catch (e: any) {
+          fail(res, `OSS 上传失败: ${e.message}`, 500);
+        }
+      });
+    } else {
+      // 本地上传模式
+      localUpload.single('file')(req, res, (err) => {
+        if (err) {
+          return fail(res, err.message, 400);
+        }
+        if (!req.file) {
+          return fail(res, '请选择文件', 400);
+        }
+        const url = `/uploads/${req.file.filename}`;
+        success(res, { url, filename: req.file.filename });
+      });
+    }
+  } catch (e: any) {
+    fail(res, e.message, 500);
   }
-  const url = `/uploads/${req.file.filename}`;
-  success(res, { url, filename: req.file.filename });
 });
 
-// 多文件上传
-router.post('/images', upload.array('files', 10), (req: Request, res: Response) => {
-  const files = req.files as Express.Multer.File[];
-  if (!files || files.length === 0) {
-    fail(res, '请选择文件', 400);
-    return;
+/**
+ * 处理多文件上传（自动判断 OSS 或本地）
+ */
+router.post('/images', async (req: Request, res: Response) => {
+  try {
+    const ossConfig = await getOssConfig();
+
+    if (ossConfig) {
+      // OSS 上传模式
+      memoryUpload.array('files', 10)(req, res, async (err) => {
+        if (err) {
+          return fail(res, err.message, 400);
+        }
+        const files = req.files as Express.Multer.File[];
+        if (!files || files.length === 0) {
+          return fail(res, '请选择文件', 400);
+        }
+
+        try {
+          const results = await Promise.all(
+            files.map(async (f) => {
+              const filename = generateFilename(f.originalname);
+              const url = await uploadToOss(ossConfig, filename, f.buffer, f.mimetype);
+              return { url, filename };
+            })
+          );
+          success(res, results);
+        } catch (e: any) {
+          fail(res, `OSS 上传失败: ${e.message}`, 500);
+        }
+      });
+    } else {
+      // 本地上传模式
+      localUpload.array('files', 10)(req, res, (err) => {
+        if (err) {
+          return fail(res, err.message, 400);
+        }
+        const files = req.files as Express.Multer.File[];
+        if (!files || files.length === 0) {
+          return fail(res, '请选择文件', 400);
+        }
+        const urls = files.map((f) => ({
+          url: `/uploads/${f.filename}`,
+          filename: f.filename,
+        }));
+        success(res, urls);
+      });
+    }
+  } catch (e: any) {
+    fail(res, e.message, 500);
   }
-  const urls = files.map((f) => ({
-    url: `/uploads/${f.filename}`,
-    filename: f.filename,
-  }));
-  success(res, urls);
 });
 
 export default router;

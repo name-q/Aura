@@ -313,7 +313,7 @@ const RolesPage: React.FC = () => {
         onCancel={() => { setModalOpen(false); form.resetFields(); }}
         confirmLoading={submitting}
         width={640}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" className="role-form">
           <Form.Item

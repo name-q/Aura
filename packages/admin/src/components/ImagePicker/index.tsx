@@ -271,7 +271,7 @@ const ImagePicker: React.FC<ImagePickerProps> = ({ visible, onCancel, onSelect, 
       open={visible}
       onCancel={resetState}
       width={800}
-      destroyOnClose
+      destroyOnHidden
       footer={
         activeTab !== 'upload' ? (
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>

@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { NotificationService } from '../../services/notification.service.js';
+import { SmsService } from '../../services/sms.service.js';
 import { config } from '../../config/index.js';
 import { success, fail } from '../../utils/response.js';
 import { clientAuth, ClientJwtPayload } from '../../middlewares/clientAuth.js';
@@ -42,6 +43,15 @@ const updateProfileSchema = z.object({
   avatar: z.string().optional(),
 });
 
+const smsSendSchema = z.object({
+  phone: z.string().regex(/^1[3-9]\d{9}$/, '手机号格式不正确'),
+});
+
+const smsLoginSchema = z.object({
+  phone: z.string().regex(/^1[3-9]\d{9}$/, '手机号格式不正确'),
+  code: z.string().length(6, '验证码为6位数字'),
+});
+
 // ==================== Helpers ====================
 
 function signClientToken(payload: ClientJwtPayload): string {
@@ -53,6 +63,171 @@ function signClientToken(payload: ClientJwtPayload): string {
 }
 
 // ==================== Routes ====================
+
+// GET /api/client/auth/login-methods — 返回可用的登录方式
+router.get('/login-methods', async (_req: Request, res: Response) => {
+  try {
+    const smsEnabled = await SmsService.isEnabled();
+    return success(res, { sms: smsEnabled });
+  } catch (e: any) {
+    return success(res, { sms: false });
+  }
+});
+
+// POST /api/client/auth/sms/send — 发送验证码
+router.post('/sms/send', async (req: Request, res: Response) => {
+  try {
+    const parsed = smsSendSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    // 检查 SMS 是否开启
+    const enabled = await SmsService.isEnabled();
+    if (!enabled) {
+      return fail(res, '短信服务未开启');
+    }
+
+    const { phone } = parsed.data;
+    const result = await SmsService.sendVerificationCode(phone);
+
+    if (!result.success) {
+      return fail(res, result.message);
+    }
+
+    return success(res, null, result.message);
+  } catch (e: any) {
+    return fail(res, e.message || '发送失败', 500);
+  }
+});
+
+// POST /api/client/auth/sms/login — 短信验证码登录
+router.post('/sms/login', async (req: Request, res: Response) => {
+  try {
+    const parsed = smsLoginSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const { phone, code } = parsed.data;
+
+    // 检查 SMS 是否开启
+    const enabled = await SmsService.isEnabled();
+    if (!enabled) {
+      return fail(res, '短信服务未开启');
+    }
+
+    // 校验验证码
+    const verifyResult = await SmsService.verifyCode(phone, code);
+    if (!verifyResult.success) {
+      return fail(res, verifyResult.message);
+    }
+
+    // 查找用户
+    let user = await prisma.user.findFirst({
+      where: {
+        OR: [{ phone }, { username: phone }],
+        role: { name: { in: ['client', 'customer'] } },
+      },
+      include: { enterprise: true, role: true },
+    });
+
+    if (user && user.status !== 'ACTIVE') {
+      return fail(res, '账号已被禁用', 403, 403);
+    }
+
+    // 如果用户不存在，自动注册
+    if (!user) {
+      // 确保有 client 角色
+      let clientRole = await prisma.role.findFirst({
+        where: { name: 'client' },
+      });
+      if (!clientRole) {
+        clientRole = await prisma.role.create({
+          data: {
+            name: 'client',
+            description: 'C端企业用户',
+            permissions: JSON.parse('[]'),
+            isSystem: true,
+          },
+        });
+      }
+
+      // 生成随机密码（用户可以后续设置）
+      const randomPassword = Math.random().toString(36).slice(-12);
+      const passwordHash = await bcrypt.hash(randomPassword, 12);
+
+      const result = await prisma.$transaction(async (tx) => {
+        const enterprise = await tx.enterprise.create({
+          data: {
+            name: `企业_${phone.slice(-4)}`,
+            contact: phone,
+            phone,
+            status: 'PENDING',
+          },
+        });
+
+        const newUser = await tx.user.create({
+          data: {
+            username: phone,
+            passwordHash,
+            realName: '',
+            phone,
+            roleId: clientRole!.id,
+            enterpriseId: enterprise.id,
+            status: 'ACTIVE',
+          },
+          include: { enterprise: true, role: true },
+        });
+
+        return newUser;
+      });
+
+      user = result;
+
+      // 通知：新企业注册
+      NotificationService.createAdminNotification(
+        'ENTERPRISE',
+        '新企业注册（短信登录）',
+        `手机号 ${phone} 通过短信登录自动注册`,
+        '/enterprises',
+        user.enterprise?.id || ''
+      ).catch(() => {});
+    }
+
+    // 更新最后登录时间
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    });
+
+    const token = signClientToken({
+      userId: user.id,
+      enterpriseId: user.enterpriseId || '',
+      phone: user.phone || '',
+    });
+
+    return success(res, {
+      token,
+      user: {
+        id: user.id,
+        phone: user.phone,
+        realName: user.realName,
+        email: user.email,
+        avatar: user.avatar,
+        enterprise: user.enterprise
+          ? {
+              id: user.enterprise.id,
+              name: user.enterprise.name,
+              status: user.enterprise.status,
+            }
+          : null,
+      },
+    });
+  } catch (e: any) {
+    return fail(res, e.message || '登录失败', 500);
+  }
+});
 
 // POST /api/client/auth/register
 router.post('/register', async (req: Request, res: Response) => {
@@ -248,7 +423,6 @@ router.post('/forgot-password', async (req: Request, res: Response) => {
       );
 
       // TODO: 发送重置邮件，包含 resetToken
-      // 开发阶段先记录日志
       console.log(`[Password Reset] User: ${user.email}, Token: ${resetToken}`);
     }
 

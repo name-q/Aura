@@ -44,7 +44,7 @@ const SaveTemplateModal: React.FC<SaveTemplateModalProps> = ({ open, onClose, mo
       okText="确认保存"
       cancelText="取消"
       width={480}
-      destroyOnClose
+      destroyOnHidden
     >
       <Form form={form} layout="vertical" style={{ marginTop: 16 }}>
         <Form.Item

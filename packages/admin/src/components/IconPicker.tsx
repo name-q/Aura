@@ -77,7 +77,7 @@ const IconPicker: React.FC<IconPickerProps> = ({ value, onChange }) => {
         onCancel={() => setOpen(false)}
         footer={null}
         width={560}
-        destroyOnClose
+        destroyOnHidden
         centered
         zIndex={1100}
         styles={{ body: { padding: '16px 20px', overflow: 'hidden' } }}
