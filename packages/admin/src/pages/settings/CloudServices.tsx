@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Card, Switch, Button, Tag, App, Spin } from 'antd';
-import { MessageOutlined, CloudUploadOutlined, SettingOutlined } from '@ant-design/icons';
+import { Switch, App, Spin } from 'antd';
+import { MessageOutlined, CloudUploadOutlined, DatabaseOutlined, CloudServerOutlined } from '@ant-design/icons';
 import {
   getCloudServices,
   updateSmsConfig,
@@ -36,7 +36,8 @@ const CloudServices: React.FC = () => {
 
   const handleSmsSwitch = async (checked: boolean) => {
     if (!data?.sms.config && checked) {
-      message.warning('请先配置 SMS 服务');
+      message.warning('请先完成 SMS 配置');
+      setSmsModalOpen(true);
       return;
     }
     setSwitchLoading('sms');
@@ -53,7 +54,8 @@ const CloudServices: React.FC = () => {
 
   const handleOssSwitch = async (checked: boolean) => {
     if (!data?.oss.config && checked) {
-      message.warning('请先配置 OSS 服务');
+      message.warning('请先完成 OSS 配置');
+      setOssModalOpen(true);
       return;
     }
     setSwitchLoading('oss');
@@ -76,102 +78,154 @@ const CloudServices: React.FC = () => {
     );
   }
 
+  const smsEnabled = data?.sms.enabled || false;
+  const smsConfigured = !!data?.sms.config;
+  const ossEnabled = data?.oss.enabled || false;
+  const ossConfigured = !!data?.oss.config;
+
   return (
     <div className="cloud-services-page">
       <div className="page-header">
         <h2>云服务设置</h2>
-        <p className="page-desc">管理第三方云服务集成，包括短信服务和对象存储服务</p>
+        <p className="page-desc">管理连接到 Aura Enterprise 的第三方云基础架构及通信服务。</p>
       </div>
 
-      <div className="service-cards">
-        {/* SMS 短信服务 */}
-        <Card className="service-card">
-          <div className="service-card-content">
-            <div className="service-info">
-              <div className="service-icon sms-icon">
-                <MessageOutlined />
-              </div>
-              <div className="service-detail">
-                <div className="service-title-row">
-                  <h3>SMS 短信服务</h3>
-                  {data?.sms.enabled ? (
-                    <Tag color="success">已启用</Tag>
-                  ) : data?.sms.config ? (
-                    <Tag>已配置</Tag>
-                  ) : (
-                    <Tag color="default">未配置</Tag>
-                  )}
+      {/* SMS Section */}
+      <div className="service-section">
+        <div className="section-header">
+          <h3>短信服务 (SMS)</h3>
+          <div className="section-divider" />
+        </div>
+        <div className="service-cards-grid">
+          {/* Aliyun SMS Card */}
+          <div className="service-card">
+            <div className="card-header">
+              <div className="card-info">
+                <div className="card-icon">
+                  <MessageOutlined />
                 </div>
-                <p className="service-desc">
-                  用于发送验证码、订单通知等短信消息，支持阿里云短信服务
-                </p>
+                <div className="card-titles">
+                  <h4>阿里云 SMS</h4>
+                  <div className="card-provider">ALIYUN CLOUD</div>
+                </div>
               </div>
-            </div>
-            <div className="service-actions">
               <Switch
-                checked={data?.sms.enabled || false}
+                size="small"
+                checked={smsEnabled}
                 onChange={handleSmsSwitch}
                 loading={switchLoading === 'sms'}
               />
-              <Button
-                icon={<SettingOutlined />}
-                onClick={() => setSmsModalOpen(true)}
-              >
-                配置
-              </Button>
+            </div>
+            <div className="card-status">
+              <span className={`status-dot ${smsEnabled ? 'active' : ''}`} />
+              <span className="status-text">
+                {smsEnabled ? '服务运行中' : smsConfigured ? '已配置未启用' : '未配置'}
+              </span>
+            </div>
+            <div className="card-footer">
+              <span className="card-tag">国内/国际短信</span>
+              <button className="card-action-btn" onClick={() => setSmsModalOpen(true)}>
+                编辑配置
+              </button>
             </div>
           </div>
-        </Card>
+        </div>
+      </div>
 
-        {/* OSS 对象存储 */}
-        <Card className="service-card">
-          <div className="service-card-content">
-            <div className="service-info">
-              <div className="service-icon oss-icon">
-                <CloudUploadOutlined />
-              </div>
-              <div className="service-detail">
-                <div className="service-title-row">
-                  <h3>OSS 对象存储</h3>
-                  {data?.oss.enabled ? (
-                    <Tag color="success">已启用</Tag>
-                  ) : data?.oss.config ? (
-                    <Tag>已配置</Tag>
-                  ) : (
-                    <Tag color="default">未配置</Tag>
-                  )}
+      {/* OSS Section */}
+      <div className="service-section">
+        <div className="section-header">
+          <h3>对象存储 (Object Storage)</h3>
+          <div className="section-divider" />
+        </div>
+        <div className="service-cards-grid">
+          {/* Aliyun OSS Card */}
+          <div className="service-card">
+            <div className="card-header">
+              <div className="card-info">
+                <div className="card-icon">
+                  <CloudUploadOutlined />
                 </div>
-                <p className="service-desc">
-                  用于存储商品图片、用户头像等文件，支持阿里云 OSS 对象存储
-                </p>
+                <div className="card-titles">
+                  <h4>阿里云 OSS</h4>
+                  <div className="card-provider">ALIYUN CLOUD</div>
+                </div>
               </div>
-            </div>
-            <div className="service-actions">
               <Switch
-                checked={data?.oss.enabled || false}
+                size="small"
+                checked={ossEnabled}
                 onChange={handleOssSwitch}
                 loading={switchLoading === 'oss'}
               />
-              <Button
-                icon={<SettingOutlined />}
-                onClick={() => setOssModalOpen(true)}
-              >
-                配置
-              </Button>
+            </div>
+            <div>
+              <div className="card-status">
+                <span className={`status-dot ${ossEnabled ? 'active' : ''}`} />
+                <span className="status-text">
+                  {ossEnabled ? '服务运行中' : ossConfigured ? '已配置未启用' : '未配置'}
+                </span>
+              </div>
+              {ossConfigured && data?.oss.config?.bucket && (
+                <div className="card-extra">Bucket: {data.oss.config.bucket}</div>
+              )}
+            </div>
+            <div className="card-footer">
+              <span className="card-tag">主存储桶</span>
+              <button className="card-action-btn" onClick={() => setOssModalOpen(true)}>
+                编辑配置
+              </button>
             </div>
           </div>
-        </Card>
-      </div>
 
-      <OssConfigModal
-        open={ossModalOpen}
-        initialValues={data?.oss.config || undefined}
-        onClose={() => setOssModalOpen(false)}
-        onSuccess={() => {
-          setOssModalOpen(false);
-          fetchData();
-        }}
-      />
+          {/* AWS S3 Placeholder */}
+          <div className="service-card placeholder-card">
+            <div className="card-header">
+              <div className="card-info">
+                <div className="card-icon">
+                  <DatabaseOutlined />
+                </div>
+                <div className="card-titles">
+                  <h4>AWS S3</h4>
+                  <div className="card-provider">AMAZON WEB SERVICES</div>
+                </div>
+              </div>
+              <Switch size="small" disabled />
+            </div>
+            <div className="card-status">
+              <span className="status-dot" />
+              <span className="status-text">未配置</span>
+            </div>
+            <div className="card-footer">
+              <span className="card-tag">备用存储</span>
+              <button className="card-action-btn" disabled>即将支持</button>
+            </div>
+          </div>
+
+          {/* Tencent COS Placeholder */}
+          <div className="service-card placeholder-card">
+            <div className="card-header">
+              <div className="card-info">
+                <div className="card-icon">
+                  <CloudServerOutlined />
+                </div>
+                <div className="card-titles">
+                  <h4>腾讯云 COS</h4>
+                  <div className="card-provider">TENCENT CLOUD</div>
+                </div>
+              </div>
+              <Switch size="small" disabled />
+            </div>
+            <div className="card-status">
+              <span className="status-dot" />
+              <span className="status-text">未配置</span>
+            </div>
+            <div className="card-footer">
+              <span className="card-tag">备用存储</span>
+              <button className="card-action-btn" disabled>即将支持</button>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <SmsConfigModal
         open={smsModalOpen}
@@ -179,6 +233,16 @@ const CloudServices: React.FC = () => {
         onClose={() => setSmsModalOpen(false)}
         onSuccess={() => {
           setSmsModalOpen(false);
+          fetchData();
+        }}
+      />
+
+      <OssConfigModal
+        open={ossModalOpen}
+        initialValues={data?.oss.config || undefined}
+        onClose={() => setOssModalOpen(false)}
+        onSuccess={() => {
+          setOssModalOpen(false);
           fetchData();
         }}
       />

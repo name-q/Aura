@@ -5,6 +5,8 @@ export interface OssConfig {
   accessKeySecret: string;
   endpoint: string;
   bucket: string;
+  prefix?: string;
+  customDomain?: string;
   internal?: boolean;
 }
 
@@ -13,6 +15,8 @@ export interface SmsConfig {
   accessKeySecret: string;
   signName: string;
   templateCode: string;
+  codeExpiry?: number;
+  sendInterval?: number;
 }
 
 export interface CloudServiceData {
@@ -44,4 +48,9 @@ export function updateOssConfig(data: { enabled?: boolean; config?: OssConfig })
 /** 测试 OSS 连接 */
 export function testOssConnection(data: OssConfig) {
   return request.post('/admin/cloud-services/oss/test', data);
+}
+
+/** 测试 SMS 发送 */
+export function testSmsConnection(data: SmsConfig) {
+  return request.post('/admin/cloud-services/sms/test', data);
 }

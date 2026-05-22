@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Form, Input, Button, App, Space } from 'antd';
-import { EyeInvisibleOutlined, EyeOutlined, SendOutlined } from '@ant-design/icons';
-import { updateSmsConfig, SmsConfig } from '@/services/cloudService';
+import { Modal, Form, Input, InputNumber, Button, App } from 'antd';
+import { EyeInvisibleOutlined, EyeOutlined, InfoCircleOutlined, SendOutlined } from '@ant-design/icons';
+import { updateSmsConfig, testSmsConnection, SmsConfig } from '@/services/cloudService';
 
 interface Props {
   open: boolean;
@@ -14,13 +14,19 @@ const SmsConfigModal: React.FC<Props> = ({ open, initialValues, onClose, onSucce
   const [form] = Form.useForm();
   const { message } = App.useApp();
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
 
   useEffect(() => {
     if (open) {
       if (initialValues) {
-        form.setFieldsValue(initialValues);
+        form.setFieldsValue({
+          ...initialValues,
+          codeExpiry: initialValues.codeExpiry || 5,
+          sendInterval: initialValues.sendInterval || 60,
+        });
       } else {
         form.resetFields();
+        form.setFieldsValue({ codeExpiry: 5, sendInterval: 60 });
       }
     }
   }, [open, initialValues, form]);
@@ -40,74 +46,117 @@ const SmsConfigModal: React.FC<Props> = ({ open, initialValues, onClose, onSucce
     }
   };
 
-  const handleTestSend = () => {
-    message.info('测试发送功能待实现');
+  const handleTest = async () => {
+    try {
+      const values = await form.validateFields();
+      setTesting(true);
+      const res = await testSmsConnection(values);
+      const resData = res?.data || res;
+      if (resData?.data?.success || resData?.success) {
+        message.success('测试发送成功');
+      } else {
+        message.error(resData?.message || resData?.data?.message || '测试发送失败');
+      }
+    } catch (e: any) {
+      if (e.errorFields) return;
+      message.error(e?.response?.data?.message || '测试发送失败');
+    } finally {
+      setTesting(false);
+    }
   };
 
   return (
     <Modal
-      title="SMS 短信服务配置"
+      title="阿里云短信配置"
       open={open}
       onCancel={onClose}
-      width={520}
+      width={560}
+      className="cloud-config-modal"
       footer={
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        <div className="modal-footer-actions">
           <Button
+            className="test-btn"
             icon={<SendOutlined />}
-            onClick={handleTestSend}
+            onClick={handleTest}
+            loading={testing}
           >
             测试发送
           </Button>
-          <Space>
-            <Button onClick={onClose}>取消</Button>
-            <Button type="primary" onClick={handleSave} loading={saving}>
-              保存
-            </Button>
-          </Space>
+          <Button onClick={onClose}>取消</Button>
+          <Button type="primary" onClick={handleSave} loading={saving}>
+            保存配置
+          </Button>
         </div>
       }
       destroyOnHidden
     >
+      <div className="modal-hint">
+        <InfoCircleOutlined className="hint-icon" />
+        <span className="hint-text">
+          请在阿里云控制台的<strong>访问控制 (RAM)</strong>中获取您的 AccessKey 凭证。建议为商城系统创建一个具有仅限 SMS 权限的子账号。
+        </span>
+      </div>
+
       <Form
         form={form}
         layout="vertical"
+        initialValues={{ codeExpiry: 5, sendInterval: 60 }}
       >
         <Form.Item
           name="accessKeyId"
-          label="AccessKey ID"
+          label="ACCESSKEY ID"
           rules={[{ required: true, message: '请输入 AccessKey ID' }]}
         >
-          <Input placeholder="请输入 AccessKey ID" />
+          <Input placeholder="输入 AccessKey ID" />
         </Form.Item>
 
         <Form.Item
           name="accessKeySecret"
-          label="AccessKey Secret"
+          label="ACCESSKEY SECRET"
           rules={[{ required: true, message: '请输入 AccessKey Secret' }]}
         >
           <Input.Password
-            placeholder="请输入 AccessKey Secret"
+            placeholder="输入 AccessKey Secret"
             iconRender={(visible) => (visible ? <EyeOutlined /> : <EyeInvisibleOutlined />)}
           />
         </Form.Item>
 
-        <Form.Item
-          name="signName"
-          label="签名名称"
-          rules={[{ required: true, message: '请输入签名名称' }]}
-          extra="在阿里云短信控制台创建的签名"
-        >
-          <Input placeholder="请输入短信签名" />
-        </Form.Item>
+        <div className="form-row">
+          <Form.Item
+            name="signName"
+            label="签名名称 (SIGN NAME)"
+            rules={[{ required: true, message: '请输入签名名称' }]}
+            extra="必须与审核通过的签名一致"
+          >
+            <Input placeholder="例如: Aura商城" />
+          </Form.Item>
 
-        <Form.Item
-          name="templateCode"
-          label="模板 Code"
-          rules={[{ required: true, message: '请输入模板 Code' }]}
-          extra="在阿里云短信控制台创建的模板编号"
-        >
-          <Input placeholder="例如: SMS_123456789" />
-        </Form.Item>
+          <Form.Item
+            name="templateCode"
+            label="模板 CODE"
+            rules={[{ required: true, message: '请输入模板 Code' }]}
+          >
+            <Input placeholder="例如: SMS_123456789" />
+          </Form.Item>
+        </div>
+
+        <div className="form-row">
+          <Form.Item
+            name="codeExpiry"
+            label="验证码有效期"
+            extra="单位: 分钟"
+          >
+            <InputNumber min={1} max={30} style={{ width: '100%' }} addonAfter="分钟" />
+          </Form.Item>
+
+          <Form.Item
+            name="sendInterval"
+            label="发送频率限制"
+            extra="单位: 秒"
+          >
+            <InputNumber min={30} max={300} style={{ width: '100%' }} addonAfter="秒" />
+          </Form.Item>
+        </div>
       </Form>
     </Modal>
   );
