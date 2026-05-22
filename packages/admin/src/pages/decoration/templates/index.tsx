@@ -162,26 +162,17 @@ const DecorationTemplates: React.FC = () => {
           <div className="template-grid">
             {templates.map((template) => (
               <div key={template.id} className="template-card">
-                {/* Thumbnail */}
-                <div className="template-card-preview" onClick={() => handlePreview(template)}>
-                  {template.thumbnail ? (
-                    <img src={template.thumbnail} alt={template.name} />
-                  ) : (
-                    <div className="template-card-placeholder">
-                      <EyeOutlined style={{ fontSize: 36, color: '#ccc' }} />
-                    </div>
-                  )}
-                  {template.isActive && (
-                    <span className="template-card-badge">使用中</span>
-                  )}
-                  <div className="template-card-preview-overlay" />
-                </div>
-
                 {/* Body */}
                 <div className="template-card-body">
                   <div className="template-card-title-row">
                     <h3 className="template-card-name">{template.name}</h3>
+                    {template.isActive && (
+                      <span className="template-card-badge">使用中</span>
+                    )}
                   </div>
+                  {template.description && (
+                    <p className="template-card-desc">{template.description}</p>
+                  )}
                   <div className="template-card-dates">
                     <div className="template-card-date">
                       <span className="template-card-date-label">创建:</span>
@@ -285,11 +276,11 @@ const DecorationTemplates: React.FC = () => {
         open={previewOpen}
         onCancel={() => setPreviewOpen(false)}
         footer={null}
-        width={420}
+        width={900}
         centered
         destroyOnClose
       >
-        <div style={{ height: 600, overflow: 'hidden' }}>
+        <div style={{ height: 640, overflow: 'hidden', display: 'flex', justifyContent: 'center' }}>
           <PhonePreview modules={previewModules} selectedId={null} onSelect={() => {}} />
         </div>
       </Modal>

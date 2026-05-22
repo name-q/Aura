@@ -46,7 +46,7 @@
 .template-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
+  gap: 20px;
 
   @media (max-width: 1600px) {
     grid-template-columns: repeat(3, 1fr);
@@ -72,74 +72,21 @@
 
   &:hover {
     border-color: #7e7576;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-
-    .template-card-preview img {
-      transform: scale(1.05);
-    }
-
-    .template-card-preview-overlay {
-      background: rgba(0, 0, 0, 0.03);
-    }
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   }
-}
-
-.template-card-preview {
-  height: 192px;
-  background: #eeeeee;
-  border-bottom: 1px solid #e8e8e8;
-  overflow: hidden;
-  position: relative;
-  cursor: pointer;
-  flex-shrink: 0;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.7s;
-  }
-}
-
-.template-card-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.template-card-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(4px);
-  border: 1px solid #e8e8e8;
-  color: #1b1b1b;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.template-card-preview-overlay {
-  position: absolute;
-  inset: 0;
-  background: transparent;
-  transition: background 0.3s;
 }
 
 .template-card-body {
-  padding: 16px;
+  padding: 20px;
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 
 .template-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 8px;
 }
 
@@ -149,6 +96,30 @@
   margin: 0;
   color: #1b1b1b;
   line-height: 22px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.template-card-badge {
+  background: #f0f0f0;
+  border: 1px solid #d9d9d9;
+  color: #1b1b1b;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+.template-card-desc {
+  font-size: 12px;
+  color: #7e7576;
+  margin: 0 0 12px;
+  line-height: 18px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -177,7 +148,7 @@
 .template-card-footer {
   padding: 12px 16px;
   border-top: 1px solid #e8e8e8;
-  background: #f9f9f9;
+  background: #fafafa;
   display: flex;
   justify-content: space-between;
   align-items: center;
