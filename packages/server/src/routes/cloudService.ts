@@ -166,3 +166,25 @@ router.post('/oss/test', async (req: Request, res: Response) => {
 });
 
 export default router;
+
+// POST /api/admin/cloud-services/sms/test — 发送测试短信
+router.post('/sms/test', async (req: Request, res: Response) => {
+  try {
+    const { phone } = req.body;
+    if (!phone) {
+      return fail(res, '请输入测试手机号');
+    }
+
+    // 动态导入 SmsService
+    const { SmsService } = await import('../services/sms.service.js');
+    const result = await SmsService.sendTestSms(phone);
+
+    if (result.success) {
+      success(res, null, result.message);
+    } else {
+      fail(res, result.message);
+    }
+  } catch (e: any) {
+    fail(res, e.message || '测试发送失败', 500);
+  }
+});

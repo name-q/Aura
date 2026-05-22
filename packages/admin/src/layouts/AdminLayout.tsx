@@ -90,6 +90,7 @@ const menuItems: MenuItem[] = [
       { key: '/settings/roles', label: '角色权限', permission: 'system:role' },
       { key: '/settings/users', label: '用户管理', permission: 'system:user' },
       { key: '/settings/carriers', label: '物流管理', permission: 'system:config' },
+      { key: '/settings/cloud-services', label: '云服务', permission: 'system:config' },
     ],
   },
 ];
