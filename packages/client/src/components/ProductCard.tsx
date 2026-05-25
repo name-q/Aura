@@ -31,10 +31,18 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, className = '' }) =>
         </button>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="font-caption text-caption text-on-surface-variant">
-          {product.category}
-          {product.tags?.[0] && ` • ${product.tags[0]}`}
-        </span>
+        {product.tags && product.tags.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {product.tags.slice(0, 2).map((tag) => (
+              <span
+                key={tag}
+                className="font-caption text-caption text-on-surface-variant bg-surface-container rounded px-1.5 py-0.5"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
         <h3 className="font-label-sm text-label-sm text-primary line-clamp-2 leading-tight">
           {product.name}
         </h3>

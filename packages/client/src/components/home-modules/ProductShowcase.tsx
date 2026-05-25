@@ -111,7 +111,7 @@ const ProductShowcase: React.FC<Props> = ({ config }) => {
               {product.name}
             </h3>
             <p className="font-caption text-caption text-secondary mt-1">
-              {product.description || product.category || ''}
+              {product.tags?.slice(0, 2).join(' · ') || product.description || ''}
             </p>
             <div className="font-h3 text-h3 text-primary mt-2">
               ¥{product.price?.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}

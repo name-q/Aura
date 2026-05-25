@@ -15,10 +15,7 @@ const HOT_SEARCH_TTL = 86400; // 24h
 // ============ GET /api/client/products/search ============
 router.get('/search', async (req: Request, res: Response) => {
   try {
-    const keyword = qs(req.query.keyword);
-    if (!keyword) {
-      return fail(res, '请输入搜索关键词', 400);
-    }
+    const keyword = qs(req.query.keyword) || "";
 
     const categoryId = qs(req.query.categoryId);
     const minPrice = req.query.minPrice ? parseFloat(req.query.minPrice as string) : undefined;
@@ -28,7 +25,7 @@ router.get('/search', async (req: Request, res: Response) => {
     const pageSize = qn(req.query.pageSize, 20);
 
     // 记录热搜词（异步，不阻塞）
-    recordHotSearch(keyword).catch(() => {});
+    if (keyword) recordHotSearch(keyword).catch(() => {});
 
     // 尝试 ES 搜索
     const esHealthy = await checkESHealth();
@@ -102,17 +99,18 @@ async function searchFromES(options: SearchOptions) {
   const { keyword, categoryId, minPrice, maxPrice, sort, page, pageSize } = options;
 
   // 构建 bool query
-  const must: any[] = [
-    {
-      multi_match: {
-        query: keyword,
-        fields: ['name^3', 'brand^2', 'description', 'tags'],
-        type: 'best_fields',
-        fuzziness: 'AUTO',
-      },
-    },
-  ];
-
+  const must: any[] = keyword
+    ? [
+        {
+          multi_match: {
+            query: keyword,
+            fields: ["name^3", "brand^2", "description", "tags"],
+            type: "best_fields",
+            fuzziness: "AUTO",
+          },
+        },
+      ]
+    : [{ match_all: {} }];
   const filter: any[] = [
     { term: { status: 'ON_SALE' } },
   ];
@@ -144,7 +142,7 @@ async function searchFromES(options: SearchOptions) {
       sortArr = [{ createdAt: 'desc' }];
       break;
     default:
-      sortArr = undefined; // relevance - 使用默认 _score
+      sortArr = keyword ? undefined : [{ createdAt: "desc" }]; // relevance: 有keyword用_score, 无keyword按最新
   }
 
   const result = await search(PRODUCTS_INDEX, {
@@ -179,12 +177,16 @@ async function searchFromPG(options: SearchOptions) {
   const { keyword, categoryId, minPrice, maxPrice, sort, page, pageSize } = options;
 
   const where: Prisma.ProductWhereInput = {
-    status: 'ON_SALE',
-    OR: [
-      { name: { contains: keyword, mode: 'insensitive' } },
-      { brand: { contains: keyword, mode: 'insensitive' } },
-      { description: { contains: keyword, mode: 'insensitive' } },
-    ],
+    status: "ON_SALE",
+    ...(keyword
+      ? {
+          OR: [
+            { name: { contains: keyword, mode: "insensitive" } },
+            { brand: { contains: keyword, mode: "insensitive" } },
+            { description: { contains: keyword, mode: "insensitive" } },
+          ],
+        }
+      : {}),
   };
 
   if (categoryId) {

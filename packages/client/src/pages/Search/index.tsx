@@ -57,11 +57,6 @@ const Search: React.FC = () => {
 
   // 搜索
   const fetchProducts = useCallback(async () => {
-    if (!keyword) {
-      setProducts([]);
-      setTotal(0);
-      return;
-    }
     setLoading(true);
     try {
       const result = await searchService.search({
@@ -139,11 +134,9 @@ const Search: React.FC = () => {
   };
 
   const handleSearch = (kw?: string) => {
-    const term = (kw || searchInput).trim();
-    if (term) {
-      setShowSuggestions(false);
-      updateParams({ keyword: term, page: '1' });
-    }
+    const term = (kw ?? searchInput).trim();
+    setShowSuggestions(false);
+    updateParams({ keyword: term || undefined, page: "1" });
   };
 
   const handleSortChange = (value: string) => {
@@ -193,9 +186,12 @@ const Search: React.FC = () => {
           ) : (
             <>
               <h1 className="text-2xl md:text-[40px] font-bold text-primary leading-tight">
-                搜索商品
+                全部商品
               </h1>
-              <p className="text-base text-on-surface-variant mt-2">输入关键词开始搜索</p>
+              <p className="text-base text-on-surface-variant mt-2">
+                共 {total} 件商品
+                {activeCategoryName && <span> · 分类: {activeCategoryName}</span>}
+              </p>
             </>
           )}
         </div>
@@ -265,7 +261,7 @@ const Search: React.FC = () => {
       )}
 
       {/* Filter Bar */}
-      {keyword && (
+      {(keyword || products.length > 0) && (
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 bg-surface-container-lowest p-4 rounded border border-surface-variant">
           <div className="flex flex-wrap gap-3 items-center">
             <CustomSelect
@@ -280,17 +276,33 @@ const Search: React.FC = () => {
             <div className="flex items-center gap-1">
               <input
                 type="number"
+                min="0"
                 placeholder="最低价"
                 value={priceMin}
-                onChange={(e) => setPriceMin(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val && parseFloat(val) < 0) return;
+                  setPriceMin(val);
+                  if (!val) {
+                    updateParams({ minPrice: undefined, maxPrice: priceMax || undefined, page: '1' });
+                  }
+                }}
                 className="w-[80px] px-2 py-1.5 border border-surface-variant rounded text-sm focus:outline-none focus:border-primary"
               />
               <span className="text-on-surface-variant">-</span>
               <input
                 type="number"
+                min="0"
                 placeholder="最高价"
                 value={priceMax}
-                onChange={(e) => setPriceMax(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val && parseFloat(val) < 0) return;
+                  setPriceMax(val);
+                  if (!val) {
+                    updateParams({ minPrice: priceMin || undefined, maxPrice: undefined, page: '1' });
+                  }
+                }}
                 className="w-[80px] px-2 py-1.5 border border-surface-variant rounded text-sm focus:outline-none focus:border-primary"
               />
               <button
@@ -316,12 +328,7 @@ const Search: React.FC = () => {
       )}
 
       {/* Products */}
-      {!keyword ? (
-        <div className="flex flex-col items-center justify-center min-h-[40vh] gap-4">
-          <Icon name="search" size={64} className="text-on-surface-variant/30" />
-          <p className="text-lg font-medium text-on-surface-variant">输入关键词搜索商品</p>
-        </div>
-      ) : loading ? (
+      {loading ? (
         <div className="flex justify-center items-center min-h-[40vh]">
           <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div>

@@ -86,9 +86,9 @@ const NewArrivals: React.FC<Props> = ({ config }) => {
                 <div className="w-48 h-48 bg-surface-container rounded" />
               )}
             </div>
-            {product.category && (
-              <div className="font-caption text-caption bg-surface-container px-2 py-1 inline-block mb-2 text-on-surface-variant rounded">
-                {product.category}
+            {product.tags && product.tags.length > 0 && (
+              <div className="flex gap-1.5 flex-wrap mb-2">
+                {product.tags!.slice(0, 2).map((tag) => (<span key={tag} className="font-caption text-caption bg-surface-container px-2 py-0.5 text-on-surface-variant rounded">{tag}</span>))}
               </div>
             )}
             <h4 className="font-label-sm text-label-sm text-primary mb-1 line-clamp-1">{product.name}</h4>

@@ -81,12 +81,11 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     };
   }, [isOpen, isMobile, updateDropdownPosition]);
 
-  // 点击外部关闭
+  // 点击外部关闭（仅桌面端）
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isMobile) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        // 也检查 portal 中的下拉面板
         const portalDropdown = document.getElementById('custom-select-portal');
         if (portalDropdown && portalDropdown.contains(e.target as Node)) return;
         setIsOpen(false);
@@ -95,7 +94,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen]);
+  }, [isOpen, isMobile]);
 
   // 打开时聚焦搜索框
   useEffect(() => {
@@ -128,6 +127,11 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     setIsOpen(false);
     setSearch('');
   }, [onChange]);
+
+  const closeSheet = useCallback(() => {
+    setIsOpen(false);
+    setSearch('');
+  }, []);
 
   const selectedOption = options.find((o) => o.value === value);
 
@@ -174,9 +178,13 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                 className={`w-full text-left px-4 py-3 text-sm transition-colors truncate ${
                   option.value === value
                     ? 'bg-primary/10 text-primary font-medium'
-                    : 'text-on-surface hover:bg-surface-container-low'
+                    : 'text-on-surface hover:bg-surface-container-low active:bg-surface-container-low'
                 }`}
-                onClick={() => handleSelect(option.value)}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSelect(option.value);
+                }}
               >
                 {option.label}
               </button>
@@ -189,22 +197,36 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
     // 移动端：底部弹出 sheet
     if (isMobile) {
       return createPortal(
-        <div className="fixed inset-0 z-[9999] flex flex-col justify-end">
+        <div
+          className="fixed inset-0 z-[9999] flex flex-col justify-end"
+          onPointerDown={(e) => {
+            // 只有点击 backdrop 区域才关闭（即点击目标是当前容器本身）
+            if (e.target === e.currentTarget) {
+              closeSheet();
+            }
+          }}
+        >
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-black/40"
-            onClick={() => { setIsOpen(false); setSearch(''); }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              closeSheet();
+            }}
           />
           {/* Sheet */}
-          <div className="relative bg-surface-bright rounded-t-2xl max-h-[60vh] flex flex-col animate-slide-up">
+          <div
+            className="relative bg-surface-bright rounded-t-2xl max-h-[60vh] flex flex-col animate-slide-up"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between px-4 py-3 border-b border-surface-variant">
               <span className="text-sm font-medium text-on-surface">
                 {ariaLabel || placeholder}
               </span>
               <button
                 type="button"
-                className="text-on-surface-variant p-1"
-                onClick={() => { setIsOpen(false); setSearch(''); }}
+                className="text-on-surface-variant p-2 -mr-1"
+                onClick={closeSheet}
               >
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                   <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
