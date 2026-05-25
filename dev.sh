@@ -25,6 +25,26 @@ docker compose up -d
 echo -e "${GREEN}✅ Docker 服务已启动${NC}"
 echo ""
 
+# 等待 Kafka 就绪并初始化 Topics
+echo -e "${CYAN}📨 检查 Kafka Topics...${NC}"
+MAX_RETRIES=10
+RETRY=0
+until docker exec aura-kafka bash -c "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list" &>/dev/null; do
+  RETRY=$((RETRY + 1))
+  if [ $RETRY -ge $MAX_RETRIES ]; then
+    echo -e "${YELLOW}⚠️  Kafka 未就绪，跳过 Topics 初始化（服务启动后会自动重试）${NC}"
+    break
+  fi
+  sleep 1
+done
+
+if [ $RETRY -lt $MAX_RETRIES ]; then
+  cd packages/server
+  npx tsx scripts/setup-kafka-topics.ts 2>/dev/null && echo -e "${GREEN}✅ Kafka Topics 就绪${NC}" || echo -e "${YELLOW}⚠️  Kafka Topics 初始化失败，不影响启动${NC}"
+  cd "$PROJECT_DIR"
+fi
+echo ""
+
 cleanup() {
   echo -e "\n${YELLOW}⏹  正在停止所有服务...${NC}"
   kill $(jobs -p) 2>/dev/null
