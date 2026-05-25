@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Layout, Menu, Avatar, Dropdown, Popover, Badge, List, Button, Typography } from 'antd';
 import type { MenuProps } from 'antd';
@@ -24,6 +24,7 @@ import {
 } from '@ant-design/icons';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { usePermission } from '@/hooks/usePermission';
+import { useSSE, type SSENotification } from '@/hooks/useSSE';
 import {
   getNotifications,
   getUnreadCount,
@@ -163,7 +164,6 @@ const AdminLayout: React.FC = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [popoverOpen, setPopoverOpen] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchUnreadCount = useCallback(async () => {
     try {
@@ -190,17 +190,19 @@ const AdminLayout: React.FC = () => {
     }
   }, []);
 
+  // SSE 实时通知
+  useSSE({
+    onNotification: (notification: SSENotification) => {
+      // 更新未读数
+      setUnreadCount((prev) => prev + 1);
+      // 将新通知插入列表头部
+      setNotifications((prev) => [notification as unknown as NotificationItem, ...prev].slice(0, 10));
+    },
+  });
+
+  // 初始加载未读数
   useEffect(() => {
     fetchUnreadCount();
-    intervalRef.current = setInterval(fetchUnreadCount, 30000);
-
-    const handleFocus = () => fetchUnreadCount();
-    window.addEventListener('focus', handleFocus);
-
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      window.removeEventListener('focus', handleFocus);
-    };
   }, [fetchUnreadCount]);
 
   const handlePopoverOpen = (open: boolean) => {

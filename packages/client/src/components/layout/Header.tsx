@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
 import { Badge } from '../ui/Badge';
 import { useCartStore } from '../../stores/cart';
 import { notificationService } from '../../services/notification';
+import { useSSE, type SSENotification } from '../../hooks/useSSE';
 
 export interface HeaderProps {
   className?: string;
@@ -22,7 +23,6 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
   const navigate = useNavigate();
   const totalCount = useCartStore((s) => s.totalCount);
   const [unreadCount, setUnreadCount] = useState(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchUnreadCount = useCallback(async () => {
     // 未登录时跳过请求，避免触发 401 导致跳转循环
@@ -37,20 +37,16 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
     }
   }, []);
 
+  // SSE 实时通知
+  useSSE({
+    onNotification: (_notification: SSENotification) => {
+      setUnreadCount((prev) => prev + 1);
+    },
+  });
+
+  // 初始加载未读数
   useEffect(() => {
     fetchUnreadCount();
-
-    // 每 30 秒轮询
-    intervalRef.current = setInterval(fetchUnreadCount, 30000);
-
-    // 页面 focus 时刷新
-    const handleFocus = () => fetchUnreadCount();
-    window.addEventListener('focus', handleFocus);
-
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-      window.removeEventListener('focus', handleFocus);
-    };
   }, [fetchUnreadCount]);
 
   const isActive = (path: string) => {

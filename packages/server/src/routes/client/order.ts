@@ -10,6 +10,7 @@ import { enterpriseCheck } from '../../middlewares/enterpriseCheck.js';
 import { success, fail, paginated } from '../../utils/response.js';
 import { qs, qn } from '../../utils/query.js';
 import { NotificationService } from '../../services/notification.service.js';
+import { emitOrderEvent } from '../../services/order-event.service.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -210,14 +211,15 @@ router.post('/', enterpriseCheck, async (req: Request, res: Response) => {
       return newOrder;
     });
 
-    // 通知：订单创建成功
-    NotificationService.createAdminNotification(
-      'ORDER',
-      '新订单待处理',
-      `订单号${order.orderNo}，金额¥${order.totalAmount}`,
-      '/orders?status=PENDING_SHIPMENT',
-      order.id
-    ).catch(() => {});
+    // 发送订单创建事件
+    emitOrderEvent({
+      action: 'CREATED',
+      orderId: order.id,
+      orderNo: order.orderNo,
+      userId,
+      enterpriseId,
+      totalAmount: order.totalAmount.toString(),
+    });
 
     success(res, order, '下单成功');
   } catch (e: any) {
@@ -277,6 +279,16 @@ router.post('/upload-voucher', voucherUpload.single('file'), async (req: Request
           paidAt: new Date(),
         },
       });
+
+      // 发送凭证上传事件
+      emitOrderEvent({
+        action: 'VOUCHER_UPLOADED',
+        orderId: order.id,
+        orderNo: order.orderNo,
+        userId: order.userId,
+        enterpriseId: order.enterpriseId,
+        totalAmount: order.totalAmount.toString(),
+      });
     }
 
     success(res, { url: voucherUrl }, '凭证上传成功');
@@ -301,6 +313,7 @@ router.get("/stats", async (req: Request, res: Response) => {
     fail(res, e.message, 500);
   }
 });
+
 // GET /api/client/orders - 我的订单列表
 router.get('/', async (req: Request, res: Response) => {
   try {
@@ -468,6 +481,16 @@ router.post('/:id/cancel', async (req: Request, res: Response) => {
       });
     });
 
+    // 发送取消事件
+    emitOrderEvent({
+      action: 'CANCELLED',
+      orderId: order.id,
+      orderNo: order.orderNo,
+      userId: order.userId,
+      enterpriseId: order.enterpriseId,
+      totalAmount: order.totalAmount.toString(),
+    });
+
     success(res, null, '订单已取消');
   } catch (e: any) {
     fail(res, e.message, 500);
@@ -493,6 +516,16 @@ router.post('/:id/confirm', async (req: Request, res: Response) => {
     await prisma.order.update({
       where: { id: order.id },
       data: { status: 'COMPLETED', completedAt: new Date() },
+    });
+
+    // 发送确认收货事件
+    emitOrderEvent({
+      action: 'COMPLETED',
+      orderId: order.id,
+      orderNo: order.orderNo,
+      userId: order.userId,
+      enterpriseId: order.enterpriseId,
+      totalAmount: order.totalAmount.toString(),
     });
 
     success(res, null, '已确认收货');
@@ -550,15 +583,16 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
       }),
     ]);
 
-    // 通知：退款申请
-    const userName = order.user?.realName || order.user?.phone || '用户';
-    NotificationService.createAdminNotification(
-      'REFUND',
-      '新售后申请',
-      `用户${userName}申请退款，订单号${order.orderNo}`,
-      '/orders?tab=refund',
-      order.id
-    ).catch(() => {});
+    // 发送退款申请事件
+    emitOrderEvent({
+      action: 'REFUND_REQUESTED',
+      orderId: order.id,
+      orderNo: order.orderNo,
+      userId: order.userId,
+      enterpriseId: order.enterpriseId,
+      totalAmount: refundAmount.toString(),
+      extra: { reason },
+    });
 
     success(res, null, '退款申请已提交');
   } catch (e: any) {

@@ -4,6 +4,7 @@ import { authenticate } from '../middlewares/auth.js';
 import { success, fail, paginated } from '../utils/response.js';
 import { qs, qn } from '../utils/query.js';
 import { NotificationService } from '../services/notification.service.js';
+import { emitOrderEvent } from '../services/order-event.service.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -89,15 +90,16 @@ router.post('/:id/ship', async (req: Request, res: Response) => {
       }),
     ]);
 
-    // 通知：订单发货
-    NotificationService.createUserNotification(
-      order.userId,
-      'ORDER',
-      '您的订单已发货',
-      `订单${order.orderNo}已发货，请注意查收`,
-      '/account/orders',
-      order.id
-    ).catch(() => {});
+    // 发送订单事件
+    emitOrderEvent({
+      action: 'SHIPPED',
+      orderId: order.id,
+      orderNo: order.orderNo,
+      userId: order.userId,
+      enterpriseId: order.enterpriseId,
+      totalAmount: order.totalAmount.toString(),
+      extra: { company, trackingNo },
+    });
 
     success(res, null, '发货成功');
   } catch (e: any) {
@@ -141,6 +143,16 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
           },
         }),
       ]);
+
+      // 发送退款通过事件
+      emitOrderEvent({
+        action: 'REFUND_APPROVED',
+        orderId: order.id,
+        orderNo: order.orderNo,
+        userId: order.userId,
+        enterpriseId: order.enterpriseId,
+        totalAmount: order.totalAmount.toString(),
+      });
     } else {
       await prisma.$transaction([
         prisma.order.update({
@@ -152,27 +164,23 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
           data: { status: 'REJECTED', remark },
         }),
       ]);
-    }
 
-    // 通知：退款处理完成
-    NotificationService.createUserNotification(
-      order.userId,
-      'REFUND',
-      '退款已处理',
-      action === 'approve'
-        ? `您的订单${order.orderNo}退款已通过`
-        : `您的订单${order.orderNo}退款申请被拒绝`,
-      '/account/orders',
-      order.id
-    ).catch(() => {});
+      // 发送退款拒绝事件
+      emitOrderEvent({
+        action: 'REFUND_REJECTED',
+        orderId: order.id,
+        orderNo: order.orderNo,
+        userId: order.userId,
+        enterpriseId: order.enterpriseId,
+        extra: { remark },
+      });
+    }
 
     success(res, null, action === 'approve' ? '退款成功' : '已拒绝退款');
   } catch (e: any) {
     fail(res, e.message, 500);
   }
 });
-
-export default router;
 
 // 银行转账凭证审核
 router.post('/:id/verify-payment', async (req: Request, res: Response) => {
@@ -196,28 +204,30 @@ router.post('/:id/verify-payment', async (req: Request, res: Response) => {
         data: { status: 'PENDING_SHIPMENT', paidAt: new Date() },
       });
 
-      NotificationService.createUserNotification(
-        order.userId,
-        'ORDER',
-        '转账审核通过',
-        `您的订单${order.orderNo}转账凭证已审核通过，商家将尽快发货`,
-        '/account/orders',
-        order.id
-      ).catch(() => {});
+      // 发送支付成功事件
+      emitOrderEvent({
+        action: 'PAID',
+        orderId: order.id,
+        orderNo: order.orderNo,
+        userId: order.userId,
+        enterpriseId: order.enterpriseId,
+        totalAmount: order.totalAmount.toString(),
+      });
     } else {
       await prisma.order.update({
         where: { id: req.params.id },
         data: { paymentVoucher: null },
       });
 
-      NotificationService.createUserNotification(
-        order.userId,
-        'ORDER',
-        '转账凭证被驳回',
-        `您的订单${order.orderNo}转账凭证审核未通过${remark ? '，原因：' + remark : ''}，请重新上传`,
-        '/account/orders',
-        order.id
-      ).catch(() => {});
+      // 发送凭证驳回事件
+      emitOrderEvent({
+        action: 'VOUCHER_REJECTED',
+        orderId: order.id,
+        orderNo: order.orderNo,
+        userId: order.userId,
+        enterpriseId: order.enterpriseId,
+        extra: { remark },
+      });
     }
 
     success(res, null, action === 'approve' ? '审核通过' : '已驳回');
@@ -225,3 +235,5 @@ router.post('/:id/verify-payment', async (req: Request, res: Response) => {
     fail(res, e.message, 500);
   }
 });
+
+export default router;
