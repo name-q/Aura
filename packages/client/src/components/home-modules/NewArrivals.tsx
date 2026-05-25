@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
 import { productService } from '../../services/product';
+import { useCartStore } from '../../stores/cart';
+import { toast } from '../ui/Toast';
 import type { Product } from '../../types';
 import type { NewArrivalsConfig } from './types';
 import { getLinkUrl } from './types';
@@ -14,6 +16,9 @@ const NewArrivals: React.FC<Props> = ({ config }) => {
   const { sectionTitle, source, categoryId, limit, viewAllLink } = config;
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const addItem = useCartStore((s) => s.addItem);
 
   useEffect(() => {
     const fetch = async () => {
@@ -36,6 +41,37 @@ const NewArrivals: React.FC<Props> = ({ config }) => {
   }, [source, categoryId, limit]);
 
   const viewAllUrl = getLinkUrl(viewAllLink);
+
+  const handleAddToCart = async (e: React.MouseEvent, product: Product) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    // 未登录跳转登录页
+    if (!localStorage.getItem('aura_token')) {
+      navigate('/login', { state: { from: location.pathname } });
+      return;
+    }
+
+    try {
+      await addItem({
+        productId: product.id,
+        skuId: (product as any).skuId || product.id,
+        name: product.name,
+        image: product.images?.[0] || '',
+        specs: {},
+        price: Number(product.price) || 0,
+        quantity: 1,
+        stock: (product as any).stock ?? product.stock ?? 999,
+      });
+      toast.success('已加入购物车');
+    } catch (err: any) {
+      if (err?._httpStatus === 403) {
+        toast.error(err?.message || '企业审核未通过，暂时无法加购');
+      } else {
+        toast.error('加入购物车失败');
+      }
+    }
+  };
 
   if (loading) {
     return (
@@ -97,11 +133,11 @@ const NewArrivals: React.FC<Props> = ({ config }) => {
             </p>
             <div className="flex justify-between items-center">
               <span className="font-label-sm text-label-sm text-primary">
-                ¥{product.price?.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                ¥{Number(product.price)?.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
               </span>
               <button
                 className="w-8 h-8 rounded-full border border-outline-variant flex items-center justify-center hover:bg-primary hover:text-on-primary hover:border-primary transition-colors"
-                onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                onClick={(e) => handleAddToCart(e, product)}
                 aria-label="加入购物车"
               >
                 <Icon name="add" size={18} />

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Form, Input, InputNumber, Button, App } from 'antd';
+import { Modal, Form, Input, InputNumber, Button, App, Divider } from 'antd';
 import { EyeInvisibleOutlined, EyeOutlined, InfoCircleOutlined, SendOutlined } from '@ant-design/icons';
-import { updateSmsConfig, testSmsConnection, SmsConfig } from '@/services/cloudService';
+import { updateSmsConfig, testSmsSend, SmsConfig } from '@/services/cloudService';
 
 interface Props {
   open: boolean;
@@ -15,6 +15,7 @@ const SmsConfigModal: React.FC<Props> = ({ open, initialValues, onClose, onSucce
   const { message } = App.useApp();
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [testPhone, setTestPhone] = useState('');
 
   useEffect(() => {
     if (open) {
@@ -28,6 +29,7 @@ const SmsConfigModal: React.FC<Props> = ({ open, initialValues, onClose, onSucce
         form.resetFields();
         form.setFieldsValue({ codeExpiry: 5, sendInterval: 60 });
       }
+      setTestPhone('');
     }
   }, [open, initialValues, form]);
 
@@ -47,18 +49,33 @@ const SmsConfigModal: React.FC<Props> = ({ open, initialValues, onClose, onSucce
   };
 
   const handleTest = async () => {
+    if (!testPhone) {
+      message.warning('请输入测试手机号');
+      return;
+    }
+    if (!/^1\d{10}$/.test(testPhone)) {
+      message.warning('请输入正确的手机号');
+      return;
+    }
+    // 先校验配置表单是否填完
     try {
-      const values = await form.validateFields();
-      setTesting(true);
-      const res = await testSmsConnection(values);
+      await form.validateFields();
+    } catch (e: any) {
+      if (e.errorFields) {
+        message.warning('请先完成短信配置');
+        return;
+      }
+    }
+    setTesting(true);
+    try {
+      const res = await testSmsSend(testPhone);
       const resData = res?.data || res;
-      if (resData?.data?.success || resData?.success) {
-        message.success('测试发送成功');
+      if (resData?.code === 0 || resData?.data?.success || resData?.success) {
+        message.success('测试短信已发送至 ' + testPhone);
       } else {
         message.error(resData?.message || resData?.data?.message || '测试发送失败');
       }
     } catch (e: any) {
-      if (e.errorFields) return;
       message.error(e?.response?.data?.message || '测试发送失败');
     } finally {
       setTesting(false);
@@ -74,14 +91,6 @@ const SmsConfigModal: React.FC<Props> = ({ open, initialValues, onClose, onSucce
       className="cloud-config-modal"
       footer={
         <div className="modal-footer-actions">
-          <Button
-            className="test-btn"
-            icon={<SendOutlined />}
-            onClick={handleTest}
-            loading={testing}
-          >
-            测试发送
-          </Button>
           <Button onClick={onClose}>取消</Button>
           <Button type="primary" onClick={handleSave} loading={saving}>
             保存配置
@@ -156,6 +165,28 @@ const SmsConfigModal: React.FC<Props> = ({ open, initialValues, onClose, onSucce
           >
             <InputNumber min={30} max={300} style={{ width: '100%' }} addonAfter="秒" />
           </Form.Item>
+        </div>
+
+        <Divider style={{ margin: '16px 0 12px' }} />
+
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <Input
+            placeholder="输入测试手机号"
+            value={testPhone}
+            onChange={(e) => setTestPhone(e.target.value)}
+            style={{ flex: 1 }}
+            maxLength={11}
+          />
+          <Button
+            icon={<SendOutlined />}
+            onClick={handleTest}
+            loading={testing}
+          >
+            测试发送
+          </Button>
+        </div>
+        <div style={{ fontSize: 12, color: '#999', marginTop: 4 }}>
+          保存配置后，输入手机号发送测试短信验证配置是否正确
         </div>
       </Form>
     </Modal>

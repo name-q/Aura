@@ -42,6 +42,7 @@ router.get('/hot', async (req: Request, res: Response) => {
           orderBy: { price: 'asc' },
           take: 1,
         },
+        _count: { select: { skus: true } },
       },
       orderBy: { salesCount: 'desc' },
       take: limit,
@@ -73,6 +74,7 @@ router.get('/new', async (req: Request, res: Response) => {
           orderBy: { price: 'asc' },
           take: 1,
         },
+        _count: { select: { skus: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: limit,
@@ -158,10 +160,13 @@ router.get('/', async (req: Request, res: Response) => {
       images: p.images.map((img) => img.url),
       price: p.skus[0]?.price?.toString() || '0',
       maxPrice: p.skus.length > 1 ? p.skus[p.skus.length - 1]?.price?.toString() : undefined,
+      stock: p.skus[0]?.stock ?? 0,
+      skuId: p.skus[0]?.id || p.id,
+      skuCount: p.skus.length,
       salesCount: p.salesCount,
       category: p.category?.name || '',
       categoryId: p.categoryId,
-    tags: p.tags || [],
+      tags: p.tags || [],
     }));
 
     // 价格排序（应用层）
@@ -225,11 +230,15 @@ router.get('/:id', async (req: Request, res: Response) => {
 
 // 格式化商品列表项（统一返回 images 数组）
 function formatProduct(p: any) {
+  const sku = p.skus?.[0];
   return {
     id: p.id,
     name: p.name,
     images: p.images.map((img: any) => img.url),
-    price: p.skus[0]?.price?.toString() || '0',
+    price: sku?.price?.toString() || '0',
+    stock: sku?.stock ?? 0,
+    skuId: sku?.id || p.id,
+    skuCount: p._count?.skus ?? p.skus?.length ?? 1,
     salesCount: p.salesCount,
     category: p.category?.name || '',
     categoryId: p.categoryId,

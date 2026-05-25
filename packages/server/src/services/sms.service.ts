@@ -1,9 +1,13 @@
-import Dysmsapi20170525, * as $Dysmsapi20170525 from '@alicloud/dysmsapi20170525';
+import DysmsapiModule from '@alicloud/dysmsapi20170525';
 import * as $OpenApi from '@alicloud/openapi-client';
 import * as $Util from '@alicloud/tea-util';
 import { PrismaClient } from '@prisma/client';
 import { redisClient, ensureRedisConnected } from '../utils/redis.js';
 import { logger } from '../utils/logger.js';
+
+// ESM 导入 CJS 包: default 是整个 module.exports，Client 在 .default 上
+const DysmsapiClient = (DysmsapiModule as any).default || DysmsapiModule;
+const SendSmsRequest = (DysmsapiModule as any).SendSmsRequest;
 
 const prisma = new PrismaClient();
 
@@ -44,13 +48,13 @@ export class SmsService {
   /**
    * 创建阿里云 SMS 客户端
    */
-  private static createClient(cfg: SmsConfig): Dysmsapi20170525 {
+  private static createClient(cfg: SmsConfig) {
     const openApiConfig = new $OpenApi.Config({
       accessKeyId: cfg.accessKeyId,
       accessKeySecret: cfg.accessKeySecret,
     });
     openApiConfig.endpoint = cfg.endpoint || 'dysmsapi.aliyuncs.com';
-    return new Dysmsapi20170525(openApiConfig);
+    return new DysmsapiClient(openApiConfig);
   }
 
   /**
@@ -78,7 +82,7 @@ export class SmsService {
     // 调用阿里云发送
     try {
       const client = this.createClient(cfg);
-      const sendSmsRequest = new $Dysmsapi20170525.SendSmsRequest({
+      const sendSmsRequest = new SendSmsRequest({
         phoneNumbers: phone,
         signName: cfg.signName,
         templateCode: cfg.templateCode,
@@ -135,12 +139,12 @@ export class SmsService {
   static async sendTestSms(phone: string): Promise<{ success: boolean; message: string }> {
     const cfg = await this.getConfig();
     if (!cfg) {
-      return { success: false, message: '短信服务未配置' };
+      return { success: false, message: '短信服务未配置，请先保存配置' };
     }
 
     try {
       const client = this.createClient(cfg);
-      const sendSmsRequest = new $Dysmsapi20170525.SendSmsRequest({
+      const sendSmsRequest = new SendSmsRequest({
         phoneNumbers: phone,
         signName: cfg.signName,
         templateCode: cfg.templateCode,

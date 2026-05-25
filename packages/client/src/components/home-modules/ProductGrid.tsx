@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
 import { productService } from '../../services/product';
+import { useCartStore } from '../../stores/cart';
+import { toast } from '../ui/Toast';
 import type { Product } from '../../types';
 import type { ProductGridConfig } from './types';
 import { getLinkUrl } from './types';
@@ -14,6 +16,9 @@ const ProductGrid: React.FC<Props> = ({ config }) => {
   const { sectionTitle, source, categoryId, limit, viewAllLink } = config;
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const addItem = useCartStore((s) => s.addItem);
 
   useEffect(() => {
     const fetch = async () => {
@@ -47,6 +52,37 @@ const ProductGrid: React.FC<Props> = ({ config }) => {
   }, [source, categoryId, limit]);
 
   const viewAllUrl = getLinkUrl(viewAllLink);
+
+  const handleAddToCart = async (e: React.MouseEvent, product: Product) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    // 未登录跳转登录页
+    if (!localStorage.getItem('aura_token')) {
+      navigate('/login', { state: { from: location.pathname } });
+      return;
+    }
+
+    try {
+      await addItem({
+        productId: product.id,
+        skuId: (product as any).skuId || product.id,
+        name: product.name,
+        image: product.images?.[0] || '',
+        specs: {},
+        price: Number(product.price) || 0,
+        quantity: 1,
+        stock: (product as any).stock ?? product.stock ?? 999,
+      });
+      toast.success('已加入购物车');
+    } catch (err: any) {
+      if (err?._httpStatus === 403) {
+        toast.error(err?.message || '企业审核未通过，暂时无法加购');
+      } else {
+        toast.error('加入购物车失败');
+      }
+    }
+  };
 
   if (loading) {
     return (
@@ -102,7 +138,7 @@ const ProductGrid: React.FC<Props> = ({ config }) => {
               )}
               <button
                 className="absolute bottom-4 right-4 bg-primary text-on-primary w-10 h-10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 shadow-[0px_10px_30px_rgba(0,0,0,0.1)] hover:scale-105"
-                onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                onClick={(e) => handleAddToCart(e, product)}
                 aria-label="加入购物车"
               >
                 <Icon name="add_shopping_cart" size={20} />
@@ -121,11 +157,11 @@ const ProductGrid: React.FC<Props> = ({ config }) => {
               </h3>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="font-body-md text-body-md font-semibold text-primary">
-                  ¥{product.price?.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                  ¥{Number(product.price)?.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
                 </span>
                 {product.originalPrice && (
                   <span className="font-caption text-caption text-on-surface-variant line-through">
-                    ¥{product.originalPrice?.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                    ¥{Number(product.originalPrice)?.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
                   </span>
                 )}
               </div>

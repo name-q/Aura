@@ -51,6 +51,6 @@ export function testOssConnection(data: OssConfig) {
 }
 
 /** 测试 SMS 发送 */
-export function testSmsConnection(data: SmsConfig) {
-  return request.post('/admin/cloud-services/sms/test', data);
+export function testSmsSend(phone: string) {
+  return request.post('/admin/cloud-services/sms/test', { phone });
 }
