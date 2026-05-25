@@ -235,6 +235,7 @@ const Search: React.FC = () => {
           </div>
           <button
             className="bg-primary text-on-primary text-sm font-medium py-3 px-6 rounded-lg hover:opacity-90 transition-opacity"
+            style={{ maxWidth: "max-content" }}
             onClick={() => handleSearch()}
           >
             搜索
