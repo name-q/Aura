@@ -1,6 +1,7 @@
 import React from 'react';
 import { Icon } from '../../../components/ui/Icon';
 import { Tag } from '../../../components/ui/Tag';
+import { getImageUrl } from '../../../utils/image';
 
 interface ShippingInfo {
   company: string;
@@ -133,7 +134,7 @@ const ShippingView: React.FC<ShippingViewProps> = ({ shipping, orderItems, addre
             >
               <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0 overflow-hidden">
                 {item.image ? (
-                  <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                  <img src={getImageUrl(item.image, { width: 400 })} alt={item.name} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     <Icon name="image" size={20} className="text-on-surface-variant/30" />

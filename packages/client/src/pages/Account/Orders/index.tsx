@@ -10,6 +10,7 @@ import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
 import { toast } from '../../../components/ui/Toast';
 import { orderService, type OrderData } from '../../../services/order';
+import { getImageUrl } from '../../../utils/image';
 
 const tabItems = [
   { key: 'all', label: '全部订单' },
@@ -269,7 +270,7 @@ const OrdersPage: React.FC = () => {
                     <div key={item.id} className="px-6 py-4 flex items-center gap-4">
                       <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0 flex items-center justify-center overflow-hidden">
                         {item.image ? (
-                          <img src={item.image} alt={item.productName} className="w-full h-full object-cover rounded" />
+                          <img src={getImageUrl(item.image, { width: 400 })} alt={item.productName} className="w-full h-full object-cover rounded" />
                         ) : (
                           <Icon name="inventory_2" size={24} className="text-outline" />
                         )}

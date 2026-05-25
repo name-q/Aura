@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
+import { getImageUrl } from '../../utils/image';
 import { useCartStore } from '../../stores/cart';
 import { useUserStore } from '../../stores/user';
 
@@ -83,7 +84,7 @@ const CartPage: React.FC = () => {
                           <img
                             alt={item.name || ''}
                             className="w-full h-full object-cover mix-blend-multiply p-1"
-                            src={item.image || ''}
+                            src={getImageUrl(item.image, { width: 400 }) || ''}
                           />
                         </div>
                         <div>

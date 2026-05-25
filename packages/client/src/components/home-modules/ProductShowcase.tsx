@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
 import { productService } from '../../services/product';
+import { getImageUrl } from '../../utils/image';
 import type { Product } from '../../types';
 import type { ProductShowcaseConfig } from './types';
 import { getLinkUrl } from './types';
@@ -96,7 +97,7 @@ const ProductShowcase: React.FC<Props> = ({ config }) => {
             <div className="bg-surface rounded-lg aspect-square mb-[8px] overflow-hidden relative flex items-center justify-center p-4">
               {product.images?.[0] ? (
                 <img
-                  src={product.images[0]}
+                  src={getImageUrl(product.images[0], { width: 400 })}
                   alt={product.name}
                   className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-500"
                   loading="lazy"

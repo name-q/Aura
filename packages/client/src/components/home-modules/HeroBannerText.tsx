@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { HeroBannerTextConfig } from './types';
 import { getLinkUrl } from './types';
+import { getImageUrl } from '../../utils/image';
 
 interface Props {
   config: HeroBannerTextConfig;
@@ -60,7 +61,7 @@ const HeroBannerText: React.FC<Props> = ({ config }) => {
         <div className="flex-1 w-full h-[400px] md:h-[500px] bg-surface relative">
           {image ? (
             <img
-              src={image}
+              src={getImageUrl(image)}
               alt={heading || ''}
               className="w-full h-full object-cover"
               loading="lazy"

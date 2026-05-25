@@ -7,6 +7,7 @@ import { toast } from '../../components/ui/Toast';
 import { productService } from '../../services/product';
 import { useCartStore } from '../../stores/cart';
 import type { Product, ProductSku } from '../../types';
+import { getImageUrl } from '../../utils/image';
 
 /** 从 SKU 列表中提取规格维度和可选值 */
 function extractSpecs(skus: ProductSku[]) {
@@ -293,7 +294,7 @@ const ProductDetailPage: React.FC = () => {
           <div className="w-full aspect-[4/3] bg-surface-container-low flex items-center justify-center overflow-hidden">
             {currentMainImage ? (
               <img
-                src={currentMainImage}
+                src={getImageUrl(currentMainImage)}
                 alt={product.name}
                 className="w-full h-full object-cover mix-blend-multiply transition-opacity duration-300"
               />
@@ -314,7 +315,7 @@ const ProductDetailPage: React.FC = () => {
                   }`}
                   onClick={() => setSelectedImage(i)}
                 >
-                  <img src={img} alt="" className="w-full h-full object-cover mix-blend-multiply" />
+                  <img src={getImageUrl(img)} alt="" className="w-full h-full object-cover mix-blend-multiply" />
                 </button>
               ))}
             </div>
@@ -398,7 +399,7 @@ const ProductDetailPage: React.FC = () => {
                         >
                           {skuWithImage?.image && (
                             <img
-                              src={skuWithImage.image}
+                              src={getImageUrl(skuWithImage.image, { width: 400 })}
                               alt={value}
                               className="w-6 h-6 rounded object-contain"
                             />

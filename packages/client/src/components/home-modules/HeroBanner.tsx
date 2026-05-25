@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
+import { getImageUrl } from '../../utils/image';
 import type { HeroBannerConfig } from './types';
 import { getLinkUrl } from './types';
 
@@ -31,9 +32,12 @@ const HeroBanner: React.FC<Props> = ({ config }) => {
   const slide = slides[current];
   const linkUrl = getLinkUrl(slide.ctaLink);
 
+  // Banner 大图使用 quality,q_90 不 resize
+  const bgImage = slide.image ? getImageUrl(slide.image) : '';
+
   // Placeholder gradient when no image
-  const bgStyle: React.CSSProperties = slide.image
-    ? { backgroundImage: `url('${slide.image}')`, backgroundSize: 'cover', backgroundPosition: 'center' }
+  const bgStyle: React.CSSProperties = bgImage
+    ? { backgroundImage: `url('${bgImage}')`, backgroundSize: 'cover', backgroundPosition: 'center' }
     : { background: 'linear-gradient(135deg, #f5f5f5 0%, #e8e8e8 100%)' };
 
   return (

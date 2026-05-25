@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { getImageUrl } from '../../utils/image';
 import type { CategoryGridConfig } from './types';
 import { getLinkUrl } from './types';
 
@@ -20,7 +21,7 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
     <div className="h-full bg-surface rounded-lg relative overflow-hidden group cursor-pointer border border-outline-variant/30">
       {item.image ? (
         <img
-          src={item.image}
+          src={getImageUrl(item.image, { width: 800 })}
           alt={item.title}
           className="absolute inset-0 w-full h-full object-cover mix-blend-multiply opacity-90 transition-transform duration-700 group-hover:scale-105"
         />
@@ -47,7 +48,7 @@ const CategoryGrid: React.FC<Props> = ({ config }) => {
     <div className="bg-surface rounded-lg relative overflow-hidden group cursor-pointer border border-outline-variant/30 flex flex-col items-center justify-center p-6 h-full">
       {item.image ? (
         <img
-          src={item.image}
+          src={getImageUrl(item.image, { width: 400 })}
           alt={item.title}
           className="w-24 h-24 md:w-32 md:h-32 object-contain mix-blend-multiply mb-4 transition-transform duration-500 group-hover:-translate-y-2"
         />

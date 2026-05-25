@@ -1,17 +1,23 @@
 import React, { useState } from 'react';
+import { getImageUrl } from '../../utils/image';
 
 interface Props {
   src?: string;
   alt?: string;
   className?: string;
   fallbackClassName?: string;
+  /** OSS 缩放宽度（像素），列表缩略图场景使用 */
+  ossWidth?: number;
 }
 
 /**
  * 图片组件，加载失败时显示占位图
+ * 自动对 OSS 图片应用质量压缩（90%）和可选的 resize
  */
-const ImageWithFallback: React.FC<Props> = ({ src, alt = '', className = '', fallbackClassName = '' }) => {
+const ImageWithFallback: React.FC<Props> = ({ src, alt = '', className = '', fallbackClassName = '', ossWidth }) => {
   const [error, setError] = useState(false);
+
+  const processedSrc = getImageUrl(src, ossWidth ? { width: ossWidth } : undefined);
 
   if (!src || error) {
     return (
@@ -35,7 +41,7 @@ const ImageWithFallback: React.FC<Props> = ({ src, alt = '', className = '', fal
 
   return (
     <img
-      src={src}
+      src={processedSrc}
       alt={alt}
       className={className}
       onError={() => setError(true)}

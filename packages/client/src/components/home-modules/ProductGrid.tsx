@@ -4,6 +4,7 @@ import { Icon } from '../ui/Icon';
 import { productService } from '../../services/product';
 import { useCartStore } from '../../stores/cart';
 import { toast } from '../ui/Toast';
+import { getImageUrl } from '../../utils/image';
 import type { Product } from '../../types';
 import type { ProductGridConfig } from './types';
 import { getLinkUrl } from './types';
@@ -128,7 +129,7 @@ const ProductGrid: React.FC<Props> = ({ config }) => {
             <div className="relative aspect-square bg-surface-container-low rounded overflow-hidden flex items-center justify-center p-6 mb-4">
               {product.images?.[0] ? (
                 <img
-                  src={product.images[0]}
+                  src={getImageUrl(product.images[0], { width: 400 })}
                   alt={product.name}
                   className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
                   loading="lazy"

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from './ui/Icon';
+import { getImageUrl } from '../utils/image';
 import type { Product } from '../types';
 
 interface ProductCardProps {
@@ -15,7 +16,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, className = '' }) =>
         <img
           alt={product.name}
           className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
-          src={product.images[0]}
+          src={getImageUrl(product.images[0], { width: 400 })}
           loading="lazy"
         />
         <button

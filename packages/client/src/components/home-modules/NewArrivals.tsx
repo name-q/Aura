@@ -4,6 +4,7 @@ import { Icon } from '../ui/Icon';
 import { productService } from '../../services/product';
 import { useCartStore } from '../../stores/cart';
 import { toast } from '../ui/Toast';
+import { getImageUrl } from '../../utils/image';
 import type { Product } from '../../types';
 import type { NewArrivalsConfig } from './types';
 import { getLinkUrl } from './types';
@@ -113,7 +114,7 @@ const NewArrivals: React.FC<Props> = ({ config }) => {
             <div className="bg-surface rounded aspect-square flex items-center justify-center mb-4 relative overflow-hidden">
               {product.images?.[0] ? (
                 <img
-                  src={product.images[0]}
+                  src={getImageUrl(product.images[0], { width: 400 })}
                   alt={product.name}
                   className="w-48 object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300"
                   loading="lazy"

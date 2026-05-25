@@ -3,6 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 
 import { Icon } from '../../components/ui/Icon';
 import { Pagination } from '../../components/ui/Pagination';
+import { getImageUrl } from '../../utils/image';
 import { CustomSelect } from '../../components/ui/CustomSelect';
 import { searchService, type SearchResult } from '../../services/search';
 import { productService } from '../../services/product';
@@ -372,7 +373,7 @@ const SearchProductCard: React.FC<{ item: SearchResult }> = ({ item }) => {
         <img
           alt={item.name}
           className="w-full h-full object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
-          src={item.image || '/placeholder.png'}
+          src={getImageUrl(item.image, { width: 400 }) || '/placeholder.png'}
           loading="lazy"
         />
       </div>

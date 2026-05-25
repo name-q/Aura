@@ -5,6 +5,7 @@ import { Icon } from '../../components/ui/Icon';
 import { Button } from '../../components/ui/Button';
 import { toast } from '../../components/ui/Toast';
 import { useCartStore } from '../../stores/cart';
+import { getImageUrl } from '../../utils/image';
 import { useUserStore } from '../../stores/user';
 import { addressService } from '../../services/address';
 import { balanceService } from '../../services/balance';
@@ -187,7 +188,7 @@ const CheckoutPage: React.FC = () => {
               {orderItems.map((item) => (
                 <div key={item.id} className="flex items-center gap-4 py-3 border-b border-surface-variant last:border-b-0">
                   <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0">
-                    <img src={item.image || ''} alt={item.name || ''} className="w-full h-full object-cover mix-blend-multiply p-1" />
+                    <img src={getImageUrl(item.image, { width: 400 }) || ''} alt={item.name || ''} className="w-full h-full object-cover mix-blend-multiply p-1" />
                   </div>
                   <div className="flex-grow">
                     <h4 className="font-label-sm text-label-sm text-primary">{item.name || ''}</h4>

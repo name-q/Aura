@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { getImageUrl } from '../../../utils/image';
 
 interface BannerItem {
   id: string;
@@ -53,7 +54,7 @@ const BannerRenderer: React.FC<Props> = ({ config }) => {
   const content = (
     <div className="relative w-full h-[320px] md:h-[420px] overflow-hidden">
       <img
-        src={currentItem.image}
+        src={getImageUrl(currentItem.image)}
         alt={currentItem.title}
         className="w-full h-full object-cover transition-opacity duration-500"
       />

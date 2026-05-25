@@ -12,6 +12,7 @@ import { orderService, type OrderData } from '../../../services/order';
 import RefundView from './RefundView';
 import ShippingView from './ShippingView';
 import VoucherUploadSection from './VoucherUploadSection';
+import { getImageUrl } from '../../../utils/image';
 
 const statusLabelMap: Record<string, string> = {
   PENDING_PAYMENT: '待付款',
@@ -359,7 +360,7 @@ const OrderDetailPage: React.FC = () => {
                 >
                   <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0 overflow-hidden">
                     {item.image ? (
-                      <img src={item.image} alt={item.productName} className="w-full h-full object-cover rounded" />
+                      <img src={getImageUrl(item.image, { width: 400 })} alt={item.productName} className="w-full h-full object-cover rounded" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
                         <Icon name="inventory_2" size={20} className="text-outline" />

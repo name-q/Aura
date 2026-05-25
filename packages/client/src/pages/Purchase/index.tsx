@@ -4,6 +4,7 @@ import { Icon } from '../../components/ui/Icon';
 import { Tabs } from '../../components/ui/Tabs';
 import { orderService, OrderData } from '../../services/order';
 import { toast } from '../../components/ui/Toast';
+import { getImageUrl } from '../../utils/image';
 
 const tabItems = [
   { key: 'all', label: '全部' },
@@ -152,7 +153,7 @@ const PurchasePage: React.FC = () => {
                   <div key={item.id} className="p-6 flex items-center gap-6">
                     <div className="w-20 h-20 bg-surface-container-low rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
                       {item.image ? (
-                        <img src={item.image} alt={item.productName} className="w-full h-full object-cover" />
+                        <img src={getImageUrl(item.image, { width: 400 })} alt={item.productName} className="w-full h-full object-cover" />
                       ) : (
                         <Icon name="inventory_2" size={28} className="text-outline" />
                       )}

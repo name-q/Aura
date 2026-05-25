@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Category } from '../../types';
+import { getImageUrl } from '../../utils/image';
 
 interface CategoryGroupProps {
   category: Category;
@@ -32,7 +33,7 @@ const CategoryGroup: React.FC<CategoryGroupProps> = ({ category }) => {
                 {child.image ? (
                   <div className="w-12 h-12 rounded-lg overflow-hidden bg-surface-container flex-shrink-0">
                     <img
-                      src={child.image}
+                      src={getImageUrl(child.image, { width: 400 })}
                       alt={child.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />

@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from '../../../components/ui/Icon';
 import { Tag } from '../../../components/ui/Tag';
 import { Button } from '../../../components/ui/Button';
+import { getImageUrl } from '../../../utils/image';
 
 interface RefundInfo {
   status: 'pending' | 'approved' | 'rejected';
@@ -101,7 +102,7 @@ const RefundView: React.FC<RefundViewProps> = ({ refund, orderItems }) => {
                 <div className="w-20 h-24 bg-surface-container-low rounded flex-shrink-0 overflow-hidden relative">
                   {item.image ? (
                     <img
-                      src={item.image}
+                      src={getImageUrl(item.image, { width: 400 })}
                       alt={item.name}
                       className="w-full h-full object-cover"
                     />

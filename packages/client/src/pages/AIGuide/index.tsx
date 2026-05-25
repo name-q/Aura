@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import api from '../../services/api';
+import { getImageUrl } from '../../utils/image';
 
 interface Product {
   id: string;
@@ -108,7 +109,7 @@ const AIGuidePage: React.FC = () => {
                               <img
                                 alt={product.name}
                                 className="w-full h-full object-contain mix-blend-multiply"
-                                src={product.image}
+                                src={getImageUrl(product.image, { width: 400 })}
                               />
                             ) : (
                               <Icon name="image" size={64} className="text-outline" />

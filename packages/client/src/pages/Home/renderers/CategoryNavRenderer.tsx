@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { LucideIcon } from '../../../components/ui/LucideIcon';
+import { getImageUrl } from '../../../utils/image';
 
 interface CategoryNavItem {
   id: string;
@@ -54,7 +55,7 @@ const CategoryNavRenderer: React.FC<Props> = ({ config }) => {
           >
             {style === 'image' && item.image ? (
               <img
-                src={item.image}
+                src={getImageUrl(item.image, { width: 400 })}
                 alt={item.name}
                 className="w-12 h-12 rounded-full object-cover group-hover:scale-105 transition-transform"
               />
