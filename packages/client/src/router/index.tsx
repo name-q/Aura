@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import AuthLayout from '../components/layout/AuthLayout';
+import AuthGuard from '../components/AuthGuard';
 import MainLayout from '../layouts/MainLayout';
 import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
@@ -48,6 +49,14 @@ const withSuspense = (Component: React.LazyExoticComponent<React.ComponentType>)
   </Suspense>
 );
 
+const withAuth = (Component: React.LazyExoticComponent<React.ComponentType>) => (
+  <AuthGuard>
+    <Suspense fallback={<Loading />}>
+      <Component />
+    </Suspense>
+  </AuthGuard>
+);
+
 const router = createBrowserRouter([
   // Preview page - standalone, no layout (for admin iframe embedding)
   {
@@ -57,19 +66,19 @@ const router = createBrowserRouter([
   // Payment status pages - standalone, no layout (transactional screens)
   {
     path: '/payment/success',
-    element: withSuspense(PaymentSuccess),
+    element: withAuth(PaymentSuccess),
   },
   {
     path: '/payment/failed',
-    element: withSuspense(PaymentFailed),
+    element: withAuth(PaymentFailed),
   },
   {
     path: '/payment/pending',
-    element: withSuspense(PaymentPending),
+    element: withAuth(PaymentPending),
   },
   {
     path: '/payment/upload-voucher',
-    element: withSuspense(UploadVoucher),
+    element: withAuth(UploadVoucher),
   },
   // Auth pages with minimal layout
   {
@@ -86,18 +95,31 @@ const router = createBrowserRouter([
     path: '/',
     element: <MainLayout />,
     children: [
+      // Public: 首页和静态页面无需登录
       { index: true, element: withSuspense(Home) },
-      { path: 'categories', element: withSuspense(Categories) },
-      { path: 'search', element: withSuspense(Search) },
-      { path: 'product/:id', element: withSuspense(ProductDetail) },
-      { path: 'cart', element: withSuspense(Cart) },
-      { path: 'checkout', element: withSuspense(Checkout) },
-      { path: 'purchase', element: withSuspense(Purchase) },
-      { path: 'ai-guide', element: withSuspense(AiGuide) },
-      { path: 'notifications', element: withSuspense(Notification) },
+      { path: 'privacy', element: withSuspense(StaticPage) },
+      { path: 'terms', element: withSuspense(StaticPage) },
+      { path: 'about', element: withSuspense(StaticPage) },
+      { path: 'careers', element: withSuspense(StaticPage) },
+      { path: 'contact', element: withSuspense(StaticPage) },
+      { path: 'disclaimer', element: withSuspense(StaticPage) },
+      { path: 'support', element: withSuspense(StaticPage) },
+      { path: 'logistics', element: withSuspense(StaticPage) },
+      { path: 'help/returns', element: withSuspense(StaticPage) },
+      { path: 'help/faq', element: withSuspense(StaticPage) },
+      { path: 'help/guide', element: withSuspense(StaticPage) },
+      // Protected: 需要登录
+      { path: 'categories', element: withAuth(Categories) },
+      { path: 'search', element: withAuth(Search) },
+      { path: 'product/:id', element: withAuth(ProductDetail) },
+      { path: 'cart', element: withAuth(Cart) },
+      { path: 'checkout', element: withAuth(Checkout) },
+      { path: 'purchase', element: withAuth(Purchase) },
+      { path: 'ai-guide', element: withAuth(AiGuide) },
+      { path: 'notifications', element: withAuth(Notification) },
       {
         path: 'account',
-        element: withSuspense(Account),
+        element: withAuth(Account),
         children: [
           { index: true, element: withSuspense(AccountDashboard) },
           { path: 'profile', element: withSuspense(Profile) },
@@ -113,19 +135,7 @@ const router = createBrowserRouter([
           { path: 'company', element: withSuspense(Company) },
         ],
       },
-      { path: 'order/detail/:id', element: withSuspense(OrderDetail) },
-      // Static pages (footer links)
-      { path: 'privacy', element: withSuspense(StaticPage) },
-      { path: 'terms', element: withSuspense(StaticPage) },
-      { path: 'about', element: withSuspense(StaticPage) },
-      { path: 'careers', element: withSuspense(StaticPage) },
-      { path: 'contact', element: withSuspense(StaticPage) },
-      { path: 'disclaimer', element: withSuspense(StaticPage) },
-      { path: 'support', element: withSuspense(StaticPage) },
-      { path: 'logistics', element: withSuspense(StaticPage) },
-      { path: 'help/returns', element: withSuspense(StaticPage) },
-      { path: 'help/faq', element: withSuspense(StaticPage) },
-      { path: 'help/guide', element: withSuspense(StaticPage) },
+      { path: 'order/detail/:id', element: withAuth(OrderDetail) },
     ],
   },
 ]);

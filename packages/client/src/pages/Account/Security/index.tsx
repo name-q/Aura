@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
 import { Icon } from '../../../components/ui/Icon';
 import { Input } from '../../../components/ui/Input';
 import { Button } from '../../../components/ui/Button';
@@ -6,8 +8,12 @@ import { Modal } from '../../../components/ui/Modal';
 import { toast } from '../../../components/ui/Toast';
 import api from '../../../services/api';
 import { profileService } from '../../../services/profile';
+import { useUserStore } from '../../../stores/user';
 
 const SecurityPage: React.FC = () => {
+  const navigate = useNavigate();
+  const logout = useUserStore((state) => state.logout);
+
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -29,6 +35,9 @@ const SecurityPage: React.FC = () => {
   const [emailModalOpen, setEmailModalOpen] = useState(false);
   const [emailForm, setEmailForm] = useState({ email: '', password: '' });
   const [emailSubmitting, setEmailSubmitting] = useState(false);
+
+  // 退出登录确认弹窗
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
   useEffect(() => {
     profileService.getProfile().then((data) => {
@@ -121,6 +130,11 @@ const SecurityPage: React.FC = () => {
     } finally {
       setEmailSubmitting(false);
     }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
   };
 
   const maskPhone = (p: string) => {
@@ -246,6 +260,29 @@ const SecurityPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Logout Section */}
+      <section className="bg-surface-container-lowest p-6 border border-red-200 rounded-lg">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center">
+              <LogOut size={20} className="text-red-500" />
+            </div>
+            <div>
+              <h3 className="font-label-sm text-label-sm text-red-600">退出登录</h3>
+              <p className="font-caption text-caption text-on-surface-variant">
+                退出当前账号，需要重新登录才能使用
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => setLogoutModalOpen(true)}
+            className="px-4 py-2 bg-red-500 text-white rounded font-label-sm text-label-sm hover:bg-red-600 transition-colors"
+          >
+            退出登录
+          </button>
+        </div>
+      </section>
+
       {/* Phone Change Modal */}
       <Modal
         open={phoneModalOpen}
@@ -296,6 +333,26 @@ const SecurityPage: React.FC = () => {
           <div className="flex gap-3 mt-2 justify-end">
             <Button variant="outline" onClick={() => setEmailModalOpen(false)}>取消</Button>
             <Button loading={emailSubmitting} onClick={handleEmailSubmit}>确认更换</Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Logout Confirmation Modal */}
+      <Modal
+        open={logoutModalOpen}
+        onClose={() => setLogoutModalOpen(false)}
+        title="确认退出"
+      >
+        <div className="flex flex-col gap-4 p-2">
+          <p className="text-on-surface-variant">确定要退出登录吗？退出后需要重新登录才能继续使用。</p>
+          <div className="flex gap-3 mt-2 justify-end">
+            <Button variant="outline" onClick={() => setLogoutModalOpen(false)}>取消</Button>
+            <Button
+              onClick={handleLogout}
+              className="!bg-red-500 hover:!bg-red-600 !border-red-500"
+            >
+              确认退出
+            </Button>
           </div>
         </div>
       </Modal>
