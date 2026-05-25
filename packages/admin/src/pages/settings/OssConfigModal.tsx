@@ -46,21 +46,15 @@ const OssConfigModal: React.FC<Props> = ({ open, initialValues, onClose, onSucce
     try {
       const values = await form.validateFields();
       setTesting(true);
-      const res = await testOssConnection(values);
-      const resData = res?.data || res;
-      if (resData?.data?.success || resData?.success) {
-        message.success('连接测试成功');
-      } else {
-        message.error(resData?.message || resData?.data?.message || '连接测试失败');
-      }
+      await testOssConnection(values);
+      message.success('连接测试成功');
     } catch (e: any) {
       if (e.errorFields) return;
-      message.error(e?.response?.data?.message || '连接测试失败');
+      message.error(e?.message || '连接测试失败');
     } finally {
       setTesting(false);
     }
   };
-
   return (
     <Modal
       title="阿里云 OSS 配置"
