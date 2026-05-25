@@ -161,6 +161,7 @@ router.get('/', async (req: Request, res: Response) => {
       salesCount: p.salesCount,
       category: p.category?.name || '',
       categoryId: p.categoryId,
+    tags: p.tags || [],
     }));
 
     // 价格排序（应用层）
@@ -232,6 +233,7 @@ function formatProduct(p: any) {
     salesCount: p.salesCount,
     category: p.category?.name || '',
     categoryId: p.categoryId,
+    tags: p.tags || [],
   };
 }
 

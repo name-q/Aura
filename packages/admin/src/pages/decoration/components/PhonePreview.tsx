@@ -30,6 +30,7 @@ interface PreviewProduct {
   price: string;
   salesCount: number;
   category?: string;
+  tags?: string[];
   brand?: string;
 }
 
@@ -210,7 +211,7 @@ const CategoryGridPreview: React.FC<{ module: CategoryGridModule; mode: PreviewM
             )}
             <div className="preview-bento-label">
               {largeItem.tag && (
-                <span style={{ fontSize: 10, background: "#fff", padding: "2px 6px", borderRadius: 2, marginBottom: 4, display: "inline-block" }}>{largeItem.tag}</span>
+                <span style={{ fontSize: 10, background: "#fff", padding: "2px 6px", borderRadius: 2, marginBottom: 4, display: "inline-block", maxWidth: "max-content" }}>{largeItem.tag}</span>
               )}
               <span className="preview-bento-label-title">{largeItem.title}</span>
               {largeItem.subtitle && (
@@ -342,8 +343,8 @@ const NewArrivalsPreview: React.FC<{ module: NewArrivalsModule; mode: PreviewMod
                   <div style={{ width: '100%', height: '100%', background: '#f5f5f5' }} />
                 )}
               </div>
-              {product.category && (
-                <div className="preview-scroll-card-tag">{product.category}</div>
+              {product.tags && product.tags.length > 0 && (
+                <div className="preview-scroll-card-tag">{product.tags.slice(0, 2).join(" · ")}</div>
               )}
               <div className="preview-scroll-card-name">{product.name}</div>
               <div className="preview-scroll-card-bottom">
@@ -356,7 +357,7 @@ const NewArrivalsPreview: React.FC<{ module: NewArrivalsModule; mode: PreviewMod
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="preview-scroll-card">
               <div className="preview-scroll-card-img" />
-              <div className="preview-scroll-card-tag">分类</div>
+              <div className="preview-scroll-card-tag">标签</div>
               <div className="preview-scroll-card-name">暂无商品</div>
               <div className="preview-scroll-card-bottom">
                 <span className="preview-scroll-card-price">¥0.00</span>
@@ -412,7 +413,7 @@ const ProductGridPreview: React.FC<{ module: ProductGridModule; mode: PreviewMod
                 )}
               </div>
               <div className="preview-product-info">
-                {product.category && <span className="preview-product-cat">{product.category}</span>}
+                {product.tags && product.tags.length > 0 && <span className="preview-product-cat">{product.tags.slice(0, 2).join(" · ")}</span>}
                 <span className="preview-product-name">{product.name}</span>
                 <span className="preview-product-price">¥{Number(product.price).toFixed(2)}</span>
               </div>
@@ -423,7 +424,7 @@ const ProductGridPreview: React.FC<{ module: ProductGridModule; mode: PreviewMod
             <div key={i} className="preview-product-card">
               <div className="preview-product-img" />
               <div className="preview-product-info">
-                <span className="preview-product-cat">分类 · 品牌</span>
+                <span className="preview-product-cat">标签</span>
                 <span className="preview-product-name">暂无商品</span>
                 <span className="preview-product-price">¥0.00</span>
               </div>
@@ -452,7 +453,7 @@ const ProductShowcasePreview: React.FC<{ module: ProductShowcaseModule; mode: Pr
           查看全部 <span className="material-symbols-outlined" style={{ fontSize: 12 }}>arrow_forward</span>
         </span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 10, overflow: 'hidden' }}>
         {loading ? (
           Array.from({ length: displayLimit }).map((_, i) => (
             <div key={i} style={{ cursor: 'pointer' }}>
@@ -463,7 +464,7 @@ const ProductShowcasePreview: React.FC<{ module: ProductShowcaseModule; mode: Pr
           ))
         ) : products.length > 0 ? (
           products.slice(0, displayLimit).map((product) => (
-            <div key={product.id} style={{ cursor: 'pointer' }}>
+            <div key={product.id} style={{ cursor: 'pointer', overflow: 'hidden', minWidth: 0 }}>
               <div style={{ background: '#f9f9f9', borderRadius: 8, aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8, marginBottom: 4, overflow: 'hidden', position: 'relative' }}>
                 {product.images?.[0] ? (
                   <img
@@ -476,7 +477,7 @@ const ProductShowcasePreview: React.FC<{ module: ProductShowcaseModule; mode: Pr
                 )}
               </div>
               <div style={{ fontSize: 10, fontWeight: 400, color: '#000', marginBottom: 1, fontFamily: 'Inter, sans-serif', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{product.name}</div>
-              <div style={{ fontSize: 8, color: '#5e5e5e', marginBottom: 4, fontFamily: 'Inter, sans-serif' }}>{product.category || ''}</div>
+              <div style={{ fontSize: 8, color: '#5e5e5e', marginBottom: 4, fontFamily: 'Inter, sans-serif' }}>{product.tags && product.tags.length > 0 ? product.tags.slice(0, 2).join(" · ") : ""}</div>
               <div style={{ fontSize: 12, fontWeight: 600, color: '#000', fontFamily: 'Manrope, sans-serif' }}>¥{Number(product.price).toFixed(2)}</div>
             </div>
           ))

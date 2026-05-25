@@ -110,7 +110,7 @@ const ProductShowcase: React.FC<Props> = ({ config }) => {
             <h3 className="font-body-md text-body-md text-primary line-clamp-1">
               {product.name}
             </h3>
-            <p className="font-caption text-caption text-secondary mt-1">
+            <p className="font-caption text-caption text-secondary mt-1 truncate">
               {product.tags?.slice(0, 2).join(' · ') || product.description || ''}
             </p>
             <div className="font-h3 text-h3 text-primary mt-2">

@@ -72,7 +72,7 @@ const NewArrivals: React.FC<Props> = ({ config }) => {
           <Link
             key={product.id}
             to={`/product/${product.id}`}
-            className="min-w-[280px] bg-surface-container-lowest rounded-lg border border-outline-variant/50 p-4 hover:shadow-[0_10px_30px_rgba(0,0,0,0.04)] transition-shadow group cursor-pointer flex-shrink-0"
+            className="min-w-[280px] max-w-[280px] bg-surface-container-lowest rounded-lg border border-outline-variant/50 p-4 hover:shadow-[0_10px_30px_rgba(0,0,0,0.04)] transition-shadow group cursor-pointer flex-shrink-0 overflow-hidden"
           >
             <div className="bg-surface rounded aspect-square flex items-center justify-center mb-4 relative overflow-hidden">
               {product.images?.[0] ? (
