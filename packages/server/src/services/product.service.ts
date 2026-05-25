@@ -1,4 +1,6 @@
 import { PrismaClient, ProductStatus, Prisma } from '@prisma/client';
+import { getProducer, TOPICS } from './kafka.js';
+import { logger } from '../utils/logger.js';
 
 const prisma = new PrismaClient();
 
@@ -45,7 +47,7 @@ export interface UpdateProductDto {
   status?: ProductStatus | boolean;
   sort?: number;
   skus?: {
-    id?: string; // 有 id 表示更新已有 SKU，无 id 表示新增
+    id?: string;
     specs: Record<string, string>;
     price: number;
     stock: number;
@@ -61,7 +63,6 @@ export interface UpdateProductDto {
     sort?: number;
     type?: 'MAIN' | 'DETAIL' | 'SKU';
   }[];
-  // 以下字段前端可能传但不属于 Product 模型，忽略即可
   tags?: string[];
   price?: number;
   stock?: number;
@@ -77,7 +78,6 @@ function pickProductFields(data: Record<string, any>) {
   if (data.description !== undefined) allowed.description = data.description;
   if (data.detail !== undefined) allowed.detail = data.detail;
   if (data.status !== undefined) {
-    // 前端可能传布尔值(true=上架, false=下架)，转为枚举
     if (typeof data.status === 'boolean') {
       allowed.status = data.status ? 'ON_SALE' : 'OFF_SALE';
     } else {
@@ -90,10 +90,94 @@ function pickProductFields(data: Record<string, any>) {
   return allowed;
 }
 
-// 判断字符串是否为 cuid 格式（简单判断：25位字母数字开头为c）
 function isCuid(str: string): boolean {
   return /^c[a-z0-9]{24,}$/i.test(str);
 }
+
+// ============ ES 文档构建 ============
+
+/**
+ * 获取分类路径（从当前分类向上遍历到根）
+ */
+async function getCategoryPath(categoryId: string): Promise<{ name: string; path: string[] }> {
+  const path: string[] = [];
+  let currentId: string | null = categoryId;
+  let categoryName = '';
+
+  while (currentId) {
+    const cat: { id: string; name: string; parentId: string | null } | null = await prisma.category.findUnique({
+      where: { id: currentId },
+      select: { id: true, name: true, parentId: true },
+    });
+    if (!cat) break;
+    if (!categoryName) categoryName = cat.name;
+    path.unshift(cat.name);
+    currentId = cat.parentId;
+  }
+
+  return { name: categoryName, path };
+}
+
+/**
+ * 构建 ES 文档数据
+ */
+async function buildESDocument(product: any): Promise<Record<string, unknown>> {
+  const { name: categoryName, path: categoryPath } = await getCategoryPath(product.categoryId);
+
+  const skus = product.skus || [];
+  const activePrices = skus.filter((s: any) => s.status !== false).map((s: any) => s.price);
+  const price = activePrices.length > 0 ? Math.min(...activePrices) : 0;
+  const maxPrice = activePrices.length > 0 ? Math.max(...activePrices) : 0;
+  const stock = skus.reduce((sum: number, s: any) => sum + (s.status !== false ? s.stock : 0), 0);
+
+  const images = product.images || [];
+  const mainImage = images.find((img: any) => img.type === 'MAIN');
+  const image = mainImage?.url || images[0]?.url || '';
+
+  const tags: string[] = Array.isArray(product.tags) ? product.tags : [];
+
+  // suggest 字段：用于搜索建议
+  const suggestInput = [product.name, product.brand, ...tags].filter(Boolean);
+
+  return {
+    id: product.id,
+    name: product.name,
+    brand: product.brand || '',
+    description: product.description || '',
+    tags,
+    categoryId: product.categoryId,
+    categoryName,
+    categoryPath,
+    status: product.status,
+    price,
+    maxPrice,
+    stock,
+    salesCount: product.salesCount || 0,
+    image,
+    createdAt: product.createdAt,
+    updatedAt: product.updatedAt,
+    suggest: { input: suggestInput },
+  };
+}
+
+/**
+ * 发送商品事件到 Kafka（不阻塞主流程）
+ */
+async function emitProductEvent(action: 'INDEX' | 'DELETE', productId: string, data?: Record<string, unknown>): Promise<void> {
+  try {
+    const producer = getProducer();
+    await producer.send(TOPICS.PRODUCT_EVENTS, [
+      {
+        key: productId,
+        value: { action, productId, data },
+      },
+    ]);
+  } catch (err) {
+    logger.error(`[ProductService] Failed to emit ${action} event for product ${productId}: ${(err as Error).message}`);
+  }
+}
+
+// ============ Service ============
 
 export const productService = {
   async list(query: ProductListQuery) {
@@ -143,7 +227,7 @@ export const productService = {
     const { skus, images, categoryId, ...rest } = data;
     const productData = pickProductFields(rest) as any;
 
-    return prisma.product.create({
+    const product = await prisma.product.create({
       data: {
         ...productData,
         status: productData.status || 'DRAFT',
@@ -177,6 +261,12 @@ export const productService = {
         images: true,
       },
     });
+
+    // 发送 INDEX 事件
+    const esDoc = await buildESDocument(product);
+    emitProductEvent('INDEX', product.id, esDoc);
+
+    return product;
   },
 
   async update(id: string, data: UpdateProductDto) {
@@ -192,12 +282,12 @@ export const productService = {
       },
     });
 
-    // 2. SKU 更新：diff 策略（不暴力删除）
+    // 2. SKU 更新：diff 策略
     if (skus) {
       await this.updateSkus(id, skus);
     }
 
-    // 3. 图片更新：图片无外键引用，可以安全删除重建
+    // 3. 图片更新
     if (images) {
       await prisma.productImage.deleteMany({ where: { productId: id } });
       if (images.length > 0) {
@@ -212,31 +302,29 @@ export const productService = {
       }
     }
 
-    return this.getById(id);
+    const updated = await this.getById(id);
+
+    // 发送 INDEX 事件
+    if (updated) {
+      const esDoc = await buildESDocument(updated);
+      emitProductEvent('INDEX', id, esDoc);
+    }
+
+    return updated;
   },
 
-  /**
-   * SKU diff 更新策略：
-   * - 前端传的 SKU 有合法 id → 更新已有 SKU
-   * - 前端传的 SKU 无 id 或 id 不是 cuid → 新增 SKU
-   * - 数据库中有但前端没传的 SKU → 检查是否被订单引用
-   *   - 未被引用：物理删除
-   *   - 已被引用：软下架（status: false）
-   */
   async updateSkus(
     productId: string,
     incomingSkus: UpdateProductDto['skus']
   ) {
     if (!incomingSkus) return;
 
-    // 获取当前数据库中的 SKU
     const existingSkus = await prisma.productSku.findMany({
       where: { productId },
       select: { id: true },
     });
     const existingIds = new Set(existingSkus.map((s) => s.id));
 
-    // 分类：更新 vs 新增
     const toUpdate: typeof incomingSkus = [];
     const toCreate: typeof incomingSkus = [];
 
@@ -248,7 +336,6 @@ export const productService = {
       }
     }
 
-    // 找出需要移除的 SKU（数据库有但前端没传的）
     const incomingIds = new Set(
       incomingSkus.filter((s) => s.id && isCuid(s.id)).map((s) => s.id!)
     );
@@ -256,10 +343,8 @@ export const productService = {
       .filter((s) => !incomingIds.has(s.id))
       .map((s) => s.id);
 
-    // 执行更新
     const operations: Prisma.PrismaPromise<any>[] = [];
 
-    // 更新已有 SKU
     for (const sku of toUpdate) {
       operations.push(
         prisma.productSku.update({
@@ -279,7 +364,6 @@ export const productService = {
       );
     }
 
-    // 新增 SKU
     if (toCreate.length > 0) {
       operations.push(
         prisma.productSku.createMany({
@@ -299,9 +383,7 @@ export const productService = {
       );
     }
 
-    // 处理需要移除的 SKU
     if (toRemoveIds.length > 0) {
-      // 查询哪些 SKU 被订单引用
       const referencedSkus = await prisma.orderItem.findMany({
         where: { skuId: { in: toRemoveIds } },
         select: { skuId: true },
@@ -311,7 +393,6 @@ export const productService = {
       const canDelete = toRemoveIds.filter((id) => !referencedIds.has(id));
       const mustSoftDelete = toRemoveIds.filter((id) => referencedIds.has(id));
 
-      // 物理删除未被引用的 SKU（先清理购物车引用）
       if (canDelete.length > 0) {
         operations.push(
           prisma.cart.deleteMany({ where: { skuId: { in: canDelete } } })
@@ -321,7 +402,6 @@ export const productService = {
         );
       }
 
-      // 软下架已被引用的 SKU
       if (mustSoftDelete.length > 0) {
         operations.push(
           prisma.productSku.updateMany({
@@ -329,40 +409,70 @@ export const productService = {
             data: { status: false },
           })
         );
-        // 清理这些 SKU 的购物车条目（已下架不应留在购物车）
         operations.push(
           prisma.cart.deleteMany({ where: { skuId: { in: mustSoftDelete } } })
         );
       }
     }
 
-    // 事务执行所有操作
     if (operations.length > 0) {
       await prisma.$transaction(operations);
     }
   },
 
   async delete(id: string) {
-    return prisma.product.delete({ where: { id } });
+    const result = await prisma.product.delete({ where: { id } });
+
+    // 发送 DELETE 事件
+    emitProductEvent('DELETE', id);
+
+    return result;
   },
 
   async batchUpdateStatus(ids: string[], status: ProductStatus) {
-    return prisma.product.updateMany({
+    const result = await prisma.product.updateMany({
       where: { id: { in: ids } },
       data: { status },
     });
+
+    // 批量发送事件：获取更新后的商品数据
+    for (const id of ids) {
+      try {
+        const product = await prisma.product.findUnique({
+          where: { id },
+          include: {
+            category: { select: { id: true, name: true } },
+            skus: true,
+            images: { orderBy: { sort: 'asc' } },
+          },
+        });
+        if (product) {
+          const esDoc = await buildESDocument(product);
+          emitProductEvent('INDEX', id, esDoc);
+        }
+      } catch (err) {
+        logger.error(`[ProductService] Failed to emit event for batch status update, product ${id}: ${(err as Error).message}`);
+      }
+    }
+
+    return result;
   },
 
   async updateSkuTaxRate(productId: string, skuId: string, taxRate: number) {
-    // 确认 SKU 属于该商品
     const sku = await prisma.productSku.findFirst({
       where: { id: skuId, productId },
     });
     if (!sku) return null;
 
-    return prisma.productSku.update({
+    const updated = await prisma.productSku.update({
       where: { id: skuId },
       data: { taxRate },
     });
+
+    // SKU 税率变更不影响 ES 文档，无需发事件
+    return updated;
   },
 };
+
+// 导出 buildESDocument 供 reindex 使用
+export { buildESDocument };

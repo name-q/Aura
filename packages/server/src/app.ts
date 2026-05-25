@@ -11,7 +11,8 @@ import { logger } from './utils/logger.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import apiRouter from './routes/index.js';
 import { checkESHealth, ensureIndex } from './services/elasticsearch.js';
-import { initKafka, shutdownKafka, checkKafkaHealth } from './services/kafka.js';
+import { initKafka, shutdownKafka, checkKafkaHealth, registerConsumer } from './services/kafka.js';
+import { SearchSyncConsumer } from './consumers/search-sync.consumer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -52,7 +53,6 @@ async function initInfrastructure() {
     const esHealthy = await checkESHealth();
     if (esHealthy) {
       logger.info('✅ Elasticsearch connected');
-      // 确保索引存在
       await ensureIndex();
     } else {
       logger.warn('⚠️  Elasticsearch not healthy, some features may be unavailable');
@@ -67,8 +67,14 @@ async function initInfrastructure() {
     const kafkaHealthy = await checkKafkaHealth();
     if (kafkaHealthy) {
       logger.info('✅ Kafka connected');
+
+      // 启动 SearchSyncConsumer
+      const searchSyncConsumer = new SearchSyncConsumer();
+      registerConsumer(searchSyncConsumer);
+      await searchSyncConsumer.start();
+      logger.info('✅ SearchSyncConsumer started');
     } else {
-      logger.warn('⚠️  Kafka not healthy, some features may be unavailable');
+      logger.warn('⚠️  Kafka not healthy, consumers will not start');
     }
   } catch (err) {
     logger.warn(`⚠️  Kafka connection failed: ${(err as Error).message}`);
