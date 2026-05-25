@@ -21,7 +21,7 @@ const navItems = [
 export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const totalCount = useCartStore((s) => s.totalCount);
+  const totalCount = useCartStore((s) => (Array.isArray(s.items) ? s.items : []).reduce((sum, i) => sum + (i.quantity || 0), 0));
   const [unreadCount, setUnreadCount] = useState(0);
 
   const fetchUnreadCount = useCallback(async () => {
@@ -100,7 +100,7 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
             className="text-black p-2 hover:bg-gray-50 rounded-full transition-all duration-200 ease-in-out flex items-center justify-center"
             aria-label="购物车"
           >
-            <Badge count={totalCount()}>
+            <Badge count={totalCount}>
               <Icon name="shopping_cart" />
             </Badge>
           </Link>

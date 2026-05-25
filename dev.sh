@@ -45,6 +45,19 @@ if [ $RETRY -lt $MAX_RETRIES ]; then
 fi
 echo ""
 
+# 检查 ES 索引是否有数据，为空则自动同步
+echo -e "${CYAN}🔍 检查 ES 商品索引...${NC}"
+ES_COUNT=$(curl -s "http://localhost:9200/aura_products/_count" 2>/dev/null | grep -o '"count":[0-9]*' | grep -o '[0-9]*' || echo "0")
+if [ "$ES_COUNT" = "0" ] || [ -z "$ES_COUNT" ]; then
+  echo -e "${YELLOW}⚠️  ES 索引为空，执行全量同步...${NC}"
+  cd packages/server
+  DATABASE_URL="postgresql://postgres:postgres@localhost:5433/aura_shop" npx tsx scripts/sync-products-to-es.ts 2>/dev/null && echo -e "${GREEN}✅ ES 商品数据同步完成${NC}" || echo -e "${YELLOW}⚠️  ES 同步失败，不影响启动${NC}"
+  cd "$PROJECT_DIR"
+else
+  echo -e "${GREEN}✅ ES 索引已有 ${ES_COUNT} 条数据${NC}"
+fi
+echo ""
+
 cleanup() {
   echo -e "\n${YELLOW}⏹  正在停止所有服务...${NC}"
   kill $(jobs -p) 2>/dev/null
