@@ -68,15 +68,10 @@ const SmsConfigModal: React.FC<Props> = ({ open, initialValues, onClose, onSucce
     }
     setTesting(true);
     try {
-      const res = await testSmsSend(testPhone);
-      const resData = res?.data || res;
-      if (resData?.code === 0 || resData?.data?.success || resData?.success) {
-        message.success('测试短信已发送至 ' + testPhone);
-      } else {
-        message.error(resData?.message || resData?.data?.message || '测试发送失败');
-      }
+      await testSmsSend(testPhone);
+      message.success('测试短信已发送至 ' + testPhone);
     } catch (e: any) {
-      message.error(e?.response?.data?.message || '测试发送失败');
+      message.error(e?.message || '测试发送失败');
     } finally {
       setTesting(false);
     }
