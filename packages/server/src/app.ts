@@ -10,6 +10,8 @@ import { config } from './config/index.js';
 import { logger } from './utils/logger.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import apiRouter from './routes/index.js';
+import { checkESHealth, ensureIndex } from './services/elasticsearch.js';
+import { initKafka, shutdownKafka, checkKafkaHealth } from './services/kafka.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -39,6 +41,45 @@ app.use(errorHandler);
 // Start server
 app.listen(config.port, () => {
   logger.info(`🚀 Aura Server running on port ${config.port} (${config.nodeEnv})`);
+
+  // 异步连接 ES + Kafka（不阻塞启动）
+  initInfrastructure();
+});
+
+async function initInfrastructure() {
+  // Elasticsearch
+  try {
+    const esHealthy = await checkESHealth();
+    if (esHealthy) {
+      logger.info('✅ Elasticsearch connected');
+      // 确保索引存在
+      await ensureIndex();
+    } else {
+      logger.warn('⚠️  Elasticsearch not healthy, some features may be unavailable');
+    }
+  } catch (err) {
+    logger.warn(`⚠️  Elasticsearch connection failed: ${(err as Error).message}`);
+  }
+
+  // Kafka Producer
+  try {
+    await initKafka();
+    const kafkaHealthy = await checkKafkaHealth();
+    if (kafkaHealthy) {
+      logger.info('✅ Kafka connected');
+    } else {
+      logger.warn('⚠️  Kafka not healthy, some features may be unavailable');
+    }
+  } catch (err) {
+    logger.warn(`⚠️  Kafka connection failed: ${(err as Error).message}`);
+  }
+}
+
+// 优雅关闭
+process.on('SIGTERM', async () => {
+  logger.info('SIGTERM received, shutting down...');
+  await shutdownKafka();
+  process.exit(0);
 });
 
 export default app;
