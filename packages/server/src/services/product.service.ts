@@ -1,6 +1,7 @@
 import { PrismaClient, ProductStatus, Prisma } from '@prisma/client';
 import { getProducer, TOPICS } from './kafka.js';
 import { logger } from '../utils/logger.js';
+import { tryDeleteOssObject, tryBatchDeleteOssObjects } from './oss.service.js';
 
 const prisma = new PrismaClient();
 
@@ -177,6 +178,35 @@ async function emitProductEvent(action: 'INDEX' | 'DELETE', productId: string, d
   }
 }
 
+/**
+ * 收集商品关联的所有图片 URL（用于删除时清理 OSS）
+ */
+function collectProductImageUrls(product: any): string[] {
+  const urls: string[] = [];
+
+  // ProductImage 表中的图片
+  if (product.images) {
+    for (const img of product.images) {
+      if (img.url) urls.push(img.url);
+    }
+  }
+
+  // SKU 图片
+  if (product.skus) {
+    for (const sku of product.skus) {
+      if (sku.image) urls.push(sku.image);
+      // SKU 多图
+      if (Array.isArray(sku.images)) {
+        for (const imgUrl of sku.images) {
+          if (imgUrl) urls.push(imgUrl);
+        }
+      }
+    }
+  }
+
+  return urls;
+}
+
 // ============ Service ============
 
 export const productService = {
@@ -287,8 +317,20 @@ export const productService = {
       await this.updateSkus(id, skus);
     }
 
-    // 3. 图片更新
+    // 3. 图片更新：删除旧图 OSS 对象
     if (images) {
+      // 获取旧图片列表
+      const oldImages = await prisma.productImage.findMany({
+        where: { productId: id },
+        select: { url: true },
+      });
+      const oldUrls = oldImages.map((img) => img.url);
+      const newUrls = new Set(images.map((img) => img.url));
+
+      // 找出被移除的图片 URL
+      const removedUrls = oldUrls.filter((url) => !newUrls.has(url));
+
+      // 删除旧图片记录
       await prisma.productImage.deleteMany({ where: { productId: id } });
       if (images.length > 0) {
         await prisma.productImage.createMany({
@@ -299,6 +341,11 @@ export const productService = {
             type: img.type || 'MAIN',
           })),
         });
+      }
+
+      // 异步清理被移除图片的 OSS 对象
+      if (removedUrls.length > 0) {
+        tryBatchDeleteOssObjects(removedUrls);
       }
     }
 
@@ -321,15 +368,15 @@ export const productService = {
 
     const existingSkus = await prisma.productSku.findMany({
       where: { productId },
-      select: { id: true },
+      select: { id: true, image: true, images: true },
     });
-    const existingIds = new Set(existingSkus.map((s) => s.id));
+    const existingMap = new Map(existingSkus.map((s) => [s.id, s]));
 
     const toUpdate: typeof incomingSkus = [];
     const toCreate: typeof incomingSkus = [];
 
     for (const sku of incomingSkus) {
-      if (sku.id && isCuid(sku.id) && existingIds.has(sku.id)) {
+      if (sku.id && isCuid(sku.id) && existingMap.has(sku.id)) {
         toUpdate.push(sku);
       } else {
         toCreate.push(sku);
@@ -342,6 +389,43 @@ export const productService = {
     const toRemoveIds = existingSkus
       .filter((s) => !incomingIds.has(s.id))
       .map((s) => s.id);
+
+    // 收集需要删除的 OSS 图片
+    const ossUrlsToDelete: string[] = [];
+
+    // 被删除的 SKU 的图片
+    for (const removeId of toRemoveIds) {
+      const oldSku = existingMap.get(removeId);
+      if (oldSku) {
+        if (oldSku.image) ossUrlsToDelete.push(oldSku.image);
+        if (Array.isArray(oldSku.images)) {
+          for (const imgUrl of oldSku.images as string[]) {
+            if (imgUrl) ossUrlsToDelete.push(imgUrl);
+          }
+        }
+      }
+    }
+
+    // 被更新的 SKU：检查图片是否被替换
+    for (const sku of toUpdate) {
+      const oldSku = existingMap.get(sku.id!);
+      if (oldSku) {
+        // 主图替换
+        if (oldSku.image && sku.image !== oldSku.image) {
+          ossUrlsToDelete.push(oldSku.image);
+        }
+        // 多图替换：找出被移除的图片
+        if (Array.isArray(oldSku.images)) {
+          const oldImgs = oldSku.images as string[];
+          const newImgs = new Set(sku.images || []);
+          for (const oldImg of oldImgs) {
+            if (oldImg && !newImgs.has(oldImg)) {
+              ossUrlsToDelete.push(oldImg);
+            }
+          }
+        }
+      }
+    }
 
     const operations: Prisma.PrismaPromise<any>[] = [];
 
@@ -418,9 +502,31 @@ export const productService = {
     if (operations.length > 0) {
       await prisma.$transaction(operations);
     }
+
+    // 异步清理被替换/删除的 SKU 图片 OSS 对象
+    if (ossUrlsToDelete.length > 0) {
+      tryBatchDeleteOssObjects(ossUrlsToDelete);
+    }
   },
 
   async delete(id: string) {
+    // 先获取商品完整数据，收集所有图片 URL
+    const product = await prisma.product.findUnique({
+      where: { id },
+      include: {
+        images: true,
+        skus: true,
+      },
+    });
+
+    if (product) {
+      const imageUrls = collectProductImageUrls(product);
+      // 异步清理 OSS 对象
+      if (imageUrls.length > 0) {
+        tryBatchDeleteOssObjects(imageUrls);
+      }
+    }
+
     const result = await prisma.product.delete({ where: { id } });
 
     // 发送 DELETE 事件

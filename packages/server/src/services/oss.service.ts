@@ -1,5 +1,6 @@
 import OSS from 'ali-oss';
 import { settingService } from './setting.service.js';
+import { logger } from '../utils/logger.js';
 
 export interface OssConfig {
   accessKeyId: string;
@@ -75,6 +76,91 @@ export async function uploadToOss(
 
   const result = await client.put(ossPath, buffer, options);
   return result.url;
+}
+
+/**
+ * 判断 URL 是否为 OSS 地址
+ */
+export function isOssUrl(url: string): boolean {
+  return url.includes('aliyuncs.com');
+}
+
+/**
+ * 从 OSS URL 中提取 ossKey（对象路径）
+ * 例如: https://bucket.oss-cn-hangzhou.aliyuncs.com/uploads/xxx.jpg -> uploads/xxx.jpg
+ */
+export function extractOssKeyFromUrl(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    // 去掉开头的 /
+    const key = parsed.pathname.replace(/^\//, '');
+    return key || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 从 OSS 删除对象
+ */
+export async function deleteFromOss(config: OssConfig, ossKey: string): Promise<void> {
+  try {
+    const client = createOssClient(config);
+    await client.delete(ossKey);
+    logger.info(`[OSS] Deleted: ${ossKey}`);
+  } catch (err) {
+    logger.error(`[OSS] Failed to delete ${ossKey}: ${(err as Error).message}`);
+    // 不抛出异常，OSS 删除失败不应阻塞业务流程
+  }
+}
+
+/**
+ * 批量从 OSS 删除对象
+ */
+export async function batchDeleteFromOss(config: OssConfig, ossKeys: string[]): Promise<void> {
+  if (ossKeys.length === 0) return;
+  try {
+    const client = createOssClient(config);
+    await client.deleteMulti(ossKeys, { quiet: true });
+    logger.info(`[OSS] Batch deleted ${ossKeys.length} objects`);
+  } catch (err) {
+    logger.error(`[OSS] Batch delete failed: ${(err as Error).message}`);
+  }
+}
+
+/**
+ * 尝试删除 URL 对应的 OSS 对象（如果是 OSS 地址）
+ * 便捷方法：自动判断是否 OSS 地址，是则删除
+ */
+export async function tryDeleteOssObject(url: string): Promise<void> {
+  if (!isOssUrl(url)) return;
+
+  const config = await getOssConfig();
+  if (!config) return;
+
+  const ossKey = extractOssKeyFromUrl(url);
+  if (!ossKey) return;
+
+  await deleteFromOss(config, ossKey);
+}
+
+/**
+ * 批量尝试删除 URL 对应的 OSS 对象
+ */
+export async function tryBatchDeleteOssObjects(urls: string[]): Promise<void> {
+  const ossUrls = urls.filter(isOssUrl);
+  if (ossUrls.length === 0) return;
+
+  const config = await getOssConfig();
+  if (!config) return;
+
+  const ossKeys = ossUrls
+    .map(extractOssKeyFromUrl)
+    .filter((key): key is string => key !== null);
+
+  if (ossKeys.length === 0) return;
+
+  await batchDeleteFromOss(config, ossKeys);
 }
 
 /**

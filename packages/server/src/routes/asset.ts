@@ -8,21 +8,28 @@ import { PrismaClient } from '@prisma/client';
 import { authenticate, authorize } from '../middlewares/auth.js';
 import { success, paginated, fail } from '../utils/response.js';
 import { qs, qn } from '../utils/query.js';
+import {
+  getOssConfig,
+  uploadToOss,
+  isOssUrl,
+  extractOssKeyFromUrl,
+  deleteFromOss,
+  batchDeleteFromOss,
+} from '../services/oss.service.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const prisma = new PrismaClient();
 const router = Router();
 
-// 素材上传目录
+// 素材上传目录（本地模式）
 const assetUploadDir = path.resolve(__dirname, '../../uploads/assets');
 if (!fs.existsSync(assetUploadDir)) {
   fs.mkdirSync(assetUploadDir, { recursive: true });
 }
 
-// 磁盘存储
-const storage = multer.diskStorage({
+// 磁盘存储（本地模式）
+const diskStorage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    // 按日期分目录
     const dateDir = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const dir = path.join(assetUploadDir, dateDir);
     if (!fs.existsSync(dir)) {
@@ -36,85 +43,174 @@ const storage = multer.diskStorage({
   },
 });
 
-const upload = multer({
-  storage,
-  limits: { fileSize: 20 * 1024 * 1024 }, // 20MB
-  fileFilter: (_req, file, cb) => {
-    const allowed = /\.(jpg|jpeg|png|gif|webp|svg|pdf|mp4|mp3|doc|docx|xls|xlsx|ppt|pptx|zip)$/i;
-    if (allowed.test(path.extname(file.originalname))) {
-      cb(null, true);
-    } else {
-      cb(new Error('不支持的文件格式'));
-    }
-  },
-});
+// 内存存储（OSS 模式）
+const memoryStorage = multer.memoryStorage();
+
+const fileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const allowed = /\.(jpg|jpeg|png|gif|webp|svg|pdf|mp4|mp3|doc|docx|xls|xlsx|ppt|pptx|zip)$/i;
+  if (allowed.test(path.extname(file.originalname))) {
+    cb(null, true);
+  } else {
+    cb(new Error('不支持的文件格式'));
+  }
+};
+
+const limits = { fileSize: 20 * 1024 * 1024 }; // 20MB
+
+const localUpload = multer({ storage: diskStorage, limits, fileFilter });
+const memoryUpload = multer({ storage: memoryStorage, limits, fileFilter });
+
+/**
+ * 生成文件名
+ */
+function generateFilename(originalname: string): string {
+  const dateDir = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const ext = path.extname(originalname);
+  return `assets/${dateDir}/${randomUUID().slice(0, 12)}${ext}`;
+}
 
 router.use(authenticate);
 router.use(authorize('decoration:view'));
 
-// ==================== 文件上传 ====================
+// ==================== 文件上传（OSS 自动切换） ====================
 
-// POST /api/admin/assets/upload - 上传文件（本地存储）
-router.post('/upload', upload.single('file'), async (req: Request, res: Response) => {
+// POST /api/admin/assets/upload - 上传文件
+router.post('/upload', async (req: Request, res: Response) => {
   try {
-    if (!req.file) {
-      return fail(res, '请选择文件', 400);
+    const ossConfig = await getOssConfig();
+
+    if (ossConfig) {
+      // OSS 上传模式
+      memoryUpload.single('file')(req, res, async (err) => {
+        if (err) return fail(res, err.message, 400);
+        if (!req.file) return fail(res, '请选择文件', 400);
+
+        try {
+          const filename = generateFilename(req.file.originalname);
+          const url = await uploadToOss(ossConfig, filename, req.file.buffer, req.file.mimetype);
+          const folderId = qs(req.body.folderId) || null;
+
+          const asset = await prisma.asset.create({
+            data: {
+              name: req.file.originalname,
+              url,
+              ossKey: filename,
+              folderId,
+              size: req.file.size,
+              mimeType: req.file.mimetype,
+            },
+          });
+
+          success(res, asset);
+        } catch (e: any) {
+          fail(res, `OSS 上传失败: ${e.message}`, 500);
+        }
+      });
+    } else {
+      // 本地上传模式
+      localUpload.single('file')(req, res, async (err) => {
+        if (err) return fail(res, err.message, 400);
+        if (!req.file) return fail(res, '请选择文件', 400);
+
+        try {
+          const relativePath = path.relative(path.resolve(__dirname, '../../'), req.file.path).replace(/\\/g, '/');
+          const url = `/${relativePath}`;
+          const folderId = qs(req.body.folderId) || null;
+
+          const asset = await prisma.asset.create({
+            data: {
+              name: req.file.originalname,
+              url,
+              ossKey: relativePath,
+              folderId,
+              size: req.file.size,
+              mimeType: req.file.mimetype,
+            },
+          });
+
+          success(res, asset);
+        } catch (e: any) {
+          fail(res, e.message || '上传失败', 500);
+        }
+      });
     }
-
-    const file = req.file;
-    // 生成相对路径作为 URL
-    const relativePath = path.relative(path.resolve(__dirname, '../../'), file.path).replace(/\\/g, '/');
-    const url = `/${relativePath}`;
-    const folderId = qs(req.body.folderId) || null;
-
-    // 保存到数据库
-    const asset = await prisma.asset.create({
-      data: {
-        name: file.originalname,
-        url,
-        ossKey: relativePath, // 复用字段存储本地相对路径
-        folderId,
-        size: file.size,
-        mimeType: file.mimetype,
-      },
-    });
-
-    success(res, asset);
   } catch (e: any) {
     fail(res, e.message || '上传失败', 500);
   }
 });
 
 // POST /api/admin/assets/upload/batch - 批量上传
-router.post('/upload/batch', upload.array('files', 20), async (req: Request, res: Response) => {
+router.post('/upload/batch', async (req: Request, res: Response) => {
   try {
-    const files = req.files as Express.Multer.File[];
-    if (!files || files.length === 0) {
-      return fail(res, '请选择文件', 400);
-    }
+    const ossConfig = await getOssConfig();
 
-    const folderId = qs(req.body.folderId) || null;
-    const results = [];
+    if (ossConfig) {
+      // OSS 批量上传
+      memoryUpload.array('files', 20)(req, res, async (err) => {
+        if (err) return fail(res, err.message, 400);
+        const files = req.files as Express.Multer.File[];
+        if (!files || files.length === 0) return fail(res, '请选择文件', 400);
 
-    for (const file of files) {
-      const relativePath = path.relative(path.resolve(__dirname, '../../'), file.path).replace(/\\/g, '/');
-      const url = `/${relativePath}`;
+        try {
+          const folderId = qs(req.body.folderId) || null;
+          const results = [];
 
-      const asset = await prisma.asset.create({
-        data: {
-          name: file.originalname,
-          url,
-          ossKey: relativePath,
-          folderId,
-          size: file.size,
-          mimeType: file.mimetype,
-        },
+          for (const file of files) {
+            const filename = generateFilename(file.originalname);
+            const url = await uploadToOss(ossConfig, filename, file.buffer, file.mimetype);
+
+            const asset = await prisma.asset.create({
+              data: {
+                name: file.originalname,
+                url,
+                ossKey: filename,
+                folderId,
+                size: file.size,
+                mimeType: file.mimetype,
+              },
+            });
+            results.push(asset);
+          }
+
+          success(res, results);
+        } catch (e: any) {
+          fail(res, `OSS 上传失败: ${e.message}`, 500);
+        }
       });
+    } else {
+      // 本地批量上传
+      localUpload.array('files', 20)(req, res, async (err) => {
+        if (err) return fail(res, err.message, 400);
+        const files = req.files as Express.Multer.File[];
+        if (!files || files.length === 0) return fail(res, '请选择文件', 400);
 
-      results.push(asset);
+        try {
+          const folderId = qs(req.body.folderId) || null;
+          const results = [];
+
+          for (const file of files) {
+            const relativePath = path.relative(path.resolve(__dirname, '../../'), file.path).replace(/\\/g, '/');
+            const url = `/${relativePath}`;
+
+            const asset = await prisma.asset.create({
+              data: {
+                name: file.originalname,
+                url,
+                ossKey: relativePath,
+                folderId,
+                size: file.size,
+                mimeType: file.mimetype,
+              },
+            });
+            results.push(asset);
+          }
+
+          success(res, results);
+        } catch (e: any) {
+          fail(res, e.message || '上传失败', 500);
+        }
+      });
     }
-
-    success(res, results);
   } catch (e: any) {
     fail(res, e.message || '上传失败', 500);
   }
@@ -181,9 +277,9 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
-// ==================== 素材删除 ====================
+// ==================== 素材删除（支持 OSS） ====================
 
-// DELETE /api/admin/assets/:id - 删除素材（同时删本地文件）
+// DELETE /api/admin/assets/:id - 删除素材
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
@@ -193,14 +289,26 @@ router.delete('/:id', async (req: Request, res: Response) => {
       return fail(res, '素材不存在', 404);
     }
 
-    // 删除本地文件
-    try {
-      const filePath = path.resolve(__dirname, '../../', asset.ossKey);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
+    // 删除存储文件
+    if (isOssUrl(asset.url)) {
+      // OSS 删除
+      const ossConfig = await getOssConfig();
+      if (ossConfig) {
+        const ossKey = extractOssKeyFromUrl(asset.url) || asset.ossKey;
+        if (ossKey) {
+          await deleteFromOss(ossConfig, ossKey);
+        }
       }
-    } catch (e) {
-      console.warn('File delete failed:', e);
+    } else {
+      // 本地文件删除
+      try {
+        const filePath = path.resolve(__dirname, '../../', asset.ossKey);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      } catch (e) {
+        console.warn('File delete failed:', e);
+      }
     }
 
     // 删除数据库记录
@@ -224,8 +332,29 @@ router.post('/batch/delete', async (req: Request, res: Response) => {
       where: { id: { in: ids } },
     });
 
-    // 批量删除本地文件
+    // 分离 OSS 和本地文件
+    const ossKeys: string[] = [];
+    const localAssets: typeof assets = [];
+
     for (const asset of assets) {
+      if (isOssUrl(asset.url)) {
+        const ossKey = extractOssKeyFromUrl(asset.url) || asset.ossKey;
+        if (ossKey) ossKeys.push(ossKey);
+      } else {
+        localAssets.push(asset);
+      }
+    }
+
+    // 批量删除 OSS 对象
+    if (ossKeys.length > 0) {
+      const ossConfig = await getOssConfig();
+      if (ossConfig) {
+        await batchDeleteFromOss(ossConfig, ossKeys);
+      }
+    }
+
+    // 删除本地文件
+    for (const asset of localAssets) {
       try {
         const filePath = path.resolve(__dirname, '../../', asset.ossKey);
         if (fs.existsSync(filePath)) {
@@ -378,14 +507,6 @@ router.put('/:id/move', async (req: Request, res: Response) => {
       return fail(res, '素材不存在', 404);
     }
 
-    // 验证目标文件夹存在
-    if (folderId) {
-      const folder = await prisma.assetFolder.findUnique({ where: { id: folderId } });
-      if (!folder) {
-        return fail(res, '目标文件夹不存在', 404);
-      }
-    }
-
     const updated = await prisma.asset.update({
       where: { id },
       data: { folderId: folderId || null },
@@ -399,42 +520,18 @@ router.put('/:id/move', async (req: Request, res: Response) => {
 
 // ==================== 辅助函数 ====================
 
-interface FolderWithCount {
-  id: string;
-  name: string;
-  parentId: string | null;
-  sort: number;
-  createdAt: Date;
-  updatedAt: Date;
-  _count: { assets: number };
-}
+function buildFolderTree(folders: any[]): any[] {
+  const map = new Map<string, any>();
+  const roots: any[] = [];
 
-interface FolderTreeNode extends Omit<FolderWithCount, '_count'> {
-  assetCount: number;
-  children: FolderTreeNode[];
-}
-
-function buildFolderTree(folders: FolderWithCount[]): FolderTreeNode[] {
-  const map = new Map<string, FolderTreeNode>();
-  const roots: FolderTreeNode[] = [];
-
-  for (const f of folders) {
-    map.set(f.id, {
-      id: f.id,
-      name: f.name,
-      parentId: f.parentId,
-      sort: f.sort,
-      createdAt: f.createdAt,
-      updatedAt: f.updatedAt,
-      assetCount: f._count.assets,
-      children: [],
-    });
+  for (const folder of folders) {
+    map.set(folder.id, { ...folder, children: [] });
   }
 
-  for (const f of folders) {
-    const node = map.get(f.id)!;
-    if (f.parentId && map.has(f.parentId)) {
-      map.get(f.parentId)!.children.push(node);
+  for (const folder of folders) {
+    const node = map.get(folder.id);
+    if (folder.parentId && map.has(folder.parentId)) {
+      map.get(folder.parentId).children.push(node);
     } else {
       roots.push(node);
     }
