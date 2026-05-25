@@ -19,6 +19,12 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 
 MODE=${1:-all}
 
+# 确保 Docker 服务运行
+echo -e "${CYAN}🐳 启动 Docker 服务 (PostgreSQL, Redis, ES, Kafka)...${NC}"
+docker compose up -d
+echo -e "${GREEN}✅ Docker 服务已启动${NC}"
+echo ""
+
 cleanup() {
   echo -e "\n${YELLOW}⏹  正在停止所有服务...${NC}"
   kill $(jobs -p) 2>/dev/null
@@ -63,6 +69,7 @@ case $MODE in
     echo -e "  Server:  http://localhost:3080"
     echo -e "  Admin:   http://localhost:5677"
     echo -e "  Client:  http://localhost:5678"
+    echo -e "  Kibana:  http://localhost:5601"
     echo ""
     echo -e "${YELLOW}按 Ctrl+C 停止所有服务${NC}"
     ;;

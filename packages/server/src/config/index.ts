@@ -22,6 +22,14 @@ export const config = {
     url: process.env.REDIS_URL || 'redis://localhost:6380',
   },
 
+  elasticsearch: {
+    url: process.env.ES_URL || 'http://localhost:9200',
+  },
+
+  kafka: {
+    brokers: (process.env.KAFKA_BROKERS || 'localhost:9092').split(','),
+  },
+
   upload: {
     dir: process.env.UPLOAD_DIR || './uploads',
     maxFileSize: parseInt(process.env.MAX_FILE_SIZE || '10485760', 10),
