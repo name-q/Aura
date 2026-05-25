@@ -1,32 +1,122 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { toast } from '../../components/ui/Toast';
 import api from '../../services/api';
 
 type Step = 1 | 2 | 3;
+type ResetMethod = 'phone' | 'email';
 
 const ForgotPassword: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<Step>(1);
   const [loading, setLoading] = useState(false);
+  const [method, setMethod] = useState<ResetMethod>('phone');
+  const [smsEnabled, setSmsEnabled] = useState(false);
+
+  // Phone method
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
+  const [countdown, setCountdown] = useState(0);
+  const [sendingCode, setSendingCode] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Email method
+  const [email, setEmail] = useState('');
+
+  // Step 2
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+
+  // 获取 SMS 是否启用
+  useEffect(() => {
+    api.get('/client/auth/login-methods')
+      .then((res: any) => {
+        setSmsEnabled(res?.sms === true);
+      })
+      .catch(() => setSmsEnabled(false));
+  }, []);
+
+  // 倒计时
+  useEffect(() => {
+    if (countdown > 0) {
+      timerRef.current = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            if (timerRef.current) clearInterval(timerRef.current);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [countdown]);
+
+  // 发送重置密码验证码
+  const handleSendCode = useCallback(async () => {
+    if (!phone.trim()) {
+      toast.error('请输入手机号');
+      return;
+    }
+    if (!/^1[3-9]\d{9}$/.test(phone.trim())) {
+      toast.error('手机号格式不正确');
+      return;
+    }
+    if (countdown > 0 || sendingCode) return;
+
+    setSendingCode(true);
+    try {
+      await api.post('/client/auth/sms/send-reset', { phone: phone.trim() });
+      toast.success('验证码已发送');
+      setCountdown(60);
+    } catch (err: any) {
+      toast.error(err?.message || '发送失败');
+    } finally {
+      setSendingCode(false);
+    }
+  }, [phone, countdown, sendingCode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (currentStep === 1) {
-      if (!phone.trim()) {
-        toast.error('请输入手机号码');
-        return;
+      if (method === 'phone' && smsEnabled) {
+        if (!phone.trim()) {
+          toast.error('请输入手机号码');
+          return;
+        }
+        if (!/^1[3-9]\d{9}$/.test(phone.trim())) {
+          toast.error('手机号格式不正确');
+          return;
+        }
+        if (!code.trim()) {
+          toast.error('请输入验证码');
+          return;
+        }
+        if (code.trim().length !== 6) {
+          toast.error('验证码为6位数字');
+          return;
+        }
+        setCurrentStep(2);
+      } else {
+        // Email method
+        if (!email.trim()) {
+          toast.error('请输入邮箱');
+          return;
+        }
+        setLoading(true);
+        try {
+          await api.post('/client/auth/forgot-password', { email: email.trim() });
+          toast.success('重置链接已发送到您的邮箱');
+          setCurrentStep(3);
+        } catch (err: any) {
+          toast.error(err?.message || '发送失败');
+        } finally {
+          setLoading(false);
+        }
       }
-      if (!code.trim()) {
-        toast.error('请输入验证码');
-        return;
-      }
-      setCurrentStep(2);
       return;
     }
 
@@ -46,7 +136,7 @@ const ForgotPassword: React.FC = () => {
 
       setLoading(true);
       try {
-        await api.post('/client/auth/forgot-password', {
+        await api.post('/client/auth/reset-password-by-phone', {
           phone: phone.trim(),
           code: code.trim(),
           newPassword,
@@ -108,48 +198,111 @@ const ForgotPassword: React.FC = () => {
         <form className="flex flex-col gap-stack-sm" onSubmit={handleSubmit}>
           {currentStep === 1 && (
             <>
-              {/* Phone Number */}
-              <div className="flex flex-col gap-unit">
-                <label className="font-label-sm text-label-sm text-on-surface" htmlFor="phone">
-                  手机号码
-                </label>
-                <div className="relative flex items-center">
-                  <Icon name="phone_android" size={20} className="absolute left-3 text-on-surface-variant" />
-                  <input
-                    className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 pl-10 pr-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
-                    id="phone"
-                    placeholder="+86 138 0000 0000"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                </div>
-              </div>
-              {/* Verification Code */}
-              <div className="flex flex-col gap-unit">
-                <label className="font-label-sm text-label-sm text-on-surface" htmlFor="code">
-                  验证码
-                </label>
-                <div className="flex gap-2">
-                  <div className="relative flex-grow flex items-center">
-                    <Icon name="lock" size={20} className="absolute left-3 text-on-surface-variant" />
-                    <input
-                      className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 pl-10 pr-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
-                      id="code"
-                      placeholder="请输入6位验证码"
-                      type="text"
-                      value={code}
-                      onChange={(e) => setCode(e.target.value)}
-                    />
-                  </div>
+              {/* Method Tabs - only show when SMS is enabled */}
+              {smsEnabled && (
+                <div className="flex border-b border-surface-variant mb-4">
                   <button
-                    className="bg-surface-bright border border-outline-variant text-primary font-label-sm text-label-sm px-4 rounded hover:bg-surface-container-low transition-colors whitespace-nowrap"
+                    className={`flex-1 pb-3 text-center font-label-sm text-label-sm transition-colors ${
+                      method === 'phone'
+                        ? 'text-primary border-b-2 border-primary'
+                        : 'text-on-surface-variant hover:text-primary'
+                    }`}
+                    onClick={() => setMethod('phone')}
                     type="button"
                   >
-                    发送验证码
+                    手机号验证
+                  </button>
+                  <button
+                    className={`flex-1 pb-3 text-center font-label-sm text-label-sm transition-colors ${
+                      method === 'email'
+                        ? 'text-primary border-b-2 border-primary'
+                        : 'text-on-surface-variant hover:text-primary'
+                    }`}
+                    onClick={() => setMethod('email')}
+                    type="button"
+                  >
+                    邮箱验证
                   </button>
                 </div>
-              </div>
+              )}
+
+              {method === 'phone' && smsEnabled ? (
+                <>
+                  {/* Phone Number */}
+                  <div className="flex flex-col gap-unit">
+                    <label className="font-label-sm text-label-sm text-on-surface" htmlFor="phone">
+                      手机号码
+                    </label>
+                    <div className="relative flex items-center">
+                      <Icon name="phone_android" size={20} className="absolute left-3 text-on-surface-variant" />
+                      <input
+                        className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 pl-10 pr-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
+                        id="phone"
+                        placeholder="请输入手机号"
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  {/* Verification Code */}
+                  <div className="flex flex-col gap-unit">
+                    <label className="font-label-sm text-label-sm text-on-surface" htmlFor="code">
+                      验证码
+                    </label>
+                    <div className="flex gap-2">
+                      <div className="relative flex-grow flex items-center">
+                        <Icon name="lock" size={20} className="absolute left-3 text-on-surface-variant" />
+                        <input
+                          className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 pl-10 pr-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
+                          id="code"
+                          placeholder="请输入6位验证码"
+                          type="text"
+                          maxLength={6}
+                          value={code}
+                          onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                        />
+                      </div>
+                      <button
+                        className={`px-4 py-3 border rounded font-label-sm text-label-sm whitespace-nowrap transition-colors ${
+                          countdown > 0 || sendingCode
+                            ? 'border-outline-variant text-on-surface-variant cursor-not-allowed opacity-60'
+                            : 'border-primary text-primary hover:bg-primary/5 cursor-pointer'
+                        }`}
+                        type="button"
+                        disabled={countdown > 0 || sendingCode}
+                        onClick={handleSendCode}
+                      >
+                        {sendingCode
+                          ? '发送中...'
+                          : countdown > 0
+                            ? `${countdown}s`
+                            : '发送验证码'}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Email */}
+                  <div className="flex flex-col gap-unit">
+                    <label className="font-label-sm text-label-sm text-on-surface" htmlFor="email">
+                      邮箱地址
+                    </label>
+                    <div className="relative flex items-center">
+                      <Icon name="mail" size={20} className="absolute left-3 text-on-surface-variant" />
+                      <input
+                        className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 pl-10 pr-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
+                        id="email"
+                        placeholder="请输入注册邮箱"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
             </>
           )}
 
@@ -162,7 +315,7 @@ const ForgotPassword: React.FC = () => {
                 <input
                   className="w-full bg-surface-container-lowest border border-outline-variant rounded font-body-md text-body-md text-primary py-3 px-3 focus:border-primary focus:ring-0 transition-colors placeholder:text-outline"
                   id="new_password"
-                  placeholder="请输入新密码"
+                  placeholder="请输入新密码（至少6位）"
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -189,9 +342,13 @@ const ForgotPassword: React.FC = () => {
               <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Icon name="check_circle" size={32} className="text-primary" />
               </div>
-              <h3 className="font-h3 text-h3 text-primary mb-2">密码重置成功</h3>
+              <h3 className="font-h3 text-h3 text-primary mb-2">
+                {method === 'phone' ? '密码重置成功' : '邮件已发送'}
+              </h3>
               <p className="font-body-md text-body-md text-on-surface-variant">
-                您的密码已成功重置，请使用新密码登录。
+                {method === 'phone'
+                  ? '您的密码已成功重置，请使用新密码登录。'
+                  : '重置链接已发送到您的邮箱，请查收。'}
               </p>
             </div>
           )}
@@ -203,7 +360,13 @@ const ForgotPassword: React.FC = () => {
               type="submit"
               disabled={loading}
             >
-              {loading ? '处理中...' : currentStep === 1 ? '验证并继续' : '重置密码'}
+              {loading
+                ? '处理中...'
+                : currentStep === 1
+                  ? method === 'email'
+                    ? '发送重置链接'
+                    : '验证并继续'
+                  : '重置密码'}
               {!loading && <Icon name="arrow_forward" size={18} />}
             </button>
           ) : (

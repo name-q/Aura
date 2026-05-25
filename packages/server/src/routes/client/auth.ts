@@ -51,6 +51,21 @@ const smsLoginSchema = z.object({
   phone: z.string().regex(/^1[3-9]\d{9}$/, '手机号格式不正确'),
   code: z.string().length(6, '验证码为6位数字'),
 });
+const registerWithCodeSchema = z.object({
+  enterpriseName: z.string().min(2, '企业名称至少 2 个字符'),
+  contact: z.string().min(2, '联系人姓名至少 2 个字符'),
+  phone: z.string().regex(/^1[3-9]\d{9}$/, '手机号格式不正确'),
+  email: z.string().email('邮箱格式不正确'),
+  password: z.string().min(6, '密码至少 6 位'),
+  smsCode: z.string().length(6, '验证码为6位数字').optional(),
+});
+
+const resetPasswordByPhoneSchema = z.object({
+  phone: z.string().regex(/^1[3-9]\d{9}$/, '手机号格式不正确'),
+  code: z.string().length(6, '验证码为6位数字'),
+  newPassword: z.string().min(6, '密码至少 6 位'),
+});
+
 
 // ==================== Helpers ====================
 
@@ -89,7 +104,7 @@ router.post('/sms/send', async (req: Request, res: Response) => {
     }
 
     const { phone } = parsed.data;
-    const result = await SmsService.sendVerificationCode(phone);
+    const result = await SmsService.sendVerificationCode(phone, 'login');
 
     if (!result.success) {
       return fail(res, result.message);
@@ -118,7 +133,7 @@ router.post('/sms/login', async (req: Request, res: Response) => {
     }
 
     // 校验验证码
-    const verifyResult = await SmsService.verifyCode(phone, code);
+    const verifyResult = await SmsService.verifyCode(phone, code, 'login');
     if (!verifyResult.success) {
       return fail(res, verifyResult.message);
     }
@@ -232,12 +247,24 @@ router.post('/sms/login', async (req: Request, res: Response) => {
 // POST /api/client/auth/register
 router.post('/register', async (req: Request, res: Response) => {
   try {
-    const parsed = registerSchema.safeParse(req.body);
+    const parsed = registerWithCodeSchema.safeParse(req.body);
     if (!parsed.success) {
       return fail(res, parsed.error.errors[0].message);
     }
 
-    const { enterpriseName, contact, phone, email, password } = parsed.data;
+    const { enterpriseName, contact, phone, email, password, smsCode } = parsed.data;
+
+    // 如果 SMS 已启用，校验注册验证码
+    const smsEnabled = await SmsService.isEnabled();
+    if (smsEnabled) {
+      if (!smsCode) {
+        return fail(res, '请输入短信验证码');
+      }
+      const verifyResult = await SmsService.verifyCode(phone, smsCode, 'register');
+      if (!verifyResult.success) {
+        return fail(res, verifyResult.message);
+      }
+    }
 
     // 检查手机号是否已注册
     const existingUser = await prisma.user.findFirst({
@@ -551,6 +578,125 @@ router.put('/profile', clientAuth, async (req: Request, res: Response) => {
     }, '更新成功');
   } catch (e: any) {
     return fail(res, e.message || '更新失败', 500);
+  }
+});
+
+
+// POST /api/client/auth/sms/send-register — 发送注册验证码
+router.post('/sms/send-register', async (req: Request, res: Response) => {
+  try {
+    const parsed = smsSendSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const enabled = await SmsService.isEnabled();
+    if (!enabled) {
+      return fail(res, '短信服务未开启');
+    }
+
+    const { phone } = parsed.data;
+
+    // 检查手机号是否已注册
+    const existingUser = await prisma.user.findFirst({
+      where: { phone },
+    });
+    if (existingUser) {
+      return fail(res, '该手机号已注册');
+    }
+
+    const result = await SmsService.sendVerificationCode(phone, 'register');
+    if (!result.success) {
+      return fail(res, result.message);
+    }
+
+    return success(res, null, result.message);
+  } catch (e: any) {
+    return fail(res, e.message || '发送失败', 500);
+  }
+});
+
+// POST /api/client/auth/sms/send-reset — 发送重置密码验证码
+router.post('/sms/send-reset', async (req: Request, res: Response) => {
+  try {
+    const parsed = smsSendSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const enabled = await SmsService.isEnabled();
+    if (!enabled) {
+      return fail(res, '短信服务未开启');
+    }
+
+    const { phone } = parsed.data;
+
+    // 检查手机号是否存在
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [{ phone }, { username: phone }],
+        role: { name: { in: ['client', 'customer'] } },
+      },
+    });
+    if (!user) {
+      // 防止手机号枚举，仍返回成功
+      return success(res, null, '如果该手机号已注册，验证码已发送');
+    }
+
+    const result = await SmsService.sendVerificationCode(phone, 'reset-password');
+    if (!result.success) {
+      return fail(res, result.message);
+    }
+
+    return success(res, null, '验证码已发送');
+  } catch (e: any) {
+    return fail(res, e.message || '发送失败', 500);
+  }
+});
+
+// POST /api/client/auth/reset-password-by-phone — 通过手机验证码重置密码
+router.post('/reset-password-by-phone', async (req: Request, res: Response) => {
+  try {
+    const parsed = resetPasswordByPhoneSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const { phone, code, newPassword } = parsed.data;
+
+    // 检查 SMS 是否开启
+    const enabled = await SmsService.isEnabled();
+    if (!enabled) {
+      return fail(res, '短信服务未开启');
+    }
+
+    // 校验验证码
+    const verifyResult = await SmsService.verifyCode(phone, code, 'reset-password');
+    if (!verifyResult.success) {
+      return fail(res, verifyResult.message);
+    }
+
+    // 查找用户
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [{ phone }, { username: phone }],
+        role: { name: { in: ['client', 'customer'] } },
+      },
+    });
+    if (!user) {
+      return fail(res, '该手机号未注册');
+    }
+
+    // 重置密码
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash },
+    });
+
+    return success(res, null, '密码重置成功，请重新登录');
+  } catch (e: any) {
+    return fail(res, e.message || '重置失败', 500);
   }
 });
 

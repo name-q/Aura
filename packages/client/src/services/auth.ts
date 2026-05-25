@@ -11,6 +11,7 @@ export interface RegisterParams {
   phone: string;
   email: string;
   password: string;
+  smsCode?: string;
 }
 
 export interface AuthResponse {

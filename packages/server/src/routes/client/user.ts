@@ -4,6 +4,7 @@ import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { clientAuth } from '../../middlewares/clientAuth.js';
 import { success, fail } from '../../utils/response.js';
+import { SmsService } from '../../services/sms.service.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -17,9 +18,13 @@ const changePasswordSchema = z.object({
   newPassword: z.string().min(6, '新密码至少 6 位'),
 });
 
+const sendChangePhoneCodeSchema = z.object({
+  phone: z.string().regex(/^1[3-9]\d{9}$/, '手机号格式不正确'),
+});
+
 const changePhoneSchema = z.object({
   phone: z.string().regex(/^1[3-9]\d{9}$/, '手机号格式不正确'),
-  password: z.string().min(1, '请输入密码验证身份'),
+  code: z.string().length(6, '验证码为6位数字'),
 });
 
 const changeEmailSchema = z.object({
@@ -62,7 +67,42 @@ router.put('/password', async (req: Request, res: Response) => {
   }
 });
 
-// PUT /api/client/user/phone - 更换手机号
+// POST /api/client/user/phone/send-code - 发送换绑手机验证码
+router.post('/phone/send-code', async (req: Request, res: Response) => {
+  try {
+    const parsed = sendChangePhoneCodeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return fail(res, parsed.error.errors[0].message);
+    }
+
+    const enabled = await SmsService.isEnabled();
+    if (!enabled) {
+      return fail(res, '短信服务未开启');
+    }
+
+    const { phone } = parsed.data;
+    const userId = req.client!.userId;
+
+    // 检查新手机号是否已被占用
+    const existing = await prisma.user.findFirst({
+      where: { phone, id: { not: userId } },
+    });
+    if (existing) {
+      return fail(res, '该手机号已被其他账号使用');
+    }
+
+    const result = await SmsService.sendVerificationCode(phone, 'change-phone');
+    if (!result.success) {
+      return fail(res, result.message);
+    }
+
+    return success(res, null, result.message);
+  } catch (e: any) {
+    fail(res, e.message || '发送失败', 500);
+  }
+});
+
+// PUT /api/client/user/phone - 更换手机号（短信验证）
 router.put('/phone', async (req: Request, res: Response) => {
   try {
     const parsed = changePhoneSchema.safeParse(req.body);
@@ -70,18 +110,19 @@ router.put('/phone', async (req: Request, res: Response) => {
       return fail(res, parsed.error.errors[0].message);
     }
 
-    const { phone, password } = parsed.data;
+    const { phone, code } = parsed.data;
     const userId = req.client!.userId;
 
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) {
-      return fail(res, '用户不存在', 404);
+    // 检查 SMS 是否开启
+    const enabled = await SmsService.isEnabled();
+    if (!enabled) {
+      return fail(res, '短信服务未开启');
     }
 
-    // 验证密码
-    const isValid = await bcrypt.compare(password, user.passwordHash);
-    if (!isValid) {
-      return fail(res, '密码不正确');
+    // 校验验证码
+    const verifyResult = await SmsService.verifyCode(phone, code, 'change-phone');
+    if (!verifyResult.success) {
+      return fail(res, verifyResult.message);
     }
 
     // 检查手机号是否已被占用

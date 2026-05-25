@@ -1,6 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Icon } from '../../../components/ui/Icon';
 import { Input } from '../../../components/ui/Input';
 import { Button } from '../../../components/ui/Button';
@@ -8,12 +6,8 @@ import { Modal } from '../../../components/ui/Modal';
 import { toast } from '../../../components/ui/Toast';
 import api from '../../../services/api';
 import { profileService } from '../../../services/profile';
-import { useUserStore } from '../../../stores/user';
 
 const SecurityPage: React.FC = () => {
-  const navigate = useNavigate();
-  const logout = useUserStore((state) => state.logout);
-
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -25,19 +19,20 @@ const SecurityPage: React.FC = () => {
   // 用户信息
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [smsEnabled, setSmsEnabled] = useState(false);
 
   // 更换手机弹窗
   const [phoneModalOpen, setPhoneModalOpen] = useState(false);
-  const [phoneForm, setPhoneForm] = useState({ phone: '', password: '' });
+  const [phoneForm, setPhoneForm] = useState({ phone: '', code: '' });
   const [phoneSubmitting, setPhoneSubmitting] = useState(false);
+  const [phoneCountdown, setPhoneCountdown] = useState(0);
+  const [phoneSending, setPhoneSending] = useState(false);
+  const phoneTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // 更换邮箱弹窗
   const [emailModalOpen, setEmailModalOpen] = useState(false);
   const [emailForm, setEmailForm] = useState({ email: '', password: '' });
   const [emailSubmitting, setEmailSubmitting] = useState(false);
-
-  // 退出登录确认弹窗
-  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
   useEffect(() => {
     profileService.getProfile().then((data) => {
@@ -46,7 +41,32 @@ const SecurityPage: React.FC = () => {
         setEmail(data.email || '');
       }
     }).catch(() => {});
+
+    // 获取 SMS 是否启用
+    api.get('/client/auth/login-methods')
+      .then((res: any) => {
+        setSmsEnabled(res?.sms === true);
+      })
+      .catch(() => setSmsEnabled(false));
   }, []);
+
+  // 手机验证码倒计时
+  useEffect(() => {
+    if (phoneCountdown > 0) {
+      phoneTimerRef.current = setInterval(() => {
+        setPhoneCountdown((prev) => {
+          if (prev <= 1) {
+            if (phoneTimerRef.current) clearInterval(phoneTimerRef.current);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (phoneTimerRef.current) clearInterval(phoneTimerRef.current);
+    };
+  }, [phoneCountdown]);
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,6 +98,30 @@ const SecurityPage: React.FC = () => {
     }
   };
 
+  // 发送换绑手机验证码
+  const handleSendPhoneCode = useCallback(async () => {
+    if (!phoneForm.phone) {
+      toast.warning('请输入新手机号');
+      return;
+    }
+    if (!/^1[3-9]\d{9}$/.test(phoneForm.phone)) {
+      toast.warning('手机号格式不正确');
+      return;
+    }
+    if (phoneCountdown > 0 || phoneSending) return;
+
+    setPhoneSending(true);
+    try {
+      await api.post('/client/user/phone/send-code', { phone: phoneForm.phone });
+      toast.success('验证码已发送');
+      setPhoneCountdown(60);
+    } catch (err: any) {
+      toast.error(err?.message || '发送失败');
+    } finally {
+      setPhoneSending(false);
+    }
+  }, [phoneForm.phone, phoneCountdown, phoneSending]);
+
   const handlePhoneSubmit = async () => {
     if (!phoneForm.phone) {
       toast.warning('请输入新手机号');
@@ -87,17 +131,25 @@ const SecurityPage: React.FC = () => {
       toast.warning('手机号格式不正确');
       return;
     }
-    if (!phoneForm.password) {
-      toast.warning('请输入密码验证身份');
+    if (!phoneForm.code) {
+      toast.warning('请输入验证码');
+      return;
+    }
+    if (phoneForm.code.length !== 6) {
+      toast.warning('验证码为6位数字');
       return;
     }
     setPhoneSubmitting(true);
     try {
-      await api.put('/client/user/phone', phoneForm);
+      await api.put('/client/user/phone', {
+        phone: phoneForm.phone,
+        code: phoneForm.code,
+      });
       toast.success('手机号更换成功');
       setPhone(phoneForm.phone);
       setPhoneModalOpen(false);
-      setPhoneForm({ phone: '', password: '' });
+      setPhoneForm({ phone: '', code: '' });
+      setPhoneCountdown(0);
     } catch (err: any) {
       toast.error(err?.message || '更换手机号失败');
     } finally {
@@ -132,11 +184,6 @@ const SecurityPage: React.FC = () => {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login', { replace: true });
-  };
-
   const maskPhone = (p: string) => {
     if (!p || p.length < 11) return p || '未绑定';
     return p.slice(0, 3) + '****' + p.slice(7);
@@ -148,6 +195,14 @@ const SecurityPage: React.FC = () => {
     if (!domain) return e;
     const masked = name.length > 2 ? name.slice(0, 2) + '***' : name + '***';
     return masked + '@' + domain;
+  };
+
+  const handleOpenPhoneModal = () => {
+    if (!smsEnabled) {
+      toast.warning('短信服务未开启，暂时无法更换手机号');
+      return;
+    }
+    setPhoneModalOpen(true);
   };
 
   return (
@@ -229,7 +284,7 @@ const SecurityPage: React.FC = () => {
             </div>
           </div>
           <button
-            onClick={() => setPhoneModalOpen(true)}
+            onClick={handleOpenPhoneModal}
             className="px-4 py-2 border border-surface-variant rounded font-label-sm text-label-sm text-primary hover:bg-surface-container-low transition-colors"
           >
             更换手机
@@ -260,51 +315,63 @@ const SecurityPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Logout Section */}
-      <section className="bg-surface-container-lowest p-6 border border-red-200 rounded-lg">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 bg-red-50 rounded-full flex items-center justify-center">
-              <LogOut size={20} className="text-red-500" />
-            </div>
-            <div>
-              <h3 className="font-label-sm text-label-sm text-red-600">退出登录</h3>
-              <p className="font-caption text-caption text-on-surface-variant">
-                退出当前账号，需要重新登录才能使用
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => setLogoutModalOpen(true)}
-            className="px-4 py-2 bg-red-500 text-white rounded font-label-sm text-label-sm hover:bg-red-600 transition-colors"
-          >
-            退出登录
-          </button>
-        </div>
-      </section>
-
-      {/* Phone Change Modal */}
+      {/* Phone Change Modal - SMS Verification */}
       <Modal
         open={phoneModalOpen}
-        onClose={() => setPhoneModalOpen(false)}
+        onClose={() => {
+          setPhoneModalOpen(false);
+          setPhoneForm({ phone: '', code: '' });
+          setPhoneCountdown(0);
+        }}
         title="更换手机号"
       >
         <div className="flex flex-col gap-4 p-2">
+          <p className="font-caption text-caption text-on-surface-variant">
+            输入新手机号并通过短信验证码验证后即可更换
+          </p>
           <Input
             label="新手机号"
             value={phoneForm.phone}
             onChange={(e) => setPhoneForm({ ...phoneForm, phone: e.target.value })}
             placeholder="请输入新手机号"
           />
-          <Input
-            label="登录密码"
-            type="password"
-            value={phoneForm.password}
-            onChange={(e) => setPhoneForm({ ...phoneForm, password: e.target.value })}
-            placeholder="请输入密码验证身份"
-          />
+          <div>
+            <label className="block font-label-sm text-label-sm text-on-surface mb-2">
+              短信验证码
+            </label>
+            <div className="flex gap-3">
+              <input
+                className="flex-grow h-[44px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors placeholder:text-outline/60"
+                placeholder="请输入6位验证码"
+                type="text"
+                maxLength={6}
+                value={phoneForm.code}
+                onChange={(e) => setPhoneForm({ ...phoneForm, code: e.target.value.replace(/\D/g, '') })}
+              />
+              <button
+                className={`h-[44px] px-4 border rounded-lg font-label-sm text-label-sm whitespace-nowrap transition-colors ${
+                  phoneCountdown > 0 || phoneSending
+                    ? 'border-outline-variant text-on-surface-variant cursor-not-allowed opacity-60'
+                    : 'border-primary text-primary hover:bg-primary/5 cursor-pointer'
+                }`}
+                type="button"
+                disabled={phoneCountdown > 0 || phoneSending}
+                onClick={handleSendPhoneCode}
+              >
+                {phoneSending
+                  ? '发送中...'
+                  : phoneCountdown > 0
+                    ? `${phoneCountdown}s`
+                    : '获取验证码'}
+              </button>
+            </div>
+          </div>
           <div className="flex gap-3 mt-2 justify-end">
-            <Button variant="outline" onClick={() => setPhoneModalOpen(false)}>取消</Button>
+            <Button variant="outline" onClick={() => {
+              setPhoneModalOpen(false);
+              setPhoneForm({ phone: '', code: '' });
+              setPhoneCountdown(0);
+            }}>取消</Button>
             <Button loading={phoneSubmitting} onClick={handlePhoneSubmit}>确认更换</Button>
           </div>
         </div>
@@ -321,7 +388,7 @@ const SecurityPage: React.FC = () => {
             label="新邮箱"
             value={emailForm.email}
             onChange={(e) => setEmailForm({ ...emailForm, email: e.target.value })}
-            placeholder="请输入新邮箱地址"
+            placeholder="请输入新邮箱"
           />
           <Input
             label="登录密码"
@@ -333,26 +400,6 @@ const SecurityPage: React.FC = () => {
           <div className="flex gap-3 mt-2 justify-end">
             <Button variant="outline" onClick={() => setEmailModalOpen(false)}>取消</Button>
             <Button loading={emailSubmitting} onClick={handleEmailSubmit}>确认更换</Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Logout Confirmation Modal */}
-      <Modal
-        open={logoutModalOpen}
-        onClose={() => setLogoutModalOpen(false)}
-        title="确认退出"
-      >
-        <div className="flex flex-col gap-4 p-2">
-          <p className="text-on-surface-variant">确定要退出登录吗？退出后需要重新登录才能继续使用。</p>
-          <div className="flex gap-3 mt-2 justify-end">
-            <Button variant="outline" onClick={() => setLogoutModalOpen(false)}>取消</Button>
-            <Button
-              onClick={handleLogout}
-              className="!bg-red-500 hover:!bg-red-600 !border-red-500"
-            >
-              确认退出
-            </Button>
           </div>
         </div>
       </Modal>

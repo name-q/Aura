@@ -19,6 +19,8 @@ interface SmsConfig {
   endpoint?: string;
 }
 
+export type SmsScene = 'login' | 'register' | 'change-phone' | 'reset-password';
+
 export class SmsService {
   /**
    * 从 SystemConfig 读取 SMS 配置
@@ -58,13 +60,16 @@ export class SmsService {
   }
 
   /**
-   * 发送验证码
+   * 发送验证码（支持场景区分）
    */
-  static async sendVerificationCode(phone: string): Promise<{ success: boolean; message: string }> {
+  static async sendVerificationCode(
+    phone: string,
+    scene: SmsScene = 'login'
+  ): Promise<{ success: boolean; message: string }> {
     await ensureRedisConnected();
 
-    // 频率限制：60秒内不能重复发送
-    const limitKey = `sms:limit:${phone}`;
+    // 频率限制：60秒内不能重复发送（按场景隔离）
+    const limitKey = `sms:limit:${scene}:${phone}`;
     const limited = await redisClient.get(limitKey);
     if (limited) {
       return { success: false, message: '发送过于频繁，请60秒后再试' };
@@ -100,24 +105,28 @@ export class SmsService {
       return { success: false, message: '短信发送失败，请稍后重试' };
     }
 
-    // 存储验证码到 Redis，TTL 5分钟
-    const codeKey = `sms:code:${phone}`;
+    // 存储验证码到 Redis，TTL 5分钟（按场景隔离）
+    const codeKey = `sms:code:${scene}:${phone}`;
     await redisClient.set(codeKey, code, { EX: 300 });
 
     // 设置频率限制，TTL 60秒
     await redisClient.set(limitKey, '1', { EX: 60 });
 
-    logger.info(`SMS code sent to ${phone}`);
+    logger.info(`SMS code sent to ${phone} (scene: ${scene})`);
     return { success: true, message: '验证码已发送' };
   }
 
   /**
-   * 校验验证码
+   * 校验验证码（支持场景区分）
    */
-  static async verifyCode(phone: string, code: string): Promise<{ success: boolean; message: string }> {
+  static async verifyCode(
+    phone: string,
+    code: string,
+    scene: SmsScene = 'login'
+  ): Promise<{ success: boolean; message: string }> {
     await ensureRedisConnected();
 
-    const codeKey = `sms:code:${phone}`;
+    const codeKey = `sms:code:${scene}:${phone}`;
     const storedCode = await redisClient.get(codeKey);
 
     if (!storedCode) {

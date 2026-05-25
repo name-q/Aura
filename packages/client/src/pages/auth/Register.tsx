@@ -1,12 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from '../../components/ui/Toast';
 import { useUserStore } from '../../stores/user';
+import api from '../../services/api';
 
 const Register: React.FC = () => {
   const navigate = useNavigate();
   const register = useUserStore((s) => s.register);
   const [loading, setLoading] = useState(false);
+  const [smsEnabled, setSmsEnabled] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const [sendingCode, setSendingCode] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const [form, setForm] = useState({
     phone: '',
@@ -15,17 +20,77 @@ const Register: React.FC = () => {
     enterpriseName: '',
     contact: '',
     email: '',
+    smsCode: '',
   });
+
+  // 获取 SMS 是否启用
+  useEffect(() => {
+    api.get('/client/auth/login-methods')
+      .then((res: any) => {
+        setSmsEnabled(res?.sms === true);
+      })
+      .catch(() => setSmsEnabled(false));
+  }, []);
+
+  // 倒计时
+  useEffect(() => {
+    if (countdown > 0) {
+      timerRef.current = setInterval(() => {
+        setCountdown((prev) => {
+          if (prev <= 1) {
+            if (timerRef.current) clearInterval(timerRef.current);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [countdown]);
 
   const updateField = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
+
+  // 发送注册验证码
+  const handleSendCode = useCallback(async () => {
+    if (!form.phone.trim()) {
+      toast.error('请先输入手机号码');
+      return;
+    }
+    if (!/^1[3-9]\d{9}$/.test(form.phone.trim())) {
+      toast.error('手机号格式不正确');
+      return;
+    }
+    if (countdown > 0 || sendingCode) return;
+
+    setSendingCode(true);
+    try {
+      await api.post('/client/auth/sms/send-register', { phone: form.phone.trim() });
+      toast.success('验证码已发送');
+      setCountdown(60);
+    } catch (err: any) {
+      toast.error(err?.message || '发送失败');
+    } finally {
+      setSendingCode(false);
+    }
+  }, [form.phone, countdown, sendingCode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!form.phone.trim()) {
       toast.error('请输入手机号码');
+      return;
+    }
+    if (!/^1[3-9]\d{9}$/.test(form.phone.trim())) {
+      toast.error('手机号格式不正确');
+      return;
+    }
+    if (smsEnabled && !form.smsCode.trim()) {
+      toast.error('请输入短信验证码');
       return;
     }
     if (!form.password.trim()) {
@@ -53,6 +118,7 @@ const Register: React.FC = () => {
         enterpriseName: form.enterpriseName.trim(),
         contact: form.contact.trim() || form.phone.trim(),
         email: form.email.trim(),
+        ...(smsEnabled && form.smsCode ? { smsCode: form.smsCode.trim() } : {}),
       });
       toast.success('注册成功');
       navigate('/', { replace: true });
@@ -108,6 +174,43 @@ const Register: React.FC = () => {
                   onChange={(e) => updateField('phone', e.target.value)}
                 />
               </div>
+
+              {/* SMS Code - only show when SMS is enabled */}
+              {smsEnabled && (
+                <div>
+                  <label className="block font-label-sm text-label-sm text-on-surface mb-2" htmlFor="smsCode">
+                    短信验证码
+                  </label>
+                  <div className="flex gap-3">
+                    <input
+                      className="flex-grow h-[48px] bg-surface-bright border border-outline-variant rounded-lg px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary transition-colors placeholder:text-outline/60"
+                      id="smsCode"
+                      placeholder="请输入6位验证码"
+                      type="text"
+                      maxLength={6}
+                      value={form.smsCode}
+                      onChange={(e) => updateField('smsCode', e.target.value.replace(/\D/g, ''))}
+                    />
+                    <button
+                      className={`h-[48px] px-5 border rounded-lg font-label-sm text-label-sm whitespace-nowrap transition-colors ${
+                        countdown > 0 || sendingCode
+                          ? 'border-outline-variant text-on-surface-variant cursor-not-allowed opacity-60'
+                          : 'border-primary text-primary hover:bg-primary/5 cursor-pointer'
+                      }`}
+                      type="button"
+                      disabled={countdown > 0 || sendingCode}
+                      onClick={handleSendCode}
+                    >
+                      {sendingCode
+                        ? '发送中...'
+                        : countdown > 0
+                          ? `${countdown}s`
+                          : '获取验证码'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block font-label-sm text-label-sm text-on-surface mb-2" htmlFor="email">
                   邮箱（选填）
