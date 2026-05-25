@@ -2,6 +2,7 @@ import { Router } from 'express';
 import authRouter from './auth.js';
 import homeRouter from './home.js';
 import productsRouter from './products.js';
+import searchRouter from './search.js';
 import cartRouter from './cart.js';
 import addressRouter from './address.js';
 import orderRouter from './order.js';
@@ -17,6 +18,7 @@ const router = Router();
 
 router.use('/auth', authRouter);
 router.use('/home', homeRouter);
+router.use('/products', searchRouter); // 搜索路由挂在 /products 下（search, suggest, hot-searches）
 router.use('/products', productsRouter);
 router.use('/cart', cartRouter);
 router.use('/addresses', addressRouter);
