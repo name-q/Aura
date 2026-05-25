@@ -128,6 +128,10 @@ export const orderService = {
   },
 
   /** 申请退款 */
+  /** 撤销退款申请 */
+  cancelRefund: async (id: string): Promise<void> => {
+    await api.post(`/client/orders/${id}/refund/cancel`);
+  },
   refundOrder: async (id: string, params: { reason: string; amount?: number }): Promise<void> => {
     await api.post(`/client/orders/${id}/refund`, params);
   },

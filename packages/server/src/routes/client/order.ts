@@ -600,4 +600,47 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
   }
 });
 
+
+// POST /api/client/orders/:id/refund/cancel - 撤销退款申请
+router.post('/:id/refund/cancel', async (req: Request, res: Response) => {
+  try {
+    const userId = req.client!.userId;
+
+    const order = await prisma.order.findUnique({
+      where: { id: req.params.id },
+      include: { refund: true },
+    });
+
+    if (!order || order.userId !== userId) {
+      return fail(res, '订单不存在', 404);
+    }
+
+    if (!order.refund || order.refund.status !== 'PENDING') {
+      return fail(res, '当前没有可撤销的退款申请');
+    }
+
+    // 恢复订单状态并删除退款记录
+    await prisma.$transaction([
+      prisma.order.update({
+        where: { id: order.id },
+        data: { status: (order.refund.previousStatus || 'PENDING_SHIPMENT') as OrderStatus },
+      }),
+      prisma.refund.delete({
+        where: { orderId: order.id },
+      }),
+    ]);
+
+    emitOrderEvent({
+      action: 'REFUND_CANCELLED',
+      orderId: order.id,
+      orderNo: order.orderNo,
+      userId: order.userId,
+      enterpriseId: order.enterpriseId,
+    });
+
+    success(res, null, '退款申请已撤销');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
 export default router;

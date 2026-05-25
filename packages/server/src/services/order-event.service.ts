@@ -14,7 +14,8 @@ export type OrderEventAction =
   | 'CANCELLED'         // 已取消
   | 'REFUND_REQUESTED'  // 申请退款
   | 'REFUND_APPROVED'   // 退款通过
-  | 'REFUND_REJECTED';  // 退款拒绝
+  | 'REFUND_REJECTED'   // 退款拒绝
+  | 'REFUND_CANCELLED'; // 退款撤销
 
 export interface OrderEvent {
   action: OrderEventAction;

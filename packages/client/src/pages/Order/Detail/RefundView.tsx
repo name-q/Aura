@@ -23,9 +23,11 @@ interface RefundViewProps {
     image?: string;
     isRefundTarget?: boolean;
   }>;
+  onCancelRefund?: () => void;
+  cancelLoading?: boolean;
 }
 
-const RefundView: React.FC<RefundViewProps> = ({ refund, orderItems }) => {
+const RefundView: React.FC<RefundViewProps> = ({ refund, orderItems, onCancelRefund, cancelLoading }) => {
   const statusMap: Record<string, { label: string; variant: 'warning' | 'success' | 'error' }> = {
     pending: { label: '退款请求中', variant: 'warning' },
     approved: { label: '退款已通过', variant: 'success' },
@@ -53,10 +55,18 @@ const RefundView: React.FC<RefundViewProps> = ({ refund, orderItems }) => {
                 <span className="text-on-surface font-medium">退款原因: </span>
                 {refund.reason}
               </p>
-              <p>
-                <span className="text-on-surface font-medium">客户留言: </span>
-                "{refund.message}"
-              </p>
+              {refund.status === 'rejected' && refund.message && (
+                <p>
+                  <span className="text-on-surface font-medium">客服留言: </span>
+                  "{refund.message}"
+                </p>
+              )}
+              {refund.status !== 'rejected' && refund.message && (
+                <p>
+                  <span className="text-on-surface font-medium">客户留言: </span>
+                  "{refund.message}"
+                </p>
+              )}
               <p>
                 <span className="text-on-surface font-medium">申请金额: </span>
                 <span className="text-error font-medium">
@@ -79,8 +89,12 @@ const RefundView: React.FC<RefundViewProps> = ({ refund, orderItems }) => {
                 <Button variant="outline" size="sm">
                   联系客服
                 </Button>
-                <button className="font-caption text-caption text-on-surface-variant hover:text-primary transition-colors">
-                  撤销申请
+                <button
+                  className="font-caption text-caption text-on-surface-variant hover:text-primary transition-colors disabled:opacity-50"
+                  onClick={onCancelRefund}
+                  disabled={cancelLoading}
+                >
+                  {cancelLoading ? '撤销中...' : '撤销申请'}
                 </button>
               </div>
             )}
@@ -143,9 +157,15 @@ const RefundView: React.FC<RefundViewProps> = ({ refund, orderItems }) => {
           <div className="relative flex gap-4 mb-5">
             <div className="absolute -left-6 top-1 w-2.5 h-2.5 rounded-full bg-primary border-2 border-surface-container-lowest" />
             <div className="flex flex-col">
-              <span className="font-label-sm text-label-sm text-primary">等待商家处理</span>
+              <span className="font-label-sm text-label-sm text-primary">
+                {refund.status === 'pending' && '等待商家处理'}
+                {refund.status === 'approved' && '退款已通过'}
+                {refund.status === 'rejected' && '退款已被拒绝'}
+              </span>
               <span className="font-caption text-caption text-on-surface-variant">
-                预计 1-3 个工作日内处理
+                {refund.status === 'pending' && '预计 1-3 个工作日内处理'}
+                {refund.status === 'approved' && '退款金额将原路退回'}
+                {refund.status === 'rejected' && (refund.message || '商家已拒绝退款申请')}
               </span>
             </div>
           </div>

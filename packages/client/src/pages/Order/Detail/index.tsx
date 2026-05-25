@@ -42,6 +42,7 @@ const OrderDetailPage: React.FC = () => {
   const [refundModalOpen, setRefundModalOpen] = useState(false);
   const [refundReason, setRefundReason] = useState('');
   const [refundSubmitting, setRefundSubmitting] = useState(false);
+  const [cancelRefundLoading, setCancelRefundLoading] = useState(false);
 
   // 凭证上传区域 ref
   const voucherSectionRef = useRef<HTMLDivElement>(null);
@@ -123,6 +124,19 @@ const OrderDetailPage: React.FC = () => {
     }
   };
 
+  const handleCancelRefund = async () => {
+    if (!order || !window.confirm('确定要撤销退款申请吗？')) return;
+    setCancelRefundLoading(true);
+    try {
+      await orderService.cancelRefund(order.id);
+      toast.success('退款申请已撤销');
+      fetchOrder();
+    } catch (err) {
+      toast.error(getErrorMessage(err, '撤销退款失败'));
+    } finally {
+      setCancelRefundLoading(false);
+    }
+  };
   const handleScrollToVoucher = () => {
     voucherSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
@@ -184,9 +198,14 @@ const OrderDetailPage: React.FC = () => {
               <h1 className="font-h3 text-h3 text-primary">
                 {statusLabelMap[order.status] || order.status}
               </h1>
-              {order.refund && (
+              {order.refund && order.refund.status === 'PENDING' && (
                 <span className="px-2 py-0.5 rounded bg-error-container text-on-error-container font-caption text-caption">
                   退款请求中
+                </span>
+              )}
+              {order.refund && order.refund.status === 'REJECTED' && (
+                <span className="px-2 py-0.5 rounded bg-error-container text-on-error-container font-caption text-caption">
+                  退款已拒绝
                 </span>
               )}
             </div>
@@ -207,21 +226,21 @@ const OrderDetailPage: React.FC = () => {
             </Button>
           )}
           {order.status === 'SHIPPED' && (
-            <>
-              <Button variant="primary" loading={actionLoading} onClick={handleConfirm}>
-                确认收货
-              </Button>
-              <Button variant="outline" onClick={() => { setRefundReason(''); setRefundModalOpen(true); }}>
-                申请退款
-              </Button>
-            </>
+            <Button variant="primary" loading={actionLoading} onClick={handleConfirm}>
+              确认收货
+            </Button>
           )}
-          {['PENDING_SHIPMENT', 'SHIPPED', 'COMPLETED'].includes(order.status) && (
+          {order.status === 'SHIPPED' && !order.refund && (
+            <Button variant="outline" onClick={() => { setRefundReason(''); setRefundModalOpen(true); }}>
+              申请退款
+            </Button>
+          )}
+          {order.status === 'COMPLETED' && !order.refund && (
             <Button variant="outline" onClick={() => navigate(`/account/invoice/apply?orderIds=${order.id}`)}>
               申请开票
             </Button>
           )}
-          {order.status === 'COMPLETED' && (
+          {order.status === 'COMPLETED' && !order.refund && (
             <Button variant="outline" onClick={() => { setRefundReason(''); setRefundModalOpen(true); }}>
               申请退款
             </Button>
@@ -439,6 +458,8 @@ const OrderDetailPage: React.FC = () => {
             image: item.image || undefined,
             isRefundTarget: true,
           }))}
+          onCancelRefund={handleCancelRefund}
+          cancelLoading={cancelRefundLoading}
         />
       )}
 
