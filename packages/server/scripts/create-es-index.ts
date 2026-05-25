@@ -16,16 +16,6 @@ const force = process.argv.includes('--force');
 
 const client = new Client({ node: ES_URL });
 
-async function checkIKPlugin(): Promise<boolean> {
-  try {
-    const plugins = await client.cat.plugins({ format: 'json' });
-    const hasIK = (plugins as any[]).some((p: any) => p.component === 'analysis-ik');
-    return hasIK;
-  } catch {
-    return false;
-  }
-}
-
 async function main() {
   console.log(`🔍 Connecting to ES: ${ES_URL}`);
 
@@ -38,11 +28,17 @@ async function main() {
     process.exit(1);
   }
 
-  // 检查 IK 分词器
-  const hasIK = await checkIKPlugin();
-  const analyzer = hasIK ? 'ik_max_word' : 'standard';
-  const searchAnalyzer = hasIK ? 'ik_smart' : 'standard';
-  console.log(`📝 Analyzer: ${analyzer} (IK plugin ${hasIK ? 'detected' : 'not found, fallback to standard'})`);
+  // 验证 IK 插件已安装
+  try {
+    await client.indices.analyze({
+      analyzer: 'ik_smart',
+      text: '测试分词',
+    });
+    console.log('✅ IK analyzer plugin verified');
+  } catch (err) {
+    console.error('❌ IK analyzer plugin not available. Ensure ES is built with IK plugin.');
+    process.exit(1);
+  }
 
   // 检查索引是否存在
   const exists = await client.indices.exists({ index: INDEX_NAME });
@@ -56,51 +52,43 @@ async function main() {
     }
   }
 
-  // 创建索引
+  // 创建索引 — 使用 ik_max_word 索引，ik_smart 搜索
   await client.indices.create({
     index: INDEX_NAME,
     settings: {
       number_of_shards: 1,
       number_of_replicas: 0,
-      analysis: hasIK
-        ? {
-            analyzer: {
-              ik_max: { type: 'custom', tokenizer: 'ik_max_word' },
-              ik_smart_analyzer: { type: 'custom', tokenizer: 'ik_smart' },
-            },
-          }
-        : undefined,
     },
     mappings: {
       properties: {
         id: { type: 'keyword' },
         name: {
           type: 'text',
-          analyzer,
-          search_analyzer: searchAnalyzer,
+          analyzer: 'ik_max_word',
+          search_analyzer: 'ik_smart',
           fields: {
             keyword: { type: 'keyword', ignore_above: 256 },
           },
         },
         brand: {
           type: 'text',
-          analyzer,
-          search_analyzer: searchAnalyzer,
+          analyzer: 'ik_max_word',
+          search_analyzer: 'ik_smart',
           fields: {
             keyword: { type: 'keyword', ignore_above: 128 },
           },
         },
         description: {
           type: 'text',
-          analyzer,
-          search_analyzer: searchAnalyzer,
+          analyzer: 'ik_max_word',
+          search_analyzer: 'ik_smart',
         },
         tags: { type: 'keyword' },
         categoryId: { type: 'keyword' },
         categoryName: {
           type: 'keyword',
           fields: {
-            text: { type: 'text', analyzer, search_analyzer: searchAnalyzer },
+            text: { type: 'text', analyzer: 'ik_max_word', search_analyzer: 'ik_smart' },
           },
         },
         categoryPath: { type: 'keyword' },
@@ -123,11 +111,16 @@ async function main() {
     },
   });
 
-  console.log(`✅ Index "${INDEX_NAME}" created successfully!`);
+  console.log(`✅ Index "${INDEX_NAME}" created successfully with IK analyzer!`);
 
-  // 验证
-  const mapping = await client.indices.getMapping({ index: INDEX_NAME });
-  console.log(`📋 Mapping fields: ${Object.keys((mapping as any)[INDEX_NAME].mappings.properties).join(', ')}`);
+  // 验证分词效果
+  const analyzeResult = await client.indices.analyze({
+    index: INDEX_NAME,
+    analyzer: 'ik_smart',
+    text: '联想笔记本电脑',
+  });
+  console.log(`📝 IK分词验证 "联想笔记本电脑":`);
+  console.log(`   → ${(analyzeResult.tokens || []).map((t: any) => t.token).join(' | ')}`);
 }
 
 main().catch((err) => {

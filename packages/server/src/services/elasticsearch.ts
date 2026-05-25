@@ -27,30 +27,6 @@ export async function checkESHealth(): Promise<boolean> {
   }
 }
 
-// ============ IK 分词器检测 ============
-
-let ikAvailable: boolean | null = null;
-
-async function checkIKAnalyzer(): Promise<boolean> {
-  if (ikAvailable !== null) return ikAvailable;
-  try {
-    await getESClient().indices.analyze({
-      analyzer: 'ik_max_word',
-      text: '测试',
-    });
-    ikAvailable = true;
-    logger.info('[ES] IK analyzer available');
-  } catch {
-    ikAvailable = false;
-    logger.warn('[ES] IK analyzer not available, falling back to standard');
-  }
-  return ikAvailable;
-}
-
-function getAnalyzer(useIK: boolean, type: 'ik_max_word' | 'ik_smart'): string {
-  return useIK ? type : 'standard';
-}
-
 // ============ aura_products 索引 ============
 
 const PRODUCTS_INDEX = 'aura_products';
@@ -63,23 +39,24 @@ export async function ensureIndex(): Promise<void> {
     return;
   }
 
-  const useIK = await checkIKAnalyzer();
-
   const properties: Record<string, any> = {
     id: { type: 'keyword' },
     name: {
       type: 'text',
-      analyzer: getAnalyzer(useIK, 'ik_max_word'),
+      analyzer: 'ik_max_word',
+      search_analyzer: 'ik_smart',
       fields: { keyword: { type: 'keyword', ignore_above: 256 } },
     },
     brand: {
       type: 'text',
-      analyzer: getAnalyzer(useIK, 'ik_max_word'),
+      analyzer: 'ik_max_word',
+      search_analyzer: 'ik_smart',
       fields: { keyword: { type: 'keyword', ignore_above: 128 } },
     },
     description: {
       type: 'text',
-      analyzer: getAnalyzer(useIK, 'ik_max_word'),
+      analyzer: 'ik_max_word',
+      search_analyzer: 'ik_smart',
     },
     tags: { type: 'keyword' },
     categoryId: { type: 'keyword' },
@@ -105,7 +82,7 @@ export async function ensureIndex(): Promise<void> {
     mappings: { properties },
   });
 
-  logger.info(`[ES] Index "${PRODUCTS_INDEX}" created successfully`);
+  logger.info(`[ES] Index "${PRODUCTS_INDEX}" created with IK analyzer`);
 }
 
 // ============ 通用 CRUD 操作 ============
