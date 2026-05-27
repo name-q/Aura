@@ -18,6 +18,8 @@ const ConfigPage: React.FC = () => {
 
   // Register banner state
   const [bannerUrl, setBannerUrl] = useState('');
+  const [bannerTitle, setBannerTitle] = useState('');
+  const [bannerSubtitle, setBannerSubtitle] = useState('');
   const [bannerLoading, setBannerLoading] = useState(false);
   const [bannerSubmitting, setBannerSubmitting] = useState(false);
 
@@ -62,8 +64,10 @@ const ConfigPage: React.FC = () => {
     setBannerLoading(true);
     try {
       const res: any = await request.get('/settings/register-banner');
-      const url = res?.data?.url || '';
-      setBannerUrl(url);
+      const data = res?.data || {};
+      setBannerUrl(data.url || '');
+      setBannerTitle(data.title || '');
+      setBannerSubtitle(data.subtitle || '');
     } catch {
       // Banner not configured yet, that's fine
     } finally {
@@ -122,13 +126,13 @@ const ConfigPage: React.FC = () => {
   };
 
   const handleBannerSave = async () => {
-    if (!bannerUrl) {
-      message.warning('请先上传图片');
-      return;
-    }
     setBannerSubmitting(true);
     try {
-      await request.put('/settings/register-banner', { url: bannerUrl });
+      await request.put('/settings/register-banner', {
+        url: bannerUrl,
+        title: bannerTitle,
+        subtitle: bannerSubtitle,
+      });
       message.success('注册页配置保存成功');
     } catch (e: any) {
       message.error(e.message || '保存失败');
@@ -299,6 +303,31 @@ const ConfigPage: React.FC = () => {
       children: (
         <Spin spinning={bannerLoading}>
           <div className="config-section">
+            <div className="section-title">注册页文案配置</div>
+            <p style={{ color: '#666', marginBottom: 16, fontSize: 13 }}>
+              配置注册页右侧展示的标题和副标题文案。留空时使用默认文案。
+            </p>
+            <div style={{ marginBottom: 24 }}>
+              <div style={{ marginBottom: 12 }}>
+                <Text strong style={{ display: 'block', marginBottom: 4 }}>标题</Text>
+                <Input
+                  value={bannerTitle}
+                  onChange={(e) => setBannerTitle(e.target.value)}
+                  placeholder="如：提升您的采购体验"
+                  maxLength={50}
+                />
+              </div>
+              <div>
+                <Text strong style={{ display: 'block', marginBottom: 4 }}>副标题</Text>
+                <Input
+                  value={bannerSubtitle}
+                  onChange={(e) => setBannerSubtitle(e.target.value)}
+                  placeholder="如：加入 Aura 灵光商城，体验无缝的高端企业采购"
+                  maxLength={100}
+                />
+              </div>
+            </div>
+
             <div className="section-title">注册页右侧欢迎图片</div>
             <p style={{ color: '#666', marginBottom: 16, fontSize: 13 }}>
               配置 C 端注册页面右侧展示的欢迎图片。不配置时使用默认图片。
@@ -334,16 +363,16 @@ const ConfigPage: React.FC = () => {
                 </Button>
               </Upload>
 
-              {bannerUrl && (
-                <Space>
-                  <Button
-                    type="primary"
-                    icon={<SaveOutlined />}
-                    onClick={handleBannerSave}
-                    loading={bannerSubmitting}
-                  >
-                    保存配置
-                  </Button>
+              <Space>
+                <Button
+                  type="primary"
+                  icon={<SaveOutlined />}
+                  onClick={handleBannerSave}
+                  loading={bannerSubmitting}
+                >
+                  保存配置
+                </Button>
+                {bannerUrl && (
                   <Button
                     danger
                     onClick={() => {
@@ -353,8 +382,8 @@ const ConfigPage: React.FC = () => {
                   >
                     清除图片
                   </Button>
-                </Space>
-              )}
+                )}
+              </Space>
             </Space>
           </div>
         </Spin>

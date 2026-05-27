@@ -16,8 +16,10 @@ const Register: React.FC = () => {
   const [sendingCode, setSendingCode] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Banner image
+  // Banner image & text
   const [bannerUrl, setBannerUrl] = useState(DEFAULT_BANNER);
+  const [bannerTitle, setBannerTitle] = useState('提升您的采购体验。');
+  const [bannerSubtitle, setBannerSubtitle] = useState('加入 Aura 灵光商城，体验无缝的高端企业采购。');
 
   // License upload
   const [licenseImage, setLicenseImage] = useState('');
@@ -40,6 +42,8 @@ const Register: React.FC = () => {
       .then((res: any) => {
         const url = res?.imageUrl || res?.url;
         if (url) setBannerUrl(url);
+        if (res?.title) setBannerTitle(res.title);
+        if (res?.subtitle) setBannerSubtitle(res.subtitle);
       })
       .catch(() => {});
   }, []);
@@ -221,9 +225,9 @@ const Register: React.FC = () => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
         <div className="absolute bottom-12 left-12 right-12">
-          <h2 className="font-h2 text-h2 text-white mb-4">提升您的采购体验。</h2>
+          <h2 className="font-h2 text-h2 text-white mb-4">{bannerTitle}</h2>
           <p className="font-body-lg text-body-lg text-white/80 max-w-md">
-            加入 Aura 灵光商城，体验无缝的高端企业采购。
+            {bannerSubtitle}
           </p>
         </div>
       </div>

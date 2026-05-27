@@ -22,31 +22,39 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/settings/register-banner - 获取注册页Banner
-router.get('/register-banner', async (_req: Request, res: Response) => {
+// GET /api/settings/register-banner - 获取注册页配置（Banner+文案）
+router.get("/register-banner", async (_req: Request, res: Response) => {
   try {
-    const value = await settingService.get('site:register:banner');
-    success(res, { url: value || '' });
+    const value = await settingService.get("site:register:banner");
+    if (value) {
+      try {
+        const parsed = JSON.parse(value);
+        success(res, parsed);
+      } catch {
+        // 兼容旧数据（纯URL字符串）
+        success(res, { url: value, title: "", subtitle: "" });
+      }
+    } else {
+      success(res, { url: "", title: "", subtitle: "" });
+    }
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+// PUT /api/settings/register-banner - 更新注册页配置（Banner+文案）
+router.put("/register-banner", async (req: Request, res: Response) => {
+  try {
+    const { url, title, subtitle } = req.body;
+    const config = JSON.stringify({ url: url || "", title: title || "", subtitle: subtitle || "" });
+    await settingService.batchUpdate([
+      { key: "site:register:banner", value: config, group: "site" },
+    ]);
+    success(res, { url: url || "", title: title || "", subtitle: subtitle || "" }, "更新成功");
   } catch (e: any) {
     fail(res, e.message, 500);
   }
 });
 
-// PUT /api/settings/register-banner - 更新注册页Banner
-router.put('/register-banner', async (req: Request, res: Response) => {
-  try {
-    const { url } = req.body;
-    if (url === undefined) {
-      return fail(res, '请提供 banner URL');
-    }
-    await settingService.batchUpdate([
-      { key: 'site:register:banner', value: url || '', group: 'site' },
-    ]);
-    success(res, { url }, '更新成功');
-  } catch (e: any) {
-    fail(res, e.message, 500);
-  }
-});
 
 // GET /api/settings/:key - 获取单个配置
 router.get('/:key', async (req: Request, res: Response) => {
