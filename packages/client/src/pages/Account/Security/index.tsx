@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Icon } from '../../../components/ui/Icon';
 import { Input } from '../../../components/ui/Input';
@@ -6,8 +7,11 @@ import { Modal } from '../../../components/ui/Modal';
 import { toast } from '../../../components/ui/Toast';
 import api from '../../../services/api';
 import { profileService } from '../../../services/profile';
+import { useUserStore } from '../../../stores/user';
 
 const SecurityPage: React.FC = () => {
+  const navigate = useNavigate();
+  const logout = useUserStore((s) => s.logout);
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -315,6 +319,29 @@ const SecurityPage: React.FC = () => {
         </div>
       </section>
 
+
+      {/* Logout Section */}
+      <section className="bg-surface-container-lowest p-6 border border-error/20 rounded-lg">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 bg-error/10 rounded-full flex items-center justify-center">
+              <Icon name="log-out" size={20} className="text-error" />
+            </div>
+            <div>
+              <h3 className="font-label-sm text-label-sm text-primary">退出登录</h3>
+              <p className="font-caption text-caption text-on-surface-variant">
+                退出当前账号，需要重新登录才能继续使用
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => { logout(); navigate('/login'); }}
+            className="px-4 py-2 border border-error/30 rounded font-label-sm text-label-sm text-error hover:bg-error/5 transition-colors"
+          >
+            退出登录
+          </button>
+        </div>
+      </section>
       {/* Phone Change Modal - SMS Verification */}
       <Modal
         open={phoneModalOpen}
