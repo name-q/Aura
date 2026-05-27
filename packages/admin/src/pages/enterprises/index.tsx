@@ -26,6 +26,9 @@ const EnterpriseList: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form] = Form.useForm();
 
+  // License preview modal
+  const [licensePreview, setLicensePreview] = useState<string | null>(null);
+
   const fetchData = async () => {
     setLoading(true);
     try {
@@ -80,6 +83,29 @@ const EnterpriseList: React.FC = () => {
     { title: '企业名称', dataIndex: 'name', ellipsis: true },
     { title: '联系人', dataIndex: 'contact', width: 100 },
     { title: '电话', dataIndex: 'phone', width: 130 },
+    {
+      title: '营业执照',
+      dataIndex: 'licenseImage',
+      width: 80,
+      render: (url: string) => {
+        if (!url) return <span style={{ color: '#999' }}>-</span>;
+        return (
+          <img
+            src={url}
+            alt="营业执照"
+            style={{
+              width: 40,
+              height: 40,
+              objectFit: 'cover',
+              borderRadius: 4,
+              cursor: 'pointer',
+              border: '1px solid #f0f0f0',
+            }}
+            onClick={() => setLicensePreview(url)}
+          />
+        );
+      },
+    },
     {
       title: '余额',
       dataIndex: 'balance',
@@ -171,9 +197,31 @@ const EnterpriseList: React.FC = () => {
             showTotal: (t) => `共 ${t} 条`,
             onChange: (p, ps) => { setPage(p); setPageSize(ps); },
           }}
+          scroll={{ x: 1100 }}
         />
       </Card>
 
+      {/* License Preview Modal */}
+      <Modal
+        title="营业执照"
+        open={!!licensePreview}
+        footer={null}
+        onCancel={() => setLicensePreview(null)}
+        width={640}
+        centered
+      >
+        {licensePreview && (
+          <div style={{ textAlign: 'center' }}>
+            <img
+              src={licensePreview}
+              alt="营业执照大图"
+              style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain' }}
+            />
+          </div>
+        )}
+      </Modal>
+
+      {/* Edit/Create Modal */}
       <Modal
         title={editingId ? '编辑企业' : '新增企业'}
         open={modalVisible}

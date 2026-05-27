@@ -4,6 +4,7 @@ export interface Enterprise {
   id: string;
   name: string;
   licenseNo?: string;
+  licenseImage?: string;
   contact?: string;
   phone?: string;
   address?: string;

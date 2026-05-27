@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Card, Form, Input, InputNumber, Button, message, Spin, Space, Typography, Tabs,
+  Card, Form, Input, InputNumber, Button, message, Spin, Space, Typography, Tabs, Upload,
 } from 'antd';
-import { SaveOutlined } from '@ant-design/icons';
+import { SaveOutlined, UploadOutlined } from '@ant-design/icons';
 import { getSettings, updateSettings, updateFinanceSettings } from '@/services/settings';
+import request from '@/services/request';
 import './Config.less';
 
 const { Text } = Typography;
@@ -14,6 +15,11 @@ const ConfigPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [financeSubmitting, setFinanceSubmitting] = useState(false);
+
+  // Register banner state
+  const [bannerUrl, setBannerUrl] = useState('');
+  const [bannerLoading, setBannerLoading] = useState(false);
+  const [bannerSubmitting, setBannerSubmitting] = useState(false);
 
   const fetchConfig = async () => {
     setLoading(true);
@@ -52,8 +58,22 @@ const ConfigPage: React.FC = () => {
     }
   };
 
+  const fetchBanner = async () => {
+    setBannerLoading(true);
+    try {
+      const res: any = await request.get('/settings/register-banner');
+      const url = res?.data?.imageUrl || res?.data?.url || '';
+      setBannerUrl(url);
+    } catch {
+      // Banner not configured yet, that's fine
+    } finally {
+      setBannerLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchConfig();
+    fetchBanner();
   }, []);
 
   const handleSave = async () => {
@@ -79,6 +99,41 @@ const ConfigPage: React.FC = () => {
       if (e.message) message.error(e.message);
     } finally {
       setFinanceSubmitting(false);
+    }
+  };
+
+  // Banner upload handler
+  const handleBannerUpload = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const res: any = await request.post('/upload/image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const url = res?.data?.url;
+      if (url) {
+        setBannerUrl(url);
+        message.success('图片上传成功');
+      }
+    } catch (e: any) {
+      message.error(e.message || '上传失败');
+    }
+    return false; // prevent antd default upload
+  };
+
+  const handleBannerSave = async () => {
+    if (!bannerUrl) {
+      message.warning('请先上传图片');
+      return;
+    }
+    setBannerSubmitting(true);
+    try {
+      await request.put('/settings/register-banner', { imageUrl: bannerUrl });
+      message.success('注册页配置保存成功');
+    } catch (e: any) {
+      message.error(e.message || '保存失败');
+    } finally {
+      setBannerSubmitting(false);
     }
   };
 
@@ -235,6 +290,73 @@ const ConfigPage: React.FC = () => {
               </Space>
             </div>
           </Form>
+        </Spin>
+      ),
+    },
+    {
+      key: 'register',
+      label: '注册页配置',
+      children: (
+        <Spin spinning={bannerLoading}>
+          <div className="config-section">
+            <div className="section-title">注册页右侧欢迎图片</div>
+            <p style={{ color: '#666', marginBottom: 16, fontSize: 13 }}>
+              配置 C 端注册页面右侧展示的欢迎图片。不配置时使用默认图片。
+            </p>
+
+            {bannerUrl && (
+              <div style={{ marginBottom: 16 }}>
+                <img
+                  src={bannerUrl}
+                  alt="注册页Banner预览"
+                  style={{
+                    maxWidth: 400,
+                    maxHeight: 240,
+                    objectFit: 'contain',
+                    borderRadius: 8,
+                    border: '1px solid #f0f0f0',
+                  }}
+                />
+              </div>
+            )}
+
+            <Space direction="vertical" size="middle">
+              <Upload
+                accept="image/*"
+                showUploadList={false}
+                beforeUpload={(file) => {
+                  handleBannerUpload(file);
+                  return false;
+                }}
+              >
+                <Button icon={<UploadOutlined />}>
+                  {bannerUrl ? '更换图片' : '上传图片'}
+                </Button>
+              </Upload>
+
+              {bannerUrl && (
+                <Space>
+                  <Button
+                    type="primary"
+                    icon={<SaveOutlined />}
+                    onClick={handleBannerSave}
+                    loading={bannerSubmitting}
+                  >
+                    保存配置
+                  </Button>
+                  <Button
+                    danger
+                    onClick={() => {
+                      setBannerUrl('');
+                      message.info('已清除，点击保存生效');
+                    }}
+                  >
+                    清除图片
+                  </Button>
+                </Space>
+              )}
+            </Space>
+          </div>
         </Spin>
       ),
     },

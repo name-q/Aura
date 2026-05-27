@@ -12,6 +12,7 @@ export interface RegisterParams {
   email: string;
   password: string;
   smsCode?: string;
+  licenseImage?: string;
 }
 
 export interface AuthResponse {
