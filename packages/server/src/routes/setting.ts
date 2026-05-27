@@ -22,6 +22,32 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
+// GET /api/settings/register-banner - 获取注册页Banner
+router.get('/register-banner', async (_req: Request, res: Response) => {
+  try {
+    const value = await settingService.get('site:register:banner');
+    success(res, { url: value || '' });
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// PUT /api/settings/register-banner - 更新注册页Banner
+router.put('/register-banner', async (req: Request, res: Response) => {
+  try {
+    const { url } = req.body;
+    if (url === undefined) {
+      return fail(res, '请提供 banner URL');
+    }
+    await settingService.batchUpdate([
+      { key: 'site:register:banner', value: url || '', group: 'site' },
+    ]);
+    success(res, { url }, '更新成功');
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
 // GET /api/settings/:key - 获取单个配置
 router.get('/:key', async (req: Request, res: Response) => {
   try {

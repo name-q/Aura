@@ -58,6 +58,7 @@ const registerWithCodeSchema = z.object({
   email: z.string().email('邮箱格式不正确'),
   password: z.string().min(6, '密码至少 6 位'),
   smsCode: z.string().length(6, '验证码为6位数字').optional(),
+  licenseImage: z.string().min(1, '营业执照图片地址无效').optional(),
 });
 
 const resetPasswordByPhoneSchema = z.object({
@@ -252,7 +253,7 @@ router.post('/register', async (req: Request, res: Response) => {
       return fail(res, parsed.error.errors[0].message);
     }
 
-    const { enterpriseName, contact, phone, email, password, smsCode } = parsed.data;
+    const { enterpriseName, contact, phone, email, password, smsCode, licenseImage } = parsed.data;
 
     // 如果 SMS 已启用，校验注册验证码
     const smsEnabled = await SmsService.isEnabled();
@@ -263,6 +264,11 @@ router.post('/register', async (req: Request, res: Response) => {
       const verifyResult = await SmsService.verifyCode(phone, smsCode, 'register');
       if (!verifyResult.success) {
         return fail(res, verifyResult.message);
+      }
+
+      // SMS 开启时，营业执照必填
+      if (!licenseImage) {
+        return fail(res, '请上传营业执照图片');
       }
     }
 
@@ -305,6 +311,7 @@ router.post('/register', async (req: Request, res: Response) => {
         data: {
           name: enterpriseName,
           contact,
+          licenseImage,
           phone,
           status: 'PENDING',
         },

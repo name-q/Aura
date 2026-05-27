@@ -54,3 +54,15 @@ router.get('/finance', async (_req: Request, res: Response) => {
 });
 
 export default router;
+
+// GET /api/client/config/register-banner - 获取注册页Banner（公开接口）
+router.get('/register-banner', async (_req: Request, res: Response) => {
+  try {
+    const config = await prisma.systemConfig.findUnique({
+      where: { key: 'site:register:banner' },
+    });
+    success(res, { url: config?.value || '' });
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});

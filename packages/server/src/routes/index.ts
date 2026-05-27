@@ -22,6 +22,7 @@ import shippingCarrierRouter from './shippingCarrier.js';
 import cloudServiceRouter from './cloudService.js';
 import searchRouter from './search.js';
 import sseRouter from './sse.js';
+import publicUploadRouter from './publicUpload.js';
 import { authenticate } from '../middlewares/auth.js';
 import { success } from '../utils/response.js';
 
@@ -30,6 +31,7 @@ const router = Router();
 router.use('/auth', authRouter);
 router.use('/products', productRouter);
 router.use('/categories', categoryRouter);
+router.use('/upload', publicUploadRouter);
 router.use('/upload', uploadRouter);
 router.use('/orders', orderRouter);
 router.use('/enterprises', enterpriseRouter);
