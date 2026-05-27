@@ -322,25 +322,13 @@ const SecurityPage: React.FC = () => {
 
       {/* Logout Section */}
       <section className="bg-surface-container-lowest p-6 border border-error/20 rounded-lg">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 bg-error/10 rounded-full flex items-center justify-center">
-              <Icon name="log-out" size={20} className="text-error" />
-            </div>
-            <div>
-              <h3 className="font-label-sm text-label-sm text-primary">退出登录</h3>
-              <p className="font-caption text-caption text-on-surface-variant">
-                退出当前账号，需要重新登录才能继续使用
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => { logout(); navigate('/login'); }}
-            className="px-4 py-2 border border-error/30 rounded font-label-sm text-label-sm text-error hover:bg-error/5 transition-colors"
-          >
-            退出登录
-          </button>
-        </div>
+        <button
+          onClick={() => { logout(); navigate('/login'); }}
+          className="flex items-center gap-3 w-full text-error hover:opacity-80 transition-opacity"
+        >
+          <Icon name="log-out" size={20} className="text-error" />
+          <span className="font-label-sm text-label-sm">退出登录</span>
+        </button>
       </section>
       {/* Phone Change Modal - SMS Verification */}
       <Modal

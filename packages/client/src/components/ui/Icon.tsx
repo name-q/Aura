@@ -9,7 +9,7 @@ import {
   FileType2, ChevronDown, Inbox, BellOff,
   Plus, MapPinOff, Pencil, Trash2, Minus, RefreshCw, Building,
   LayoutGrid, Camera, Receipt, SearchX, BadgeCheck,
-  Copy, Landmark, Upload, Calendar, Filter,
+  Copy, Landmark, Upload, Calendar, Filter, LogOut,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -74,6 +74,7 @@ const iconMap: Record<string, LucideIcon> = {
 
   // 安全
   lock: Lock,
+  "log-out": LogOut,
   phone_android: Smartphone,
   smartphone: Smartphone,
   mail: Mail,
