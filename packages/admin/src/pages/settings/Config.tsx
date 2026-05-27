@@ -62,7 +62,7 @@ const ConfigPage: React.FC = () => {
     setBannerLoading(true);
     try {
       const res: any = await request.get('/settings/register-banner');
-      const url = res?.data?.imageUrl || res?.data?.url || '';
+      const url = res?.data?.url || '';
       setBannerUrl(url);
     } catch {
       // Banner not configured yet, that's fine
@@ -128,7 +128,7 @@ const ConfigPage: React.FC = () => {
     }
     setBannerSubmitting(true);
     try {
-      await request.put('/settings/register-banner', { imageUrl: bannerUrl });
+      await request.put('/settings/register-banner', { url: bannerUrl });
       message.success('注册页配置保存成功');
     } catch (e: any) {
       message.error(e.message || '保存失败');
