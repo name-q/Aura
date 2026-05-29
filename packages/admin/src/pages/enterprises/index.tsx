@@ -95,13 +95,13 @@ const EnterpriseList: React.FC = () => {
   };
 
   const columns: ColumnsType<Enterprise> = [
-    { title: '企业名称', dataIndex: 'name', ellipsis: true },
+    { title: '企业名称', dataIndex: 'name', width: 160, ellipsis: true },
     { title: '联系人', dataIndex: 'contact', width: 100 },
     { title: '电话', dataIndex: 'phone', width: 130 },
     {
       title: '营业执照',
       dataIndex: 'licenseImage',
-      width: 80,
+      width: 140,
       render: (url: string) => {
         if (!url) return <span style={{ color: '#999' }}>-</span>;
         return (
@@ -109,8 +109,8 @@ const EnterpriseList: React.FC = () => {
             src={url}
             alt="营业执照"
             style={{
-              width: 40,
-              height: 40,
+              width: 56,
+              height: 56,
               objectFit: 'cover',
               borderRadius: 4,
               cursor: 'pointer',
