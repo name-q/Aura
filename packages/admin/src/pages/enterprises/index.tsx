@@ -265,7 +265,7 @@ const EnterpriseList: React.FC = () => {
           {editingId && (
             <Form.Item label="资质图片">
               {editingRecord?.licenseImage ? (
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
+                <div style={{ position: 'relative', display: 'inline-block' }}>
                   <Image
                     src={editingRecord.licenseImage}
                     alt="营业执照"
@@ -280,9 +280,26 @@ const EnterpriseList: React.FC = () => {
                     cancelText="取消"
                     okButtonProps={{ danger: true }}
                   >
-                    <Button danger icon={<DeleteOutlined />} size="small">
-                      删除资质图片
-                    </Button>
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: 6,
+                        right: 6,
+                        width: 28,
+                        height: 28,
+                        borderRadius: '50%',
+                        background: 'rgba(0, 0, 0, 0.55)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        transition: 'background 0.2s',
+                      }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = 'rgba(255, 77, 79, 0.85)'; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.background = 'rgba(0, 0, 0, 0.55)'; }}
+                    >
+                      <DeleteOutlined style={{ color: '#fff', fontSize: 14 }} />
+                    </div>
                   </Popconfirm>
                 </div>
               ) : (
