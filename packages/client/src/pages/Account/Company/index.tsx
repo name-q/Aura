@@ -1,13 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Upload, X, ZoomIn } from 'lucide-react';
 import { Icon } from '../../../components/ui/Icon';
 import { Loading } from '../../../components/ui/Loading';
+import { toast } from '../../../components/ui/Toast';
 import { profileService } from '../../../services/profile';
+import api from '../../../services/api';
 
 interface EnterpriseInfo {
   id: string;
   name: string;
   status: string;
   balance?: string;
+  licenseImage?: string | null;
 }
 
 const statusMap: Record<string, { label: string; color: string }> = {
@@ -25,19 +29,73 @@ const CompanyPage: React.FC = () => {
     email: null,
     realName: null,
   });
+  const [uploading, setUploading] = useState(false);
+  const [previewVisible, setPreviewVisible] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    profileService.getProfile().then((data) => {
+  const fetchProfile = async () => {
+    try {
+      const data = await profileService.getProfile();
       if (data) {
-        setEnterprise(data.enterprise);
+        setEnterprise(data.enterprise as EnterpriseInfo | null);
         setUserInfo({
           phone: data.phone,
           email: data.email,
           realName: data.realName,
         });
       }
-    }).catch(() => {}).finally(() => setLoading(false));
+    } catch {
+      // ignore
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProfile();
   }, []);
+
+  const handleUpload = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      toast.error('请上传图片文件');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('图片大小不能超过 5MB');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      await api.put('/client/enterprise/license-image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success('上传成功');
+      await fetchProfile();
+    } catch {
+      toast.error('上传失败，请重试');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleUpload(file);
+    e.target.value = '';
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files?.[0];
+    if (file) handleUpload(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
 
   if (loading) {
     return <Loading fullscreen />;
@@ -74,35 +132,93 @@ const CompanyPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Qualification */}
+      {/* Qualification - License Image */}
       <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-label-sm text-label-sm text-primary">资质证照</h3>
-          <span className="font-caption text-caption text-on-surface-variant">
-            如需上传资质，请联系平台客服
-          </span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[
-            { name: '营业执照', icon: 'description' },
-            { name: '税务登记证', icon: 'receipt_long' },
-            { name: '开户许可证', icon: 'account_balance' },
-          ].map((doc) => (
+
+        {enterprise?.licenseImage ? (
+          /* Has license image - show preview */
+          <div className="relative group w-full max-w-[320px]">
             <div
-              key={doc.name}
-              className="flex items-center gap-3 p-4 border border-dashed border-surface-variant rounded-lg"
+              className="relative rounded-lg overflow-hidden border border-surface-variant cursor-pointer"
+              onClick={() => setPreviewVisible(true)}
             >
-              <div className="w-10 h-10 bg-surface-container-low rounded flex items-center justify-center">
-                <Icon name={doc.icon} size={20} className="text-on-surface-variant" />
-              </div>
-              <div>
-                <p className="font-label-sm text-label-sm text-primary">{doc.name}</p>
-                <p className="font-caption text-caption text-on-surface-variant">待上传</p>
+              <img
+                src={enterprise.licenseImage}
+                alt="营业执照"
+                className="w-full h-[180px] sm:h-[200px] object-contain bg-white"
+              />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                <ZoomIn className="w-8 h-8 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
             </div>
-          ))}
-        </div>
+            <p className="font-caption text-caption text-on-surface-variant mt-2">营业执照</p>
+          </div>
+        ) : (
+          /* No license image - show upload area */
+          <div className="w-full max-w-[320px]">
+            <div
+              className="w-full border-2 border-dashed border-outline-variant rounded-lg p-6 sm:p-8 flex flex-col items-center justify-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors"
+              onClick={() => fileInputRef.current?.click()}
+              onDrop={handleDrop}
+              onDragOver={handleDragOver}
+              role="button"
+              tabIndex={0}
+              aria-label="上传营业执照"
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click(); }}
+            >
+              {uploading ? (
+                <div className="flex flex-col items-center gap-2">
+                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  <span className="font-body-sm text-body-sm text-on-surface-variant">上传中...</span>
+                </div>
+              ) : (
+                <>
+                  <Upload className="w-8 h-8 text-outline mb-2" />
+                  <span className="font-body-sm text-body-sm text-on-surface-variant text-center">
+                    点击或拖拽上传营业执照
+                  </span>
+                  <span className="font-caption text-caption text-outline mt-1">
+                    支持 JPG、PNG，不超过 5MB
+                  </span>
+                </>
+              )}
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+          </div>
+        )}
       </section>
+
+      {/* License Preview Modal */}
+      {previewVisible && enterprise?.licenseImage && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+          onClick={() => setPreviewVisible(false)}
+        >
+          <div className="relative max-w-[90vw] max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+            <img
+              src={enterprise.licenseImage}
+              alt="营业执照大图"
+              className="max-w-full max-h-[85vh] object-contain rounded-lg"
+            />
+            <button
+              className="absolute top-2 right-2 w-8 h-8 bg-black/50 text-white rounded-full flex items-center justify-center hover:bg-black/70 transition-colors"
+              onClick={() => setPreviewVisible(false)}
+              aria-label="关闭预览"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Tips */}
       <section className="bg-surface-container-lowest p-6 border border-surface-variant rounded-lg">
@@ -111,7 +227,7 @@ const CompanyPage: React.FC = () => {
           <div>
             <p className="font-label-sm text-label-sm text-primary mb-1">温馨提示</p>
             <p className="font-caption text-caption text-on-surface-variant">
-              企业信息由平台管理员维护。如需修改企业名称、上传资质证照或更新对公账户信息，请联系平台客服处理。
+              企业信息由平台管理员维护。如需修改企业名称或更新对公账户信息，请联系平台客服处理。
             </p>
           </div>
         </div>

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Table, Button, Space, Input, Select, Tag, Card, message, Modal, Form,
+  Table, Button, Space, Input, Select, Tag, Card, message, Modal, Form, Popconfirm, Image,
 } from 'antd';
-import { SearchOutlined, PlusOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons';
+import { SearchOutlined, PlusOutlined, CheckOutlined, CloseOutlined, DeleteOutlined } from '@ant-design/icons';
 import { getEnterprises, createEnterprise, updateEnterprise, auditEnterprise, type Enterprise } from '@/services/enterprise';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
@@ -24,6 +24,7 @@ const EnterpriseList: React.FC = () => {
   const [status, setStatus] = useState<string | undefined>();
   const [modalVisible, setModalVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingRecord, setEditingRecord] = useState<Enterprise | null>(null);
   const [form] = Form.useForm();
 
   // License preview modal
@@ -57,6 +58,7 @@ const EnterpriseList: React.FC = () => {
       setModalVisible(false);
       form.resetFields();
       setEditingId(null);
+      setEditingRecord(null);
       fetchData();
     } catch (e: any) {
       if (!e.errorFields) message.error(e.message);
@@ -73,8 +75,21 @@ const EnterpriseList: React.FC = () => {
     }
   };
 
+  const handleDeleteLicense = async () => {
+    if (!editingId) return;
+    try {
+      await updateEnterprise(editingId, { licenseImage: null });
+      message.success('资质图片已删除');
+      setEditingRecord((prev) => prev ? { ...prev, licenseImage: undefined } : null);
+      fetchData();
+    } catch (e: any) {
+      message.error(e.message || '删除失败');
+    }
+  };
+
   const openEdit = (record: Enterprise) => {
     setEditingId(record.id);
+    setEditingRecord(record);
     form.setFieldsValue(record);
     setModalVisible(true);
   };
@@ -182,7 +197,7 @@ const EnterpriseList: React.FC = () => {
             />
             <Button type="primary" icon={<SearchOutlined />} onClick={() => { setPage(1); fetchData(); }}>搜索</Button>
           </Space>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); form.resetFields(); setModalVisible(true); }}>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => { setEditingId(null); setEditingRecord(null); form.resetFields(); setModalVisible(true); }}>
             新增企业
           </Button>
         </div>
@@ -226,7 +241,8 @@ const EnterpriseList: React.FC = () => {
         title={editingId ? '编辑企业' : '新增企业'}
         open={modalVisible}
         onOk={handleSubmit}
-        onCancel={() => { setModalVisible(false); form.resetFields(); setEditingId(null); }}
+        onCancel={() => { setModalVisible(false); form.resetFields(); setEditingId(null); setEditingRecord(null); }}
+        width={600}
       >
         <Form form={form} layout="vertical">
           <Form.Item name="name" label="企业名称" rules={[{ required: true, message: '请输入企业名称' }]}>
@@ -244,6 +260,36 @@ const EnterpriseList: React.FC = () => {
           <Form.Item name="address" label="地址">
             <Input.TextArea rows={2} placeholder="企业地址" />
           </Form.Item>
+
+          {/* License Image Section - only in edit mode */}
+          {editingId && (
+            <Form.Item label="资质图片">
+              {editingRecord?.licenseImage ? (
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
+                  <Image
+                    src={editingRecord.licenseImage}
+                    alt="营业执照"
+                    width={200}
+                    style={{ borderRadius: 8, border: '1px solid #f0f0f0' }}
+                  />
+                  <Popconfirm
+                    title="确认删除"
+                    description="删除后企业将没有资质图片，确定要删除吗？"
+                    onConfirm={handleDeleteLicense}
+                    okText="确认删除"
+                    cancelText="取消"
+                    okButtonProps={{ danger: true }}
+                  >
+                    <Button danger icon={<DeleteOutlined />} size="small">
+                      删除资质图片
+                    </Button>
+                  </Popconfirm>
+                </div>
+              ) : (
+                <span style={{ color: '#999' }}>暂无资质图片</span>
+              )}
+            </Form.Item>
+          )}
         </Form>
       </Modal>
     </div>

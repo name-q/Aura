@@ -21,9 +21,9 @@ const Register: React.FC = () => {
   const [bannerTitle, setBannerTitle] = useState('提升您的采购体验。');
   const [bannerSubtitle, setBannerSubtitle] = useState('加入 Aura 灵光商城，体验无缝的高端企业采购。');
 
-  // License upload
-  const [licenseImage, setLicenseImage] = useState('');
-  const [uploading, setUploading] = useState(false);
+  // License upload - local file + preview
+  const [licenseFile, setLicenseFile] = useState<File | null>(null);
+  const [licensePreview, setLicensePreview] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState({
@@ -75,12 +75,19 @@ const Register: React.FC = () => {
     };
   }, [countdown]);
 
+  // Cleanup object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (licensePreview) URL.revokeObjectURL(licensePreview);
+    };
+  }, [licensePreview]);
+
   const updateField = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  // 上传营业执照（公开接口，不带 token）
-  const handleUploadLicense = async (file: File) => {
+  // 选择文件 - 只做本地预览，不立即上传
+  const handleFileSelect = (file: File) => {
     if (!file.type.startsWith('image/')) {
       toast.error('请上传图片文件');
       return;
@@ -90,39 +97,23 @@ const Register: React.FC = () => {
       return;
     }
 
-    setUploading(true);
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await fetch('/api/upload/public-image', {
-        method: 'POST',
-        body: formData,
-      });
-      const data = await res.json();
-      if (data.code === 0 && data.data?.url) {
-        setLicenseImage(data.data.url);
-        toast.success('上传成功');
-      } else {
-        toast.error(data.message || '上传失败');
-      }
-    } catch {
-      toast.error('上传失败，请重试');
-    } finally {
-      setUploading(false);
-    }
+    // Revoke previous preview URL
+    if (licensePreview) URL.revokeObjectURL(licensePreview);
+
+    setLicenseFile(file);
+    setLicensePreview(URL.createObjectURL(file));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) handleUploadLicense(file);
-    // Reset input so same file can be re-selected
+    if (file) handleFileSelect(file);
     e.target.value = '';
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
-    if (file) handleUploadLicense(file);
+    if (file) handleFileSelect(file);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -130,7 +121,9 @@ const Register: React.FC = () => {
   };
 
   const removeLicense = () => {
-    setLicenseImage('');
+    if (licensePreview) URL.revokeObjectURL(licensePreview);
+    setLicenseFile(null);
+    setLicensePreview('');
   };
 
   // 发送注册验证码
@@ -157,9 +150,42 @@ const Register: React.FC = () => {
     }
   }, [form.phone, countdown, sendingCode]);
 
+  // 上传营业执照（带验证码验证）
+  const uploadLicenseVerified = async (file: File, phone: string, smsCode: string): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('phone', phone);
+    formData.append('smsCode', smsCode);
+    const res = await fetch('/api/upload/public-image-verified', {
+      method: 'POST',
+      body: formData,
+    });
+    const data = await res.json();
+    if (data.code === 0 && data.data?.url) {
+      return data.data.url;
+    }
+    throw new Error(data.message || '图片上传失败');
+  };
+
+  // 上传营业执照（无验证码，公开接口）
+  const uploadLicensePublic = async (file: File): Promise<string> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch('/api/upload/public-image', {
+      method: 'POST',
+      body: formData,
+    });
+    const data = await res.json();
+    if (data.code === 0 && data.data?.url) {
+      return data.data.url;
+    }
+    throw new Error(data.message || '图片上传失败');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Form validation
     if (!form.phone.trim()) {
       toast.error('请输入手机号码');
       return;
@@ -188,13 +214,37 @@ const Register: React.FC = () => {
       toast.error('请输入企业名称');
       return;
     }
-    if (smsEnabled && !licenseImage) {
+    if (smsEnabled && !licenseFile) {
       toast.error('请上传营业执照');
       return;
     }
 
     setLoading(true);
     try {
+      let licenseImageUrl = '';
+
+      // Upload license image if file selected
+      if (licenseFile) {
+        try {
+          if (smsEnabled && form.smsCode.trim()) {
+            // SMS enabled: use verified upload endpoint
+            licenseImageUrl = await uploadLicenseVerified(
+              licenseFile,
+              form.phone.trim(),
+              form.smsCode.trim()
+            );
+          } else {
+            // SMS not enabled: use public upload endpoint
+            licenseImageUrl = await uploadLicensePublic(licenseFile);
+          }
+        } catch (uploadErr: any) {
+          toast.error(uploadErr?.message || '营业执照上传失败，请重试');
+          setLoading(false);
+          return;
+        }
+      }
+
+      // Submit registration
       await register({
         phone: form.phone.trim(),
         password: form.password,
@@ -202,7 +252,7 @@ const Register: React.FC = () => {
         contact: form.contact.trim() || form.phone.trim(),
         email: form.email.trim(),
         ...(smsEnabled && form.smsCode ? { smsCode: form.smsCode.trim() } : {}),
-        ...(licenseImage ? { licenseImage } : {}),
+        ...(licenseImageUrl ? { licenseImage: licenseImageUrl } : {}),
       });
       toast.success('注册成功');
       navigate('/', { replace: true });
@@ -369,13 +419,13 @@ const Register: React.FC = () => {
                   />
                 </div>
 
-                {/* License Upload */}
+                {/* License Upload - Local preview only, upload on submit */}
                 <div>
                   <label className="block font-label-sm text-label-sm text-on-surface mb-2">
                     营业执照{smsEnabled ? <span className="text-error ml-1">*</span> : '（选填）'}
                   </label>
 
-                  {!licenseImage ? (
+                  {!licensePreview ? (
                     <div
                       className="w-full border-2 border-dashed border-outline-variant rounded-lg p-6 sm:p-8 flex flex-col items-center justify-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors"
                       onClick={() => fileInputRef.current?.click()}
@@ -386,27 +436,18 @@ const Register: React.FC = () => {
                       aria-label="上传营业执照"
                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click(); }}
                     >
-                      {uploading ? (
-                        <div className="flex flex-col items-center gap-2">
-                          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                          <span className="font-body-sm text-body-sm text-on-surface-variant">上传中...</span>
-                        </div>
-                      ) : (
-                        <>
-                          <Upload className="w-8 h-8 text-outline mb-2" />
-                          <span className="font-body-sm text-body-sm text-on-surface-variant text-center">
-                            点击或拖拽上传营业执照
-                          </span>
-                          <span className="font-caption text-caption text-outline mt-1">
-                            支持 JPG、PNG，不超过 5MB
-                          </span>
-                        </>
-                      )}
+                      <Upload className="w-8 h-8 text-outline mb-2" />
+                      <span className="font-body-sm text-body-sm text-on-surface-variant text-center">
+                        点击或拖拽上传营业执照
+                      </span>
+                      <span className="font-caption text-caption text-outline mt-1">
+                        支持 JPG、PNG，不超过 5MB
+                      </span>
                     </div>
                   ) : (
                     <div className="relative w-full rounded-lg overflow-hidden border border-outline-variant bg-surface-container-low">
                       <img
-                        src={licenseImage}
+                        src={licensePreview}
                         alt="营业执照预览"
                         className="w-full h-[160px] sm:h-[200px] object-contain bg-white"
                       />

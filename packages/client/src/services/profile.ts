@@ -13,6 +13,7 @@ export interface ProfileData {
     name: string;
     status: string;
     balance?: string;
+    licenseImage?: string | null;
   } | null;
   createdAt: string;
 }
