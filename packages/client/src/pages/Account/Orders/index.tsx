@@ -13,13 +13,13 @@ import { orderService, type OrderData } from '../../../services/order';
 import { getImageUrl } from '../../../utils/image';
 
 const tabItems = [
-  { key: 'all', label: '全部订单' },
+  { key: 'all', label: '全部' },
   { key: 'PENDING_PAYMENT', label: '待付款' },
   { key: 'PENDING_SHIPMENT', label: '待发货' },
   { key: 'SHIPPED', label: '待收货' },
   { key: 'COMPLETED', label: '已完成' },
   { key: 'CANCELLED', label: '已取消' },
-  { key: 'REFUND_REQUESTED', label: '退款/售后' },
+  { key: 'REFUND_REQUESTED', label: '售后' },
 ];
 
 const statusLabelMap: Record<string, string> = {
@@ -207,7 +207,7 @@ const OrdersPage: React.FC = () => {
       <Link
         key="detail"
         to={`/order/detail/${order.id}`}
-        className="px-4 py-2 border border-outline-variant rounded text-label-sm font-label-sm hover:bg-surface-container-low transition-all"
+        className="inline-flex items-center justify-center px-4 py-2 border border-outline-variant rounded text-caption font-label-sm text-primary leading-none hover:bg-surface-container-low transition-all"
       >
         查看详情
       </Link>
@@ -222,7 +222,7 @@ const OrdersPage: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-stack-md">
+    <div className="flex flex-col gap-stack-md pb-20 md:pb-0">
       <div className="flex justify-between items-center">
         <h2 className="font-h3 text-h3 text-primary">我的订单</h2>
         <span className="font-caption text-caption text-on-surface-variant">
@@ -250,7 +250,7 @@ const OrdersPage: React.FC = () => {
                 className="bg-surface-container-lowest border border-surface-variant rounded-lg overflow-hidden hover:shadow-[0px_4px_12px_rgba(0,0,0,0.04)] transition-shadow"
               >
                 {/* Order Header */}
-                <div className="px-6 py-4 border-b border-surface-variant flex flex-col md:flex-row justify-between items-start md:items-center gap-2 bg-surface-container-low/50">
+                <div className="px-4 md:px-6 py-3 md:py-4 border-b border-surface-variant flex flex-col md:flex-row justify-between items-start md:items-center gap-2 bg-surface-container-low/50">
                   <div className="flex items-center gap-4 flex-wrap">
                     <span className="font-label-sm text-label-sm text-on-surface-variant">
                       {new Date(order.createdAt).toLocaleString('zh-CN')}
@@ -267,8 +267,8 @@ const OrdersPage: React.FC = () => {
                 {/* Order Items */}
                 <div className="divide-y divide-surface-variant">
                   {order.items.map((item) => (
-                    <div key={item.id} className="px-6 py-4 flex items-center gap-4">
-                      <div className="w-16 h-16 bg-surface-container-low rounded flex-shrink-0 flex items-center justify-center overflow-hidden">
+                    <div key={item.id} className="px-4 md:px-6 py-4 flex items-center gap-3 md:gap-4">
+                      <div className="w-14 h-14 md:w-16 md:h-16 bg-surface-container-low rounded flex-shrink-0 flex items-center justify-center overflow-hidden">
                         {item.image ? (
                           <img src={getImageUrl(item.image, { width: 400 })} alt={item.productName} className="w-full h-full object-cover rounded" />
                         ) : (
@@ -290,11 +290,11 @@ const OrdersPage: React.FC = () => {
                 </div>
 
                 {/* Order Footer */}
-                <div className="px-6 py-4 border-t border-surface-variant flex justify-between items-center">
+                <div className="px-4 md:px-6 py-3 md:py-4 border-t border-surface-variant flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                   <span className="font-body-md text-body-md text-on-surface">
                     合计: <span className="font-h3 text-h3 text-primary">¥{formatPrice(order.totalAmount)}</span>
                   </span>
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap gap-2 md:gap-3">
                     {getOrderActions(order)}
                   </div>
                 </div>

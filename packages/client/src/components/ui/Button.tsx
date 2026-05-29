@@ -7,20 +7,28 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   children: React.ReactNode;
 }
 
+const baseClasses = 'inline-flex items-center justify-center leading-none';
+
 const variantClasses: Record<string, string> = {
   primary:
-    'bg-primary text-on-primary font-label-sm text-label-sm py-3 px-8 rounded-DEFAULT hover:bg-tertiary-container transition-colors inline-flex items-center justify-center',
+    'bg-primary text-on-primary font-label-sm rounded-DEFAULT hover:bg-tertiary-container transition-colors',
   outline:
-    'border border-outline text-primary font-label-sm text-label-sm py-3 px-8 rounded-DEFAULT hover:bg-surface-container-low transition-colors inline-flex items-center justify-center',
-  icon: 'text-black p-2 hover:bg-gray-50 rounded-full transition-all duration-200 ease-in-out flex items-center justify-center',
+    'border border-outline text-primary font-label-sm rounded-DEFAULT hover:bg-surface-container-low transition-colors',
+  icon: 'text-black hover:bg-gray-50 rounded-full transition-all duration-200 ease-in-out',
   ghost:
-    'text-primary font-label-sm text-label-sm py-2 px-4 hover:bg-surface-container-low rounded-DEFAULT transition-colors inline-flex items-center justify-center',
+    'text-primary font-label-sm hover:bg-surface-container-low rounded-DEFAULT transition-colors',
 };
 
 const sizeClasses: Record<string, string> = {
   sm: 'py-2 px-4 text-caption',
-  md: '',
+  md: 'py-3 px-8 text-label-sm',
   lg: 'py-4 px-10 text-body-md',
+};
+
+const iconSizeClasses: Record<string, string> = {
+  sm: 'p-1.5',
+  md: 'p-2',
+  lg: 'p-3',
 };
 
 export const Button: React.FC<ButtonProps> = ({
@@ -32,9 +40,11 @@ export const Button: React.FC<ButtonProps> = ({
   children,
   ...props
 }) => {
+  const sizeClass = variant === 'icon' ? iconSizeClasses[size] : sizeClasses[size];
+
   return (
     <button
-      className={`${variantClasses[variant]} ${size !== 'md' ? sizeClasses[size] : ''} ${
+      className={`${baseClasses} ${variantClasses[variant]} ${sizeClass} ${
         disabled || loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
       } ${className}`}
       disabled={disabled || loading}
