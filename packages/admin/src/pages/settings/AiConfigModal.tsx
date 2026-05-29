@@ -287,7 +287,7 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
               showUploadList={false}
               accept="image/*"
               onChange={handleAvatarChange}
-              headers={{ Authorization: `Bearer ${localStorage.getItem('token') || ''}` }}
+              headers={{ Authorization: `Bearer ${localStorage.getItem('aura_token') || ''}` }}
             >
               <Button icon={<UploadOutlined />} size="small">
                 上传头像
