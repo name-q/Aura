@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Form, Input, Button, Cascader, Upload, message, Select, Tag, InputNumber, Switch,
+  Form, Input, Button, Cascader, Upload, message, Select, Tag, InputNumber, Switch, Modal,
 } from 'antd';
 import {
   ArrowLeftOutlined, PlusOutlined, VideoCameraOutlined,
@@ -35,6 +35,8 @@ const ProductForm: React.FC = () => {
   const [spuTechParams, setSpuTechParams] = useState<{key: string; value: string}[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState('');
   const [detail, setDetail] = useState('');
 
   useEffect(() => {
@@ -120,6 +122,12 @@ const ProductForm: React.FC = () => {
     } catch (e: any) {
       onError?.(e);
     }
+  };
+
+  const handlePreview = async (file: UploadFile) => {
+    const url = file.url || file.response?.url || file.thumbUrl || '';
+    setPreviewImage(url);
+    setPreviewOpen(true);
   };
 
   const handleSubmit = async () => {
@@ -287,6 +295,7 @@ const ProductForm: React.FC = () => {
                 listType="picture-card"
                 fileList={fileList}
                 customRequest={handleUpload}
+                onPreview={handlePreview}
                 onChange={({ fileList: fl }) => setFileList(fl)}
                 accept="image/*"
                 maxCount={10}
@@ -420,6 +429,15 @@ const ProductForm: React.FC = () => {
           detail={detail}
         />
       </div>
+      <Modal
+        open={previewOpen}
+        footer={null}
+        onCancel={() => setPreviewOpen(false)}
+        centered
+        width={720}
+      >
+        <img src={previewImage} alt="preview" style={{ width: '100%' }} />
+      </Modal>
     </div>
   );
 };
