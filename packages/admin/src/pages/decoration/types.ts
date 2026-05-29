@@ -101,6 +101,7 @@ export interface NewArrivalsModule {
     source: 'new' | 'category' | 'manual';
     categoryId?: string;
     productIds?: string[];
+    _selectedProducts?: { id: string; name: string; image?: string; price?: number }[];
     limit: number;
     viewAllLink: LinkConfig;
   };
@@ -117,6 +118,7 @@ export interface ProductGridModule {
     source: 'hot' | 'new' | 'category' | 'manual';
     categoryId?: string;
     productIds?: string[];
+    _selectedProducts?: { id: string; name: string; image?: string; price?: number }[];
     limit: number;
     viewAllLink: LinkConfig;
   };
@@ -133,6 +135,7 @@ export interface ProductShowcaseModule {
     source: 'hot' | 'new' | 'category' | 'manual';
     categoryId?: string;
     productIds?: string[];
+    _selectedProducts?: { id: string; name: string; image?: string; price?: number }[];
     limit: number;
     viewAllLink: LinkConfig;
   };

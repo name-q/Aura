@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Input, Select, InputNumber, Button, Tag, Avatar } from 'antd';
 import { SearchOutlined, DeleteOutlined } from '@ant-design/icons';
 import type { ProductShowcaseModule } from '../types';
@@ -22,7 +22,16 @@ const ProductShowcaseEditor: React.FC<Props> = ({ module, onChange }) => {
   const { config } = module;
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
   const [productPickerOpen, setProductPickerOpen] = useState(false);
-  const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>([]);
+  const [selectedProducts, setSelectedProducts] = useState<SelectedProduct[]>(
+    () => config._selectedProducts || []
+  );
+
+  // 当 config._selectedProducts 变化时同步（切换组件回来时恢复）
+  useEffect(() => {
+    if (config._selectedProducts && config._selectedProducts.length > 0 && selectedProducts.length === 0) {
+      setSelectedProducts(config._selectedProducts);
+    }
+  }, [config._selectedProducts]);
 
   const updateConfig = (patch: Partial<typeof config>) => {
     onChange({ ...module, config: { ...config, ...patch } });
@@ -30,13 +39,19 @@ const ProductShowcaseEditor: React.FC<Props> = ({ module, onChange }) => {
 
   const handleProductConfirm = (products: SelectedProduct[]) => {
     setSelectedProducts(products);
-    updateConfig({ productIds: products.map((p) => p.id) });
+    updateConfig({
+      productIds: products.map((p) => p.id),
+      _selectedProducts: products,
+    });
   };
 
   const removeProduct = (id: string) => {
     const updated = selectedProducts.filter((p) => p.id !== id);
     setSelectedProducts(updated);
-    updateConfig({ productIds: updated.map((p) => p.id) });
+    updateConfig({
+      productIds: updated.map((p) => p.id),
+      _selectedProducts: updated,
+    });
   };
 
   const formatPrice = (price?: number) => {
@@ -110,9 +125,9 @@ const ProductShowcaseEditor: React.FC<Props> = ({ module, onChange }) => {
       {config.source === 'manual' && (
         <div style={{ marginBottom: 16 }}>
           <div style={{ fontSize: 12, color: '#999', marginBottom: 4 }}>
-            已选商品 ({config.productIds?.length || 0})
+            已选商品 ({selectedProducts.length || config.productIds?.length || 0})
           </div>
-          {selectedProducts.length > 0 && (
+          {selectedProducts.length > 0 ? (
             <div style={{ marginBottom: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
               {selectedProducts.map((p) => (
                 <div
@@ -137,7 +152,7 @@ const ProductShowcaseEditor: React.FC<Props> = ({ module, onChange }) => {
                   </Avatar>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 12, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {p.name || p.id.slice(0, 8)}
+                      {p.name}
                     </div>
                     {p.price && (
                       <div style={{ fontSize: 11, color: '#999' }}>{formatPrice(p.price)}</div>
@@ -153,9 +168,7 @@ const ProductShowcaseEditor: React.FC<Props> = ({ module, onChange }) => {
                 </div>
               ))}
             </div>
-          )}
-          {/* ID fallback（刷新后 selectedProducts 为空但 productIds 有值） */}
-          {selectedProducts.length === 0 && config.productIds && config.productIds.length > 0 && (
+          ) : config.productIds && config.productIds.length > 0 ? (
             <div style={{ marginBottom: 8, display: 'flex', flexWrap: 'wrap', gap: 4 }}>
               {config.productIds.map((id) => (
                 <Tag
@@ -169,7 +182,7 @@ const ProductShowcaseEditor: React.FC<Props> = ({ module, onChange }) => {
                 </Tag>
               ))}
             </div>
-          )}
+          ) : null}
           <Button
             size="small"
             icon={<SearchOutlined />}
