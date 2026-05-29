@@ -287,21 +287,21 @@ const DecorationPage: React.FC = () => {
 
     switch (selectedModule.type) {
       case 'hero_banner':
-        return <HeroBannerEditor module={selectedModule} onChange={handleModuleChange} />;
+        return <HeroBannerEditor key={selectedModule.id} module={selectedModule} onChange={handleModuleChange} />;
       case 'hero_banner_text':
-        return <HeroBannerTextEditor module={selectedModule} onChange={handleModuleChange} />;
+        return <HeroBannerTextEditor key={selectedModule.id} module={selectedModule} onChange={handleModuleChange} />;
       case 'category_grid':
-        return <CategoryGridEditor module={selectedModule} onChange={handleModuleChange} />;
+        return <CategoryGridEditor key={selectedModule.id} module={selectedModule} onChange={handleModuleChange} />;
       case 'category_bar':
-        return <CategoryBarEditor module={selectedModule} onChange={handleModuleChange} />;
+        return <CategoryBarEditor key={selectedModule.id} module={selectedModule} onChange={handleModuleChange} />;
       case 'new_arrivals':
-        return <NewArrivalsEditor module={selectedModule} onChange={handleModuleChange} />;
+        return <NewArrivalsEditor key={selectedModule.id} module={selectedModule} onChange={handleModuleChange} />;
       case 'product_grid':
-        return <ProductGridEditor module={selectedModule} onChange={handleModuleChange} />;
+        return <ProductGridEditor key={selectedModule.id} module={selectedModule} onChange={handleModuleChange} />;
       case 'product_showcase':
-        return <ProductShowcaseEditor module={selectedModule} onChange={handleModuleChange} />;
+        return <ProductShowcaseEditor key={selectedModule.id} module={selectedModule} onChange={handleModuleChange} />;
       case 'spacer':
-        return <SpacerEditor module={selectedModule as any} onChange={handleModuleChange as any} />;
+        return <SpacerEditor key={selectedModule.id} module={selectedModule as any} onChange={handleModuleChange as any} />;
       default:
         return null;
     }

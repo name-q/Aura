@@ -145,3 +145,37 @@ router.post('/images', async (req: Request, res: Response) => {
 });
 
 export default router;
+
+/**
+ * 删除文件（OSS 或本地）
+ */
+router.delete('/image', async (req: Request, res: Response) => {
+  try {
+    const { url } = req.body;
+    if (!url || typeof url !== 'string') {
+      return fail(res, '请提供文件 URL', 400);
+    }
+
+    const ossConfig = await getOssConfig();
+
+    if (ossConfig && url.includes('aliyuncs.com')) {
+      // OSS 文件删除
+      const { extractOssKeyFromUrl, deleteFromOss } = await import('../services/oss.service.js');
+      const ossKey = extractOssKeyFromUrl(url);
+      if (ossKey) {
+        await deleteFromOss(ossConfig, ossKey);
+      }
+    } else if (url.startsWith('/uploads/')) {
+      // 本地文件删除
+      const fs = await import('fs');
+      const filePath = path.resolve(uploadDir, url.replace('/uploads/', ''));
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    }
+
+    success(res, null);
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});

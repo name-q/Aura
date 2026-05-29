@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Input, Switch, Upload, InputNumber, Dropdown, message } from 'antd';
+import { Input, Switch, Upload, InputNumber, Dropdown, message, Modal } from 'antd';
 import { Plus, X, Trash2, RotateCcw, ChevronDown, ChevronRight, ImagePlus, RefreshCw } from 'lucide-react';
 import type { UploadProps } from 'antd/es/upload';
+import { deleteImage } from '@/services/product';
 import type { MenuProps } from 'antd';
 import './SkuMatrix.less';
 
@@ -63,6 +64,8 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
   const [specs, setSpecs] = useState<SpecDimension[]>(value?.specs || []);
   const [skus, setSkus] = useState<SkuRow[]>(value?.skus || []);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState('');
 
   useEffect(() => {
     if (value) {
@@ -317,6 +320,7 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
   const isSingleMode = skus.length === 0;
 
   return (
+    <>
     <div className="sku-matrix">
       {/* Single product mode: show SPU-level price/stock/tax when no SKUs */}
       {isSingleMode && (
@@ -496,7 +500,7 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
                     <td className="col-img">
                       <div className="sku-images-grid">
                         {(sku.images || (sku.image ? [sku.image] : [])).map((imgUrl, imgIdx) => (
-                          <div key={imgIdx} className="sku-thumb has-image">
+                          <div key={imgIdx} className="sku-thumb has-image" onClick={() => { setPreviewImage(imgUrl); setPreviewOpen(true); }} style={{ cursor: 'pointer' }}>
                             <img src={imgUrl} alt="" />
                             <button
                               className="sku-thumb-remove"
@@ -505,6 +509,7 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
                                 const currentImages = sku.images || (sku.image ? [sku.image] : []);
                                 const newImages = currentImages.filter((_, i) => i !== imgIdx);
                                 updateSkuFields(sku.key, { images: newImages, image: newImages[0] || '' });
+                                if (imgUrl) deleteImage(imgUrl).catch(() => {});
                               }}
                             >
                               <X size={10} />
@@ -665,6 +670,16 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
         </div>
       )}
     </div>
+      <Modal
+        open={previewOpen}
+        footer={null}
+        onCancel={() => setPreviewOpen(false)}
+        centered
+        width={720}
+      >
+        <img src={previewImage} alt="preview" style={{ width: '100%' }} />
+      </Modal>
+    </>
   );
 };
 

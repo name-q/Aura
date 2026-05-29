@@ -113,3 +113,7 @@ export function uploadImage(file: File) {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 }
+
+export function deleteImage(url: string) {
+  return request.delete('/upload/image', { data: { url } });
+}

@@ -7,7 +7,7 @@ import {
 } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  getProduct, createProduct, updateProduct, getCategoryTree, uploadImage,
+  getProduct, createProduct, updateProduct, getCategoryTree, uploadImage, deleteImage,
   type Category,
 } from '@/services/product';
 import type { UploadFile, UploadProps } from 'antd/es/upload';
@@ -296,6 +296,10 @@ const ProductForm: React.FC = () => {
                 fileList={fileList}
                 customRequest={handleUpload}
                 onPreview={handlePreview}
+                onRemove={(file) => {
+                  const url = file.url || file.response?.url;
+                  if (url) deleteImage(url).catch(() => {});
+                }}
                 onChange={({ fileList: fl }) => setFileList(fl)}
                 accept="image/*"
                 maxCount={10}
