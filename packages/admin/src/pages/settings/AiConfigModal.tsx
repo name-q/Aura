@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Form, Input, Select, Button, App, Space } from 'antd';
+import { Modal, Form, Input, Select, Button, App } from 'antd';
 import { InfoCircleOutlined, ThunderboltOutlined, SyncOutlined } from '@ant-design/icons';
 import {
   getAiConfig,
@@ -187,19 +187,21 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
           <Input placeholder="https://api.xiaomimimo.com/v1" />
         </Form.Item>
 
-        <Form.Item
-          name="model"
-          label="模型选择"
-          rules={[{ required: true, message: '请选择模型' }]}
-        >
-          <Space.Compact style={{ width: '100%' }}>
-            <Select
-              placeholder="选择模型"
-              options={models.map((m) => ({ label: m.name, value: m.id }))}
-              style={{ flex: 1 }}
-              showSearch
-              allowClear
-            />
+        <Form.Item label="模型选择" required>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Form.Item
+              name="model"
+              noStyle
+              rules={[{ required: true, message: '请选择模型' }]}
+            >
+              <Select
+                placeholder="选择模型"
+                options={models.map((m) => ({ label: m.name, value: m.id }))}
+                style={{ flex: 1 }}
+                showSearch
+                allowClear
+              />
+            </Form.Item>
             <Button
               icon={<SyncOutlined spin={fetchingModels} />}
               onClick={handleFetchModels}
@@ -207,7 +209,7 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
             >
               获取模型列表
             </Button>
-          </Space.Compact>
+          </div>
         </Form.Item>
 
         <Form.Item
