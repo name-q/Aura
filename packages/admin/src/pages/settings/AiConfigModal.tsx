@@ -5,7 +5,7 @@ import {
 } from 'antd';
 import {
   InfoCircleOutlined, ThunderboltOutlined, SyncOutlined,
-  PlusOutlined, UserOutlined, UploadOutlined,
+  PlusOutlined, UserOutlined, UploadOutlined, DeleteOutlined,
 } from '@ant-design/icons';
 import {
   getAiConfig,
@@ -15,7 +15,8 @@ import {
   AiConfig,
   AiModel,
 } from '@/services/cloudService';
-import type { UploadChangeParam } from 'antd/es/upload';
+import type { UploadProps } from 'antd/es/upload';
+import { uploadImage } from '@/services/product';
 
 const { TextArea } = Input;
 
@@ -130,15 +131,22 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
     }
   };
 
-  const handleAvatarChange = (info: UploadChangeParam) => {
-    if (info.file.status === 'done') {
-      const url = info.file.response?.data?.url;
+  const handleAvatarUpload: UploadProps['customRequest'] = async (options) => {
+    const file = options.file as File;
+    try {
+      const res: any = await uploadImage(file);
+      const url = res?.data?.url;
       if (url) {
         setAvatarUrl(url);
         message.success('头像上传成功');
+        options.onSuccess?.(res, new XMLHttpRequest());
+      } else {
+        message.error('头像上传失败');
+        options.onError?.(new Error('上传失败'));
       }
-    } else if (info.file.status === 'error') {
-      message.error('头像上传失败');
+    } catch (e: any) {
+      message.error(e.message || '头像上传失败');
+      options.onError?.(e);
     }
   };
 
@@ -274,65 +282,97 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
         <Divider>对话体验配置</Divider>
 
         {/* === AI 头像 === */}
-        <Form.Item label="AI 头像">
-          <Space align="center" size={16}>
+        <Form.Item label="AI 头像" style={{ marginBottom: 20 }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+            padding: '12px 16px',
+            background: '#fafafa',
+            borderRadius: 8,
+            border: '1px solid #f0f0f0',
+          }}>
             <Avatar
-              size={56}
+              size={48}
               src={avatarUrl || undefined}
               icon={!avatarUrl ? <UserOutlined /> : undefined}
+              style={{ flexShrink: 0 }}
             />
-            <Upload
-              name="file"
-              action="/api/upload/image"
-              showUploadList={false}
-              accept="image/*"
-              onChange={handleAvatarChange}
-              headers={{ Authorization: `Bearer ${localStorage.getItem('aura_token') || ''}` }}
-            >
-              <Button icon={<UploadOutlined />} size="small">
-                上传头像
-              </Button>
-            </Upload>
-            {avatarUrl && (
-              <Button size="small" type="link" danger onClick={() => setAvatarUrl('')}>
-                移除
-              </Button>
-            )}
-          </Space>
-          <div style={{ color: '#999', fontSize: 12, marginTop: 4 }}>
-            C端对话界面中 AI 的头像，建议正方形图片
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13, color: '#666', marginBottom: 4 }}>
+                C端对话界面中 AI 的头像，建议正方形图片
+              </div>
+              <Space size={8}>
+                <Upload
+                  showUploadList={false}
+                  accept="image/*"
+                  customRequest={handleAvatarUpload}
+                >
+                  <Button icon={<UploadOutlined />} size="small" type="primary" ghost>
+                    {avatarUrl ? '更换头像' : '上传头像'}
+                  </Button>
+                </Upload>
+                {avatarUrl && (
+                  <Button
+                    size="small"
+                    icon={<DeleteOutlined />}
+                    danger
+                    onClick={() => setAvatarUrl('')}
+                  >
+                    移除
+                  </Button>
+                )}
+              </Space>
+            </div>
           </div>
         </Form.Item>
 
         {/* === 推荐问题 === */}
-        <Form.Item label="推荐问题">
-          <div style={{ marginBottom: 8 }}>
-            <Space.Compact style={{ width: '100%' }}>
+        <Form.Item label="推荐问题" style={{ marginBottom: 20 }}>
+          <div style={{
+            padding: '12px 16px',
+            background: '#fafafa',
+            borderRadius: 8,
+            border: '1px solid #f0f0f0',
+          }}>
+            <div style={{ display: 'flex', gap: 8, marginBottom: questions.length > 0 ? 10 : 0 }}>
               <Input
-                placeholder="输入推荐问题后按回车或点击添加（最多6个）"
+                placeholder="输入推荐问题后按回车添加"
                 value={questionInput}
                 onChange={(e) => setQuestionInput(e.target.value)}
                 onPressEnter={handleAddQuestion}
+                disabled={questions.length >= 6}
+                style={{ flex: 1 }}
               />
-              <Button icon={<PlusOutlined />} onClick={handleAddQuestion}>
+              <Button
+                icon={<PlusOutlined />}
+                onClick={handleAddQuestion}
+                disabled={questions.length >= 6 || !questionInput.trim()}
+                type="primary"
+                ghost
+                size="middle"
+              >
                 添加
               </Button>
-            </Space.Compact>
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {questions.map((q, i) => (
-              <Tag
-                key={i}
-                closable
-                onClose={() => handleRemoveQuestion(i)}
-                style={{ marginBottom: 4 }}
-              >
-                {q}
-              </Tag>
-            ))}
-          </div>
-          <div style={{ color: '#999', fontSize: 12, marginTop: 4 }}>
-            用户打开AI对话时展示的快捷问题，帮助引导用户提问
+            </div>
+            {questions.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {questions.map((q, i) => (
+                  <Tag
+                    key={i}
+                    closable
+                    onClose={() => handleRemoveQuestion(i)}
+                    color="blue"
+                    style={{ padding: '2px 8px', fontSize: 13 }}
+                  >
+                    {q}
+                  </Tag>
+                ))}
+              </div>
+            )}
+            <div style={{ fontSize: 12, color: '#999', marginTop: 8 }}>
+              用户打开 AI 对话时展示的快捷问题，帮助引导用户提问（最多 6 个）
+            </div>
           </div>
         </Form.Item>
 
