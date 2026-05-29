@@ -68,6 +68,7 @@ const ProductForm: React.FC = () => {
       setSpuTaxRate(product.taxRate != null ? Number(product.taxRate) : null);
       setSpuStatus(product.status !== false);
       setSpuTechParams(Array.isArray(product.techParams) ? product.techParams : []);
+      setTags(Array.isArray(product.tags) ? product.tags : []);
       if (product.images?.length) {
         setFileList(
           product.images.map((img: any) => ({
