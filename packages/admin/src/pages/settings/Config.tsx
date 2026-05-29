@@ -23,6 +23,11 @@ const ConfigPage: React.FC = () => {
   const [bannerLoading, setBannerLoading] = useState(false);
   const [bannerSubmitting, setBannerSubmitting] = useState(false);
 
+  // Logo state
+  const [logoUrl, setLogoUrl] = useState('');
+  const [logoLoading, setLogoLoading] = useState(false);
+  const [logoSubmitting, setLogoSubmitting] = useState(false);
+
   const fetchConfig = async () => {
     setLoading(true);
     try {
@@ -75,9 +80,23 @@ const ConfigPage: React.FC = () => {
     }
   };
 
+  const fetchLogo = async () => {
+    setLogoLoading(true);
+    try {
+      const res: any = await request.get('/settings/logo');
+      const data = res?.data || {};
+      setLogoUrl(data.url || '');
+    } catch {
+      // Logo not configured yet
+    } finally {
+      setLogoLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchConfig();
     fetchBanner();
+    fetchLogo();
   }, []);
 
   const handleSave = async () => {
@@ -141,13 +160,107 @@ const ConfigPage: React.FC = () => {
     }
   };
 
+  // Logo upload handler
+  const handleLogoUpload = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const res: any = await request.post('/upload/image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const url = res?.data?.url;
+      if (url) {
+        setLogoUrl(url);
+        message.success('Logo 上传成功');
+      }
+    } catch (e: any) {
+      message.error(e.message || '上传失败');
+    }
+    return false;
+  };
+
+  const handleLogoSave = async () => {
+    setLogoSubmitting(true);
+    try {
+      await request.put('/settings/logo', { url: logoUrl });
+      message.success('Logo 保存成功');
+    } catch (e: any) {
+      message.error(e.message || '保存失败');
+    } finally {
+      setLogoSubmitting(false);
+    }
+  };
+
   const tabItems = [
     {
       key: 'general',
       label: '基础设置',
       children: (
-        <Spin spinning={loading}>
+        <Spin spinning={loading || logoLoading}>
           <Form form={form} layout="vertical" requiredMark="optional">
+            {/* Logo 配置 */}
+            <div className="config-section">
+              <div className="section-title">Logo 配置</div>
+              <p style={{ color: '#666', marginBottom: 16, fontSize: 13 }}>
+                配置商城 Logo，将在 C 端和管理后台展示。建议尺寸 218×218px，支持 PNG/JPG/SVG 格式。未配置时使用默认 Logo。
+              </p>
+
+              {logoUrl && (
+                <div style={{ marginBottom: 16 }}>
+                  <img
+                    src={logoUrl}
+                    alt="Logo 预览"
+                    style={{
+                      maxWidth: 120,
+                      maxHeight: 120,
+                      objectFit: 'contain',
+                      borderRadius: 8,
+                      border: '1px solid #f0f0f0',
+                      padding: 8,
+                      background: '#fafafa',
+                    }}
+                  />
+                </div>
+              )}
+
+              <Space direction="vertical" size="middle">
+                <Upload
+                  accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                  showUploadList={false}
+                  beforeUpload={(file) => {
+                    handleLogoUpload(file);
+                    return false;
+                  }}
+                >
+                  <Button icon={<UploadOutlined />}>
+                    {logoUrl ? '更换 Logo' : '上传 Logo'}
+                  </Button>
+                </Upload>
+
+                <Space>
+                  <Button
+                    type="primary"
+                    icon={<SaveOutlined />}
+                    onClick={handleLogoSave}
+                    loading={logoSubmitting}
+                  >
+                    保存 Logo
+                  </Button>
+                  {logoUrl && (
+                    <Button
+                      danger
+                      onClick={() => {
+                        setLogoUrl('');
+                        message.info('已清除，点击保存生效');
+                      }}
+                    >
+                      清除 Logo
+                    </Button>
+                  )}
+                </Space>
+              </Space>
+            </div>
+
             {/* 基本信息 */}
             <div className="config-section">
               <div className="section-title">商城信息</div>

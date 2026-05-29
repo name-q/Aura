@@ -34,6 +34,7 @@ import {
   NotificationType,
 } from '@/services/notification';
 import './AdminLayout.less';
+import request from "@/services/request";
 
 const { Header, Sider, Content } = Layout;
 const { Text } = Typography;
@@ -165,6 +166,19 @@ const AdminLayout: React.FC = () => {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [popoverOpen, setPopoverOpen] = useState(false);
 
+
+  // Logo 配置状态
+  const [siteLogoUrl, setSiteLogoUrl] = useState("");
+
+  const fetchSiteLogo = useCallback(async () => {
+    try {
+      const res: any = await request.get("/settings/logo");
+      const data = res?.data || {};
+      if (data.url) setSiteLogoUrl(data.url);
+    } catch {
+      // Logo not configured
+    }
+  }, []);
   const fetchUnreadCount = useCallback(async () => {
     try {
       const res = await getUnreadCount();
@@ -203,6 +217,7 @@ const AdminLayout: React.FC = () => {
   // 初始加载未读数
   useEffect(() => {
     fetchUnreadCount();
+    fetchSiteLogo();
   }, [fetchUnreadCount]);
 
   const handlePopoverOpen = (open: boolean) => {
@@ -340,7 +355,7 @@ const AdminLayout: React.FC = () => {
         theme="light"
       >
         <div className="admin-logo">
-          <img src="/logo.png" alt="Aura" className="logo-img" />
+          <img src={siteLogoUrl || "/logo.png"} alt="Aura" className="logo-img" />
           {!collapsed && <span className="logo-text">Aura 灵光</span>}
         </div>
         <Menu

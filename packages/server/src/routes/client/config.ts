@@ -19,6 +19,7 @@ router.get('/', async (_req: Request, res: Response) => {
             'icp',
             'contactPhone',
             'contactEmail',
+            'site:logo',
           ],
         },
       },
@@ -53,7 +54,17 @@ router.get('/finance', async (_req: Request, res: Response) => {
   }
 });
 
-export default router;
+// GET /api/client/config/logo - 获取 Logo 配置（公开接口）
+router.get('/logo', async (_req: Request, res: Response) => {
+  try {
+    const config = await prisma.systemConfig.findUnique({
+      where: { key: 'site:logo' },
+    });
+    success(res, { url: config?.value || '' });
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
 
 // GET /api/client/config/register-banner - 获取注册页配置（公开接口）
 router.get('/register-banner', async (_req: Request, res: Response) => {
@@ -76,3 +87,5 @@ router.get('/register-banner', async (_req: Request, res: Response) => {
     fail(res, e.message, 500);
   }
 });
+
+export default router;

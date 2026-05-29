@@ -55,6 +55,28 @@ router.put("/register-banner", async (req: Request, res: Response) => {
   }
 });
 
+// GET /api/settings/logo - 获取 Logo 配置
+router.get("/logo", async (_req: Request, res: Response) => {
+  try {
+    const value = await settingService.get("site:logo");
+    success(res, { url: value || "" });
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
+// PUT /api/settings/logo - 更新 Logo 配置
+router.put("/logo", async (req: Request, res: Response) => {
+  try {
+    const { url } = req.body;
+    await settingService.batchUpdate([
+      { key: "site:logo", value: url || "", group: "site" },
+    ]);
+    success(res, { url: url || "" }, "Logo 更新成功");
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
 
 // GET /api/settings/:key - 获取单个配置
 router.get('/:key', async (req: Request, res: Response) => {

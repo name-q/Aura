@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../ui/Icon';
 import { Badge } from '../ui/Badge';
 import { useCartStore } from '../../stores/cart';
+import { useConfigStore } from '../../stores/config';
 import { notificationService } from '../../services/notification';
 import { useSSE, type SSENotification } from '../../hooks/useSSE';
 
@@ -22,6 +23,7 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const totalCount = useCartStore((s) => (Array.isArray(s.items) ? s.items : []).reduce((sum, i) => sum + (i.quantity || 0), 0));
+  const logo = useConfigStore((s) => s.config.logo);
   const [unreadCount, setUnreadCount] = useState(0);
 
   const fetchUnreadCount = useCallback(async () => {
@@ -62,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
         {/* Logo */}
         <Link to="/" className="flex items-center">
           <img
-            src="/logo_218x218.png"
+            src={logo || '/logo_218x218.png'}
             alt="Aura 灵光"
             className="h-9 w-auto object-contain"
           />

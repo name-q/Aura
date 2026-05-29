@@ -9,6 +9,7 @@ interface SiteConfig {
   icp: string;
   contactPhone: string;
   contactEmail: string;
+  logo: string;
 }
 
 interface ConfigStore {
@@ -25,6 +26,7 @@ const defaultConfig: SiteConfig = {
   icp: '',
   contactPhone: '',
   contactEmail: '',
+  logo: '',
 };
 
 export const useConfigStore = create<ConfigStore>((set) => ({
@@ -42,6 +44,7 @@ export const useConfigStore = create<ConfigStore>((set) => ({
           icp: data.icp || '',
           contactPhone: data.contactPhone || '',
           contactEmail: data.contactEmail || '',
+          logo: data['site:logo'] || '',
         },
         loaded: true,
       });
