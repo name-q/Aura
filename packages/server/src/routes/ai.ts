@@ -16,6 +16,11 @@ router.get('/', authorize('system:config'), async (_req: Request, res: Response)
     const baseUrl = await settingService.get('ai:baseUrl');
     const model = await settingService.get('ai:model');
     const systemPrompt = await settingService.get('ai:systemPrompt');
+    const avatar = await settingService.get('ai:avatar');
+    const suggestedQuestions = await settingService.get('ai:suggestedQuestions');
+    const maxRounds = await settingService.get('ai:maxRounds');
+    const rateLimitMax = await settingService.get('ai:rateLimitMax');
+    const rateLimitWindow = await settingService.get('ai:rateLimitWindow');
 
     // apiKey 脱敏
     let maskedKey = '';
@@ -34,6 +39,11 @@ router.get('/', authorize('system:config'), async (_req: Request, res: Response)
       baseUrl: baseUrl || 'https://api.xiaomimimo.com/v1',
       model: model || '',
       systemPrompt: systemPrompt || '',
+      avatar: avatar || '',
+      suggestedQuestions: suggestedQuestions ? JSON.parse(suggestedQuestions) : [],
+      maxRounds: maxRounds ? parseInt(maxRounds, 10) : 20,
+      rateLimitMax: rateLimitMax ? parseInt(rateLimitMax, 10) : 10,
+      rateLimitWindow: rateLimitWindow ? parseInt(rateLimitWindow, 10) : 60,
     });
   } catch (e: any) {
     fail(res, e.message, 500);
@@ -43,7 +53,10 @@ router.get('/', authorize('system:config'), async (_req: Request, res: Response)
 // PUT /api/admin/cloud-services/ai — 保存AI配置
 router.put('/', authorize('system:config'), async (req: Request, res: Response) => {
   try {
-    const { enabled, provider, apiKey, baseUrl, model, systemPrompt } = req.body;
+    const {
+      enabled, provider, apiKey, baseUrl, model, systemPrompt,
+      avatar, suggestedQuestions, maxRounds, rateLimitMax, rateLimitWindow,
+    } = req.body;
 
     const items: { key: string; value: string; group: string }[] = [];
 
@@ -67,6 +80,21 @@ router.put('/', authorize('system:config'), async (req: Request, res: Response) 
     }
     if (systemPrompt !== undefined) {
       items.push({ key: 'ai:systemPrompt', value: systemPrompt, group: 'ai' });
+    }
+    if (avatar !== undefined) {
+      items.push({ key: 'ai:avatar', value: avatar || '', group: 'ai' });
+    }
+    if (suggestedQuestions !== undefined) {
+      items.push({ key: 'ai:suggestedQuestions', value: JSON.stringify(suggestedQuestions || []), group: 'ai' });
+    }
+    if (maxRounds !== undefined) {
+      items.push({ key: 'ai:maxRounds', value: String(maxRounds), group: 'ai' });
+    }
+    if (rateLimitMax !== undefined) {
+      items.push({ key: 'ai:rateLimitMax', value: String(rateLimitMax), group: 'ai' });
+    }
+    if (rateLimitWindow !== undefined) {
+      items.push({ key: 'ai:rateLimitWindow', value: String(rateLimitWindow), group: 'ai' });
     }
 
     if (items.length > 0) {
@@ -147,8 +175,6 @@ router.post('/test', authorize('system:config'), async (req: Request, res: Respo
       defaultHeaders: { 'api-key': apiKey },
     });
 
-    // 先尝试用 models.list 验证 key 有效性（快速，不需要推理）
-    // 再发一条极简消息验证模型可用
     const completion = await client.chat.completions.create({
       model,
       messages: [{ role: 'user', content: 'say ok' }],

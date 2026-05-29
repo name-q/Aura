@@ -9,8 +9,6 @@ import { fail } from '../../utils/response.js';
 const router = Router();
 const PRODUCTS_INDEX = 'aura_products';
 const RATE_LIMIT_PREFIX = 'ai:ratelimit:';
-const RATE_LIMIT_MAX = 10;
-const RATE_LIMIT_WINDOW = 60;
 
 // Function calling tool 定义
 const tools: any[] = [
@@ -38,15 +36,30 @@ const tools: any[] = [
   },
 ];
 
+// 获取限流配置
+async function getRateLimitConfig(): Promise<{ max: number; window: number }> {
+  try {
+    const max = await settingService.get('ai:rateLimitMax');
+    const window = await settingService.get('ai:rateLimitWindow');
+    return {
+      max: max ? parseInt(max, 10) : 10,
+      window: window ? parseInt(window, 10) : 60,
+    };
+  } catch {
+    return { max: 10, window: 60 };
+  }
+}
+
 // 限流检查
 async function checkRateLimit(userId: string): Promise<boolean> {
+  const { max, window } = await getRateLimitConfig();
   const key = `${RATE_LIMIT_PREFIX}${userId}`;
   try {
     const count = await redisClient.incr(key);
     if (count === 1) {
-      await redisClient.expire(key, RATE_LIMIT_WINDOW);
+      await redisClient.expire(key, window);
     }
-    return count <= RATE_LIMIT_MAX;
+    return count <= max;
   } catch {
     return true;
   }
@@ -78,7 +91,6 @@ async function executeProductSearch(params: {
   const filter: any[] = [{ term: { status: 'ON_SALE' } }];
 
   if (category) {
-    // category 作为 must 条件而非 filter（需要分词匹配）
     must.push({
       multi_match: {
         query: category,
@@ -138,6 +150,31 @@ async function executeProductSearch(params: {
   return { products, total: result.total };
 }
 
+// GET /api/client/ai/config — 获取C端AI展示配置（头像、推荐问题、轮数限制）
+router.get('/config', clientAuth, async (_req: Request, res: Response) => {
+  try {
+    const enabled = await settingService.get('ai:enabled');
+    if (enabled !== 'true') {
+      return fail(res, 'AI 导购服务暂未开启', 503, 503);
+    }
+
+    const avatar = await settingService.get('ai:avatar');
+    const suggestedQuestions = await settingService.get('ai:suggestedQuestions');
+    const maxRounds = await settingService.get('ai:maxRounds');
+
+    res.json({
+      code: 0,
+      data: {
+        avatar: avatar || '',
+        suggestedQuestions: suggestedQuestions ? JSON.parse(suggestedQuestions) : [],
+        maxRounds: maxRounds ? parseInt(maxRounds, 10) : 20,
+      },
+    });
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
 // POST /api/client/ai/chat — SSE 流式对话
 router.post('/chat', clientAuth, async (req: Request, res: Response) => {
   const userId = req.client!.userId;
@@ -158,6 +195,8 @@ router.post('/chat', clientAuth, async (req: Request, res: Response) => {
   const baseUrl = await settingService.get('ai:baseUrl') || 'https://api.xiaomimimo.com/v1';
   const model = await settingService.get('ai:model') || 'mimo-v2.5-pro';
   const systemPrompt = await settingService.get('ai:systemPrompt') || '你是一个专业的商城AI导购助手。帮助用户找到合适的商品，提供购买建议。回答要简洁友好，适当使用emoji。当用户询问商品时，使用search_products工具搜索商品。';
+  const maxRoundsStr = await settingService.get('ai:maxRounds');
+  const maxRounds = maxRoundsStr ? parseInt(maxRoundsStr, 10) : 20;
 
   if (!apiKey) {
     return fail(res, 'AI 服务未配置', 503, 503);
@@ -166,6 +205,14 @@ router.post('/chat', clientAuth, async (req: Request, res: Response) => {
   const { message, history } = req.body;
   if (!message || typeof message !== 'string') {
     return fail(res, '消息内容不能为空', 400);
+  }
+
+  // 对话轮数限制：history 中每对 user+assistant 算一轮
+  if (Array.isArray(history)) {
+    const userMsgCount = history.filter((h: any) => h.role === 'user').length;
+    if (userMsgCount >= maxRounds) {
+      return fail(res, `已达到最大对话轮数（${maxRounds}轮），请开启新对话`, 429, 429);
+    }
   }
 
   // 设置 SSE 响应头
@@ -188,8 +235,10 @@ router.post('/chat', clientAuth, async (req: Request, res: Response) => {
       { role: 'system', content: systemPrompt },
     ];
 
+    // 限制历史消息数量（取最近的轮次）
     if (Array.isArray(history)) {
-      for (const h of history.slice(-10)) {
+      const historyLimit = Math.min(maxRounds * 2, 40); // 每轮2条消息
+      for (const h of history.slice(-historyLimit)) {
         if (h.role === 'user' || h.role === 'assistant') {
           messages.push({ role: h.role, content: h.content });
         }

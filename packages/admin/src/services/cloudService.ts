@@ -26,6 +26,11 @@ export interface AiConfig {
   baseUrl: string;
   model: string;
   systemPrompt: string;
+  avatar: string;
+  suggestedQuestions: string[];
+  maxRounds: number;
+  rateLimitMax: number;
+  rateLimitWindow: number;
 }
 
 export interface AiModel {

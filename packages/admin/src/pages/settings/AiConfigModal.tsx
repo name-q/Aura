@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Form, Input, Select, Button, App } from 'antd';
-import { InfoCircleOutlined, ThunderboltOutlined, SyncOutlined } from '@ant-design/icons';
+import {
+  Modal, Form, Input, Select, Button, App, InputNumber,
+  Upload, Avatar, Divider, Space, Tag,
+} from 'antd';
+import {
+  InfoCircleOutlined, ThunderboltOutlined, SyncOutlined,
+  PlusOutlined, UserOutlined, UploadOutlined,
+} from '@ant-design/icons';
 import {
   getAiConfig,
   updateAiConfig,
@@ -9,6 +15,7 @@ import {
   AiConfig,
   AiModel,
 } from '@/services/cloudService';
+import type { UploadChangeParam } from 'antd/es/upload';
 
 const { TextArea } = Input;
 
@@ -39,6 +46,9 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
   const [fetchingModels, setFetchingModels] = useState(false);
   const [models, setModels] = useState<AiModel[]>(FALLBACK_MODELS);
   const [loading, setLoading] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [questions, setQuestions] = useState<string[]>([]);
+  const [questionInput, setQuestionInput] = useState('');
 
   useEffect(() => {
     if (open) {
@@ -51,11 +61,18 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
             baseUrl: config.baseUrl || DEFAULT_BASE_URL,
             model: config.model || undefined,
             systemPrompt: config.systemPrompt || '',
+            maxRounds: config.maxRounds || 20,
+            rateLimitMax: config.rateLimitMax || 10,
+            rateLimitWindow: config.rateLimitWindow || 60,
           });
+          setAvatarUrl(config.avatar || '');
+          setQuestions(config.suggestedQuestions || []);
         })
         .catch(() => {
           form.resetFields();
-          form.setFieldsValue({ baseUrl: DEFAULT_BASE_URL });
+          form.setFieldsValue({ baseUrl: DEFAULT_BASE_URL, maxRounds: 20, rateLimitMax: 10, rateLimitWindow: 60 });
+          setAvatarUrl('');
+          setQuestions([]);
         })
         .finally(() => setLoading(false));
     }
@@ -113,6 +130,37 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
     }
   };
 
+  const handleAvatarChange = (info: UploadChangeParam) => {
+    if (info.file.status === 'done') {
+      const url = info.file.response?.data?.url;
+      if (url) {
+        setAvatarUrl(url);
+        message.success('头像上传成功');
+      }
+    } else if (info.file.status === 'error') {
+      message.error('头像上传失败');
+    }
+  };
+
+  const handleAddQuestion = () => {
+    const q = questionInput.trim();
+    if (!q) return;
+    if (questions.length >= 6) {
+      message.warning('最多添加 6 个推荐问题');
+      return;
+    }
+    if (questions.includes(q)) {
+      message.warning('该问题已存在');
+      return;
+    }
+    setQuestions([...questions, q]);
+    setQuestionInput('');
+  };
+
+  const handleRemoveQuestion = (index: number) => {
+    setQuestions(questions.filter((_, i) => i !== index));
+  };
+
   const handleSave = async () => {
     try {
       const values = await form.validateFields();
@@ -123,6 +171,11 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
         baseUrl: values.baseUrl,
         model: values.model,
         systemPrompt: values.systemPrompt || '',
+        avatar: avatarUrl,
+        suggestedQuestions: questions,
+        maxRounds: values.maxRounds,
+        rateLimitMax: values.rateLimitMax,
+        rateLimitWindow: values.rateLimitWindow,
       });
       message.success('AI 配置已保存');
       onSuccess();
@@ -139,7 +192,7 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
       title="小米 MiMo AI 配置"
       open={open}
       onCancel={onClose}
-      width={580}
+      width={640}
       className="cloud-config-modal"
       footer={
         <div className="modal-footer-actions">
@@ -167,16 +220,18 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
         </span>
       </div>
 
-      <Form form={form} layout="vertical" initialValues={{ baseUrl: DEFAULT_BASE_URL }}>
+      <Form
+        form={form}
+        layout="vertical"
+        initialValues={{ baseUrl: DEFAULT_BASE_URL, maxRounds: 20, rateLimitMax: 10, rateLimitWindow: 60 }}
+      >
+        {/* === 基础连接配置 === */}
         <Form.Item
           name="apiKey"
           label="API KEY"
           rules={[{ required: true, message: '请输入 API Key' }]}
         >
-          <Input.Password
-            placeholder="输入 API Key (sk-...)"
-            autoComplete="off"
-          />
+          <Input.Password placeholder="输入 API Key (sk-...)" autoComplete="off" />
         </Form.Item>
 
         <Form.Item
@@ -212,14 +267,107 @@ const AiConfigModal: React.FC<Props> = ({ open, onClose, onSuccess }) => {
           </div>
         </Form.Item>
 
+        <Form.Item name="systemPrompt" label="系统提示词 (可选)">
+          <TextArea rows={4} placeholder={DEFAULT_SYSTEM_PROMPT} />
+        </Form.Item>
+
+        <Divider>对话体验配置</Divider>
+
+        {/* === AI 头像 === */}
+        <Form.Item label="AI 头像">
+          <Space align="center" size={16}>
+            <Avatar
+              size={56}
+              src={avatarUrl || undefined}
+              icon={!avatarUrl ? <UserOutlined /> : undefined}
+            />
+            <Upload
+              name="file"
+              action="/api/upload/image"
+              showUploadList={false}
+              accept="image/*"
+              onChange={handleAvatarChange}
+              headers={{ Authorization: `Bearer ${localStorage.getItem('token') || ''}` }}
+            >
+              <Button icon={<UploadOutlined />} size="small">
+                上传头像
+              </Button>
+            </Upload>
+            {avatarUrl && (
+              <Button size="small" type="link" danger onClick={() => setAvatarUrl('')}>
+                移除
+              </Button>
+            )}
+          </Space>
+          <div style={{ color: '#999', fontSize: 12, marginTop: 4 }}>
+            C端对话界面中 AI 的头像，建议正方形图片
+          </div>
+        </Form.Item>
+
+        {/* === 推荐问题 === */}
+        <Form.Item label="推荐问题">
+          <div style={{ marginBottom: 8 }}>
+            <Space.Compact style={{ width: '100%' }}>
+              <Input
+                placeholder="输入推荐问题后按回车或点击添加（最多6个）"
+                value={questionInput}
+                onChange={(e) => setQuestionInput(e.target.value)}
+                onPressEnter={handleAddQuestion}
+              />
+              <Button icon={<PlusOutlined />} onClick={handleAddQuestion}>
+                添加
+              </Button>
+            </Space.Compact>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {questions.map((q, i) => (
+              <Tag
+                key={i}
+                closable
+                onClose={() => handleRemoveQuestion(i)}
+                style={{ marginBottom: 4 }}
+              >
+                {q}
+              </Tag>
+            ))}
+          </div>
+          <div style={{ color: '#999', fontSize: 12, marginTop: 4 }}>
+            用户打开AI对话时展示的快捷问题，帮助引导用户提问
+          </div>
+        </Form.Item>
+
+        {/* === 对话轮数 === */}
         <Form.Item
-          name="systemPrompt"
-          label="系统提示词 (可选)"
+          name="maxRounds"
+          label="单次对话最大轮数"
+          tooltip="每次用户发送消息算一轮，达到上限后需开启新对话"
         >
-          <TextArea
-            rows={4}
-            placeholder={DEFAULT_SYSTEM_PROMPT}
-          />
+          <InputNumber min={5} max={100} step={5} style={{ width: 200 }} addonAfter="轮" />
+        </Form.Item>
+
+        <Divider>限流配置</Divider>
+
+        {/* === 限流 === */}
+        <Form.Item label="请求频率限制" style={{ marginBottom: 0 }}>
+          <Space size={12} align="start">
+            <Form.Item
+              name="rateLimitWindow"
+              label="时间窗口"
+              tooltip="限流的时间窗口（秒）"
+            >
+              <InputNumber min={10} max={3600} step={10} style={{ width: 140 }} addonAfter="秒" />
+            </Form.Item>
+            <Form.Item
+              name="rateLimitMax"
+              label="最大请求数"
+              tooltip="在时间窗口内每个用户允许的最大请求次数"
+            >
+              <InputNumber min={1} max={1000} step={5} style={{ width: 140 }} addonAfter="次" />
+            </Form.Item>
+          </Space>
+          <div style={{ color: '#999', fontSize: 12, marginTop: -12 }}>
+            每个用户在时间窗口内最多发送的消息数，超出后需等待窗口重置
+          </div>
         </Form.Item>
       </Form>
     </Modal>
