@@ -524,6 +524,7 @@ router.get('/profile', clientAuth, async (req: Request, res: Response) => {
             name: user.enterprise.name,
             status: user.enterprise.status,
             balance: user.enterprise.balance.toString(),
+            licenseImage: user.enterprise.licenseImage || null,
           }
         : null,
       createdAt: user.createdAt,

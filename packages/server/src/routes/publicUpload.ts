@@ -111,4 +111,69 @@ router.post('/public-image', ipRateLimit as any, async (req: Request, res: Respo
   }
 });
 
+
+/**
+ * POST /api/upload/public-image-verified — 验证码验证后上传（注册页使用）
+ * 需要传 phone + smsCode 参数，先验证短信验证码通过才允许上传
+ * 验证码验证不消耗（后续注册还要用）
+ */
+router.post('/public-image-verified', async (req: Request, res: Response) => {
+  try {
+    const ossConfig = await getOssConfig();
+
+    // 先用 multer 解析 multipart form data
+    const upload = ossConfig ? memoryUpload : localUpload;
+
+    upload.single('file')(req, res, async (err) => {
+      if (err) {
+        return fail(res, err.message, 400);
+      }
+
+      // 从 body 中获取 phone 和 smsCode（multipart 中的字段）
+      const { phone, smsCode } = req.body;
+
+      if (!phone || !smsCode) {
+        return fail(res, '请提供手机号和验证码', 400);
+      }
+
+      // 验证手机号格式
+      if (!/^1[3-9]\d{9}$/.test(phone)) {
+        return fail(res, '手机号格式不正确', 400);
+      }
+
+      // 验证码长度
+      if (smsCode.length !== 6) {
+        return fail(res, '验证码为6位数字', 400);
+      }
+
+      // 校验验证码（不消耗）
+      const { SmsService } = await import('../services/sms.service.js');
+      const verifyResult = await SmsService.checkCode(phone, smsCode, 'register');
+      if (!verifyResult.success) {
+        return fail(res, verifyResult.message, 400);
+      }
+
+      if (!req.file) {
+        return fail(res, '请选择文件', 400);
+      }
+
+      // 上传文件
+      if (ossConfig) {
+        try {
+          const filename = generateFilename(req.file.originalname);
+          const url = await uploadToOss(ossConfig, filename, req.file.buffer, req.file.mimetype);
+          success(res, { url, filename });
+        } catch (e: any) {
+          fail(res, `上传失败: ${e.message}`, 500);
+        }
+      } else {
+        const url = `/uploads/${(req.file as any).filename}`;
+        success(res, { url, filename: (req.file as any).filename });
+      }
+    });
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
 export default router;

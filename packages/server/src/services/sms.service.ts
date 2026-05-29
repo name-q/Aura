@@ -143,6 +143,31 @@ export class SmsService {
   }
 
   /**
+   * 校验验证码（不消耗，仅检查是否正确）
+   */
+  static async checkCode(
+    phone: string,
+    code: string,
+    scene: SmsScene = 'login'
+  ): Promise<{ success: boolean; message: string }> {
+    await ensureRedisConnected();
+
+    const codeKey = `sms:code:${scene}:${phone}`;
+    const storedCode = await redisClient.get(codeKey);
+
+    if (!storedCode) {
+      return { success: false, message: '验证码已过期，请重新获取' };
+    }
+
+    if (storedCode !== code) {
+      return { success: false, message: '验证码错误' };
+    }
+
+    // 验证成功，不删除 key（不消耗验证码）
+    return { success: true, message: '验证成功' };
+  }
+
+  /**
    * 发送测试短信
    */
   static async sendTestSms(phone: string): Promise<{ success: boolean; message: string }> {

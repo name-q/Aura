@@ -78,10 +78,12 @@ router.post('/', async (req: Request, res: Response) => {
 // 更新企业
 router.put('/:id', async (req: Request, res: Response) => {
   try {
-    const { name, licenseNo, contact, phone, address, status } = req.body;
+    const { name, licenseNo, contact, phone, address, status, licenseImage } = req.body;
+    // licenseImage: null/空字符串清除，有效URL更新
+    const licenseImageValue = licenseImage === null || licenseImage === '' ? null : licenseImage;
     const enterprise = await prisma.enterprise.update({
       where: { id: req.params.id },
-      data: { name, licenseNo, contact, phone, address, status },
+      data: { name, licenseNo, contact, phone, address, status, licenseImage: licenseImageValue },
     });
     success(res, enterprise, '更新成功');
   } catch (e: any) {
