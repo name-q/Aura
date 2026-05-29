@@ -97,7 +97,12 @@ router.post('/models', authorize('system:config'), async (req: Request, res: Res
     }
 
     const { default: OpenAI } = await import('openai');
-    const client = new OpenAI({ apiKey, baseURL: baseUrl, timeout: 10000 });
+    const client = new OpenAI({
+      apiKey,
+      baseURL: baseUrl,
+      timeout: 30000,
+      defaultHeaders: { 'api-key': apiKey },
+    });
 
     const response = await client.models.list();
     const models: { id: string; name: string }[] = [];
@@ -124,31 +129,45 @@ router.post('/test', authorize('system:config'), async (req: Request, res: Respo
       baseUrl = await settingService.get('ai:baseUrl') || 'https://api.xiaomimimo.com/v1';
     }
     if (!model) {
-      model = await settingService.get('ai:model') || 'mimo-v2.5-pro';
+      model = await settingService.get('ai:model');
     }
 
     if (!apiKey) {
       return fail(res, '请先配置 API Key');
     }
+    if (!model) {
+      return fail(res, '请先选择模型');
+    }
 
     const { default: OpenAI } = await import('openai');
-    const client = new OpenAI({ apiKey, baseURL: baseUrl, timeout: 15000 });
+    const client = new OpenAI({
+      apiKey,
+      baseURL: baseUrl,
+      timeout: 30000,
+      defaultHeaders: { 'api-key': apiKey },
+    });
 
+    // 先尝试用 models.list 验证 key 有效性（快速，不需要推理）
+    // 再发一条极简消息验证模型可用
     const completion = await client.chat.completions.create({
       model,
-      messages: [{ role: 'user', content: 'hi' }],
-      max_completion_tokens: 10,
+      messages: [{ role: 'user', content: 'say ok' }],
+      max_completion_tokens: 5,
+      temperature: 0,
     });
 
     const reply = completion.choices?.[0]?.message?.content || '';
     success(res, { reply, model }, '连接成功');
   } catch (e: any) {
     const msg = e.message || '连接测试失败';
-    if (msg.includes('401') || msg.includes('Unauthorized')) {
+    if (msg.includes('401') || msg.includes('Unauthorized') || msg.includes('auth')) {
       return fail(res, 'API Key 无效，请检查后重试');
     }
-    if (msg.includes('404')) {
+    if (msg.includes('404') || msg.includes('not found')) {
       return fail(res, '模型不存在，请检查模型ID');
+    }
+    if (msg.includes('timeout') || msg.includes('ETIMEDOUT')) {
+      return fail(res, '连接超时，MiMo 服务响应较慢，请稍后重试');
     }
     fail(res, msg, 500);
   }

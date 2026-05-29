@@ -85,10 +85,10 @@ export function updateAiConfig(data: Partial<AiConfig>) {
 
 /** 获取 AI 可用模型列表 */
 export function getAiModels(data?: { apiKey?: string; baseUrl?: string }) {
-  return request.post<any, { data: AiModel[] }>('/admin/cloud-services/ai/models', data || {});
+  return request.post<any, { data: AiModel[] }>('/admin/cloud-services/ai/models', data || {}, { timeout: 35000 });
 }
 
 /** 测试 AI 连接 */
 export function testAiConnection(data?: { apiKey?: string; baseUrl?: string; model?: string }) {
-  return request.post<any, { data: { reply: string; model: string }; message: string }>('/admin/cloud-services/ai/test', data || {});
+  return request.post<any, { data: { reply: string; model: string }; message: string }>('/admin/cloud-services/ai/test', data || {}, { timeout: 35000 });
 }
