@@ -19,6 +19,20 @@ export interface SmsConfig {
   sendInterval?: number;
 }
 
+export interface AiConfig {
+  enabled: boolean;
+  provider: string;
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  systemPrompt: string;
+}
+
+export interface AiModel {
+  id: string;
+  name: string;
+}
+
 export interface CloudServiceData {
   sms: {
     enabled: boolean;
@@ -27,6 +41,10 @@ export interface CloudServiceData {
   oss: {
     enabled: boolean;
     config: OssConfig | null;
+  };
+  ai: {
+    enabled: boolean;
+    configured: boolean;
   };
 }
 
@@ -53,4 +71,24 @@ export function testOssConnection(data: OssConfig) {
 /** 测试 SMS 发送 */
 export function testSmsSend(phone: string) {
   return request.post('/admin/cloud-services/sms/test', { phone });
+}
+
+/** 获取 AI 配置 */
+export function getAiConfig() {
+  return request.get<any, { data: AiConfig }>('/admin/cloud-services/ai');
+}
+
+/** 保存 AI 配置 */
+export function updateAiConfig(data: Partial<AiConfig>) {
+  return request.put('/admin/cloud-services/ai', data);
+}
+
+/** 获取 AI 可用模型列表 */
+export function getAiModels(data?: { apiKey?: string; baseUrl?: string }) {
+  return request.post<any, { data: AiModel[] }>('/admin/cloud-services/ai/models', data || {});
+}
+
+/** 测试 AI 连接 */
+export function testAiConnection(data?: { apiKey?: string; baseUrl?: string; model?: string }) {
+  return request.post<any, { data: { reply: string; model: string }; message: string }>('/admin/cloud-services/ai/test', data || {});
 }

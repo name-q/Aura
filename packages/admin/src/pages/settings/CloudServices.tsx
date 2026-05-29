@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Switch, App, Spin } from 'antd';
-import { MessageOutlined, CloudUploadOutlined, DatabaseOutlined, CloudServerOutlined } from '@ant-design/icons';
+import { MessageOutlined, CloudUploadOutlined, DatabaseOutlined, CloudServerOutlined, RobotOutlined } from '@ant-design/icons';
 import {
   getCloudServices,
   updateSmsConfig,
   updateOssConfig,
+  updateAiConfig,
   CloudServiceData,
 } from '@/services/cloudService';
 import OssConfigModal from './OssConfigModal';
 import SmsConfigModal from './SmsConfigModal';
+import AiConfigModal from './AiConfigModal';
 import './CloudServices.less';
 
 const CloudServices: React.FC = () => {
@@ -17,7 +19,8 @@ const CloudServices: React.FC = () => {
   const [data, setData] = useState<CloudServiceData | null>(null);
   const [ossModalOpen, setOssModalOpen] = useState(false);
   const [smsModalOpen, setSmsModalOpen] = useState(false);
-  const [switchLoading, setSwitchLoading] = useState<'sms' | 'oss' | null>(null);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [switchLoading, setSwitchLoading] = useState<'sms' | 'oss' | 'ai' | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -70,6 +73,24 @@ const CloudServices: React.FC = () => {
     }
   };
 
+  const handleAiSwitch = async (checked: boolean) => {
+    if (!data?.ai.configured && checked) {
+      message.warning('请先完成 AI 配置');
+      setAiModalOpen(true);
+      return;
+    }
+    setSwitchLoading('ai');
+    try {
+      await updateAiConfig({ enabled: checked });
+      message.success(checked ? 'AI 服务已启用' : 'AI 服务已关闭');
+      fetchData();
+    } catch {
+      message.error('操作失败');
+    } finally {
+      setSwitchLoading(null);
+    }
+  };
+
   if (loading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', padding: 100 }}>
@@ -82,6 +103,8 @@ const CloudServices: React.FC = () => {
   const smsConfigured = !!data?.sms.config;
   const ossEnabled = data?.oss.enabled || false;
   const ossConfigured = !!data?.oss.config;
+  const aiEnabled = data?.ai?.enabled || false;
+  const aiConfigured = data?.ai?.configured || false;
 
   return (
     <div className="cloud-services-page">
@@ -227,6 +250,48 @@ const CloudServices: React.FC = () => {
         </div>
       </div>
 
+      {/* AI Section */}
+      <div className="service-section">
+        <div className="section-header">
+          <h3>AI 服务 (AI Service)</h3>
+          <div className="section-divider" />
+        </div>
+        <div className="service-cards-grid">
+          {/* MiMo Card */}
+          <div className="service-card">
+            <div className="card-header">
+              <div className="card-info">
+                <div className="card-icon">
+                  <RobotOutlined />
+                </div>
+                <div className="card-titles">
+                  <h4>小米 MiMo</h4>
+                  <div className="card-provider">XIAOMI MIMO</div>
+                </div>
+              </div>
+              <Switch
+                size="small"
+                checked={aiEnabled}
+                onChange={handleAiSwitch}
+                loading={switchLoading === 'ai'}
+              />
+            </div>
+            <div className="card-status">
+              <span className={`status-dot ${aiEnabled ? 'active' : ''}`} />
+              <span className="status-text">
+                {aiEnabled ? '服务运行中' : aiConfigured ? '已配置未启用' : '未配置'}
+              </span>
+            </div>
+            <div className="card-footer">
+              <span className="card-tag">智能导购</span>
+              <button className="card-action-btn" onClick={() => setAiModalOpen(true)}>
+                编辑配置
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <SmsConfigModal
         open={smsModalOpen}
         initialValues={data?.sms.config || undefined}
@@ -243,6 +308,15 @@ const CloudServices: React.FC = () => {
         onClose={() => setOssModalOpen(false)}
         onSuccess={() => {
           setOssModalOpen(false);
+          fetchData();
+        }}
+      />
+
+      <AiConfigModal
+        open={aiModalOpen}
+        onClose={() => setAiModalOpen(false)}
+        onSuccess={() => {
+          setAiModalOpen(false);
           fetchData();
         }}
       />

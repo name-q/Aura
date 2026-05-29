@@ -3,10 +3,14 @@ import { authenticate, authorize } from '../middlewares/auth.js';
 import { settingService } from '../services/setting.service.js';
 import { testOssConnection, OssConfig } from '../services/oss.service.js';
 import { success, fail } from '../utils/response.js';
+import aiRouter from './ai.js';
 
 const router = Router();
 
 router.use(authenticate);
+
+// 挂载 AI 子路由 → /api/admin/cloud-services/ai/*
+router.use('/ai', aiRouter);
 
 // GET /api/admin/cloud-services — 获取所有云服务配置
 router.get('/', authorize('system:config'), async (_req: Request, res: Response) => {
@@ -15,6 +19,8 @@ router.get('/', authorize('system:config'), async (_req: Request, res: Response)
     const smsConfig = await settingService.get('cloud:sms:config');
     const ossEnabled = await settingService.get('cloud:oss:enabled');
     const ossConfig = await settingService.get('cloud:oss:config');
+    const aiEnabled = await settingService.get('ai:enabled');
+    const aiApiKey = await settingService.get('ai:apiKey');
 
     // 解析配置，隐藏敏感字段
     let smsData = null;
@@ -47,6 +53,10 @@ router.get('/', authorize('system:config'), async (_req: Request, res: Response)
       oss: {
         enabled: ossEnabled === 'true',
         config: ossData,
+      },
+      ai: {
+        enabled: aiEnabled === 'true',
+        configured: !!aiApiKey,
       },
     });
   } catch (e: any) {
