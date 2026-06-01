@@ -14,7 +14,7 @@ interface Props {
 }
 
 const NewArrivals: React.FC<Props> = ({ config }) => {
-  const { sectionTitle, source, categoryId, limit, viewAllLink } = config;
+  const { sectionTitle, source, categoryId, productIds, limit, viewAllLink } = config;
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -25,13 +25,15 @@ const NewArrivals: React.FC<Props> = ({ config }) => {
     const fetch = async () => {
       try {
         let data: Product[] = [];
-        if (source === 'category' && categoryId) {
+        if (source === 'manual' && productIds?.length) {
+          data = await productService.getProductsByIds(productIds);
+        } else if (source === 'category' && categoryId) {
           const res = await productService.getProducts({ page: 1, pageSize: limit, categoryId });
           data = res.items || [];
         } else {
           data = await productService.getNewProducts();
         }
-        setProducts(Array.isArray(data) ? data.slice(0, limit) : []);
+        setProducts(Array.isArray(data) ? (source === 'manual' ? data : data.slice(0, limit)) : []);
       } catch {
         setProducts([]);
       } finally {
@@ -39,9 +41,9 @@ const NewArrivals: React.FC<Props> = ({ config }) => {
       }
     };
     fetch();
-  }, [source, categoryId, limit]);
+  }, [source, categoryId, productIds, limit]);
 
-  const viewAllUrl = getLinkUrl(viewAllLink);
+  const viewAllUrl = source === 'manual' ? null : getLinkUrl(viewAllLink);
 
   const handleAddToCart = async (e: React.MouseEvent, product: Product) => {
     e.preventDefault();

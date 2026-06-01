@@ -56,20 +56,21 @@ function usePreviewProducts(source: string, categoryId?: string, _productIds?: s
           }
           break;
         case 'manual':
-          // 手动模式暂时用热门数据代替
-          res = await request.get('/client/products/hot', { params: { limit } });
+          if (_productIds?.length) {
+            res = await request.post('/client/products/by-ids', { ids: _productIds });
+          }
           break;
       }
       // 响应拦截器已解包 code/data，res.data 是实际数据
       const data = res?.data || res?.items || res || [];
       const list = Array.isArray(data) ? data : (data?.items || []);
-      setProducts(list.slice(0, limit));
+      setProducts(source === 'manual' ? list : list.slice(0, limit));
     } catch {
       setProducts([]);
     } finally {
       setLoading(false);
     }
-  }, [source, categoryId, limit]);
+  }, [source, categoryId, _productIds, limit]);
 
   useEffect(() => {
     fetchProducts();

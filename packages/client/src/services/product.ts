@@ -104,4 +104,10 @@ export const productService = {
     const res = await api.get('/client/products/new');
     return normalizeProducts(ensureArray<any>(res));
   },
+
+  getProductsByIds: async (ids: string[]): Promise<Product[]> => {
+    if (!ids.length) return [];
+    const res = await api.post("/client/products/by-ids", { ids });
+    return normalizeProducts(ensureArray<any>(res));
+  },
 };

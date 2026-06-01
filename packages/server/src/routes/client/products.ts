@@ -182,6 +182,41 @@ router.get('/', async (req: Request, res: Response) => {
   }
 });
 
+// POST /api/client/products/by-ids - 批量获取商品（用于首页装修手动选择）
+router.post("/by-ids", async (req: Request, res: Response) => {
+  try {
+    const { ids } = req.body;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      return success(res, []);
+    }
+    const products = await prisma.product.findMany({
+      where: { id: { in: ids.slice(0, 50) }, status: "ON_SALE" },
+      include: {
+        images: { orderBy: { sort: "asc" }, take: 1 },
+        skus: { where: { status: true }, orderBy: { price: "asc" }, take: 1 },
+      },
+    });
+    // 按传入顺序排列
+    const map = new Map(products.map((p) => [p.id, p]));
+    const sorted = ids.map((id: string) => map.get(id)).filter(Boolean);
+    return success(
+      res,
+      sorted.map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        price: p.skus[0]?.price?.toString() || "0",
+        originalPrice: p.originalPrice?.toString() || null,
+        images: p.images.map((img: any) => img.url),
+        tags: p.tags || [],
+        description: p.description || "",
+        stock: p.skus[0]?.stock ?? 0,
+      }))
+    );
+  } catch (err) {
+    return fail(res, "获取商品失败", 500);
+  }
+});
+
 // GET /api/client/products/:id - 商品详情
 router.get('/:id', async (req: Request, res: Response) => {
   try {

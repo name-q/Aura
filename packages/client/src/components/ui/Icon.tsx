@@ -9,7 +9,7 @@ import {
   FileType2, ChevronDown, Inbox, BellOff,
   Plus, MapPinOff, Pencil, Trash2, Minus, RefreshCw, Building,
   LayoutGrid, Camera, Receipt, SearchX, BadgeCheck,
-  Copy, Landmark, Upload, Calendar, Filter, LogOut,
+  Copy, Landmark, Upload, Calendar, Filter, LogOut, Send, CircleStop, Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -84,7 +84,10 @@ const iconMap: Record<string, LucideIcon> = {
   smart_toy: Bot,
   chair: Armchair,
   attach_file: Paperclip,
-
+  sparkles: Sparkles,
+  send: Send,
+  "circle-stop": CircleStop,
+  "arrow-left": ArrowLeft,
   // 通知类型
   local_mall: ShoppingBag,
   credit_card: CreditCard,

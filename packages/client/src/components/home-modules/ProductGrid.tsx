@@ -14,7 +14,7 @@ interface Props {
 }
 
 const ProductGrid: React.FC<Props> = ({ config }) => {
-  const { sectionTitle, source, categoryId, limit, viewAllLink } = config;
+  const { sectionTitle, source, categoryId, productIds, limit, viewAllLink } = config;
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
@@ -39,10 +39,12 @@ const ProductGrid: React.FC<Props> = ({ config }) => {
             }
             break;
           case 'manual':
-            data = await productService.getHotProducts();
+            if (productIds?.length) {
+              data = await productService.getProductsByIds(productIds);
+            }
             break;
         }
-        setProducts(Array.isArray(data) ? data.slice(0, limit) : []);
+        setProducts(Array.isArray(data) ? (source === 'manual' ? data : data.slice(0, limit)) : []);
       } catch {
         setProducts([]);
       } finally {
@@ -50,9 +52,9 @@ const ProductGrid: React.FC<Props> = ({ config }) => {
       }
     };
     fetch();
-  }, [source, categoryId, limit]);
+  }, [source, categoryId, productIds, limit]);
 
-  const viewAllUrl = getLinkUrl(viewAllLink);
+  const viewAllUrl = source === 'manual' ? null : getLinkUrl(viewAllLink);
 
   const handleAddToCart = async (e: React.MouseEvent, product: Product) => {
     e.preventDefault();
