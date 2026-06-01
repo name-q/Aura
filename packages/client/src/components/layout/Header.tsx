@@ -6,6 +6,7 @@ import { useCartStore } from '../../stores/cart';
 import { useConfigStore } from '../../stores/config';
 import { notificationService } from '../../services/notification';
 import { useSSE, type SSENotification } from '../../hooks/useSSE';
+import { useUserStore } from '../../stores/user';
 
 export interface HeaderProps {
   className?: string;
@@ -25,6 +26,7 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
   const totalCount = useCartStore((s) => (Array.isArray(s.items) ? s.items : []).reduce((sum, i) => sum + (i.quantity || 0), 0));
   const logo = useConfigStore((s) => s.config.logo);
   const [unreadCount, setUnreadCount] = useState(0);
+  const userAvatar = useUserStore((s) => s.user?.avatar);
 
   const fetchUnreadCount = useCallback(async () => {
     // 未登录时跳过请求，避免触发 401 导致跳转循环
@@ -121,7 +123,11 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
             className="text-black p-2 hover:bg-gray-50 rounded-full transition-all duration-200 ease-in-out flex items-center justify-center"
             aria-label="账户"
           >
-            <Icon name="account_circle" />
+            {userAvatar ? (
+              <img src={userAvatar} alt="用户头像" className="w-6 h-6 rounded-full object-cover" />
+            ) : (
+              <Icon name="account_circle" />
+            )}
           </Link>
         </div>
       </div>

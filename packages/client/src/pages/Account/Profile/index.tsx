@@ -31,6 +31,44 @@ const ProfilePage: React.FC = () => {
   const [phoneSending, setPhoneSending] = useState(false);
   const phoneTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // 头像上传
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.warning('图片大小不能超过 5MB');
+      return;
+    }
+    setAvatarUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const uploadRes: any = await api.post('/upload/image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const avatarUrl = uploadRes?.url;
+      if (!avatarUrl) throw new Error('上传失败');
+      // 更新 profile
+      const updated = await profileService.updateProfile({ avatar: avatarUrl });
+      if (updated) {
+        setProfile(updated);
+        if (user) {
+          setUser({ ...user, avatar: avatarUrl });
+        }
+        toast.success('头像已更新');
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err, '头像上传失败'));
+    } finally {
+      setAvatarUploading(false);
+      // 清空 input 以便重复选择同一文件
+      if (avatarInputRef.current) avatarInputRef.current.value = '';
+    }
+  };
+
   useEffect(() => {
     const fetchProfile = async () => {
       setLoading(true);
@@ -204,8 +242,24 @@ const ProfilePage: React.FC = () => {
               <span>{displayName.charAt(0)}</span>
             )}
           </div>
-          <button className="absolute bottom-0 right-0 w-8 h-8 bg-primary text-on-primary rounded-full flex items-center justify-center shadow-sm">
-            <Icon name="photo_camera" size={16} />
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            className="hidden"
+            onChange={handleAvatarChange}
+          />
+          <button
+            type="button"
+            onClick={() => avatarInputRef.current?.click()}
+            disabled={avatarUploading}
+            className="absolute bottom-0 right-0 w-8 h-8 bg-primary text-on-primary rounded-full flex items-center justify-center shadow-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+          >
+            {avatarUploading ? (
+              <span className="w-4 h-4 border-2 border-on-primary border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <Icon name="camera" size={16} />
+            )}
           </button>
         </div>
         <div>
