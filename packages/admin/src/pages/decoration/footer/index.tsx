@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Button,
   Input,
@@ -45,6 +45,8 @@ import {
   updateFooterArticle,
   deleteFooterArticle,
   sortFooterArticles,
+  getFooterConfig,
+  updateFooterConfig,
   type FooterCategory,
   type FooterArticle,
 } from '@/services/footer';
@@ -210,8 +212,18 @@ const FooterManagement: React.FC = () => {
   const [articleContent, setArticleContent] = useState('');
   const [articleShowInFooter, setArticleShowInFooter] = useState(true);
 
+  // 页脚标题配置
+  const [footerTitle, setFooterTitle] = useState('');
+  const [footerSubtitle, setFooterSubtitle] = useState('');
+  const [configSaving, setConfigSaving] = useState(false);
   // 标记是否有未保存的修改
   const [dirty, setDirty] = useState(false);
+  // 加载文章内容期间忽略 RichEditor 的 onChange，防止误报 dirty
+  const isLoadingRef = useRef(false);
+
+
+
+
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
@@ -231,10 +243,20 @@ const FooterManagement: React.FC = () => {
     }
   }, []);
 
+  // 加载页脚配置
+  const fetchFooterConfig = useCallback(async () => {
+    try {
+      const res = await getFooterConfig();
+      const data = res.data?.data || res.data || {};
+      setFooterTitle(data.title || '');
+      setFooterSubtitle(data.subtitle || '');
+    } catch { /* ignore */ }
+  }, []);
+
   useEffect(() => {
     fetchCategories();
-  }, [fetchCategories]);
-
+    fetchFooterConfig();
+  }, [fetchCategories, fetchFooterConfig]);
   // 选中分类
   const handleSelectCategory = (cat: FooterCategory) => {
     if (dirty) {
@@ -243,6 +265,7 @@ const FooterManagement: React.FC = () => {
     setActiveCategory(cat);
     setActiveArticle(null);
     setDirty(false);
+    setTimeout(() => { isLoadingRef.current = false; }, 100);
     clearArticleForm();
   };
 
@@ -251,12 +274,14 @@ const FooterManagement: React.FC = () => {
     if (dirty) {
       if (!window.confirm('有未保存的修改，确定切换？')) return;
     }
+    isLoadingRef.current = true;
     setActiveArticle(article);
     setArticleTitle(article.title);
     setArticleSlug(article.slug);
     setArticleContent(article.content || '');
     setArticleShowInFooter(article.showInFooter);
     setDirty(false);
+    setTimeout(() => { isLoadingRef.current = false; }, 100);
   };
 
   const clearArticleForm = () => {
@@ -366,6 +391,7 @@ const FooterManagement: React.FC = () => {
         setActiveArticle(null);
         clearArticleForm();
         setDirty(false);
+    setTimeout(() => { isLoadingRef.current = false; }, 100);
       }
       await fetchCategories();
       message.success('已删除');
@@ -397,6 +423,7 @@ const FooterManagement: React.FC = () => {
         showInFooter: articleShowInFooter,
       });
       setDirty(false);
+    setTimeout(() => { isLoadingRef.current = false; }, 100);
       await fetchCategories();
       message.success('保存成功');
     } catch (e: any) {
@@ -430,6 +457,19 @@ const FooterManagement: React.FC = () => {
   // 当前分类的文章列表
   const currentArticles = activeCategory?.articles || [];
 
+  // 保存页脚标题配置
+  const handleSaveFooterConfig = async () => {
+    setConfigSaving(true);
+    try {
+      await updateFooterConfig({ title: footerTitle, subtitle: footerSubtitle });
+      message.success('页脚配置已保存');
+    } catch (e: any) {
+      message.error(e.response?.data?.message || '保存失败');
+    } finally {
+      setConfigSaving(false);
+    }
+  };
+
   return (
     <div className="footer-management">
       {/* 左栏 */}
@@ -438,6 +478,39 @@ const FooterManagement: React.FC = () => {
           <Title level={5} style={{ margin: 0 }}>页脚文章</Title>
           <Button type="primary" size="small" icon={<PlusOutlined />} onClick={handleAddCategory}>
             新增分类
+          </Button>
+        </div>
+
+        {/* 页脚标题配置 */}
+        <div className="footer-config-section">
+          <div className="config-item">
+            <label>页脚标题</label>
+            <Input
+              value={footerTitle}
+              onChange={(e) => setFooterTitle(e.target.value)}
+              placeholder="如：Aura (灵光)"
+              size="small"
+            />
+          </div>
+          <div className="config-item">
+            <label>页脚副标题</label>
+            <Input.TextArea
+              value={footerSubtitle}
+              onChange={(e) => setFooterSubtitle(e.target.value)}
+              placeholder="如：为您提供高品质、极简的办公设备与数字体验。"
+              autoSize={{ minRows: 2, maxRows: 4 }}
+              size="small"
+            />
+          </div>
+          <Button
+            type="primary"
+            size="small"
+            icon={<SaveOutlined />}
+            loading={configSaving}
+            onClick={handleSaveFooterConfig}
+            block
+          >
+            保存页脚配置
           </Button>
         </div>
 
@@ -538,7 +611,7 @@ const FooterManagement: React.FC = () => {
                 <label>文章内容</label>
                 <RichEditor
                   value={articleContent}
-                  onChange={(html) => { setArticleContent(html); setDirty(true); }}
+                  onChange={(html) => { setArticleContent(html); if (isLoadingRef.current) { return; } setDirty(true); }}
                   placeholder="输入文章内容..."
                 />
               </div>
