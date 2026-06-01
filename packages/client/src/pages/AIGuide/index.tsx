@@ -36,7 +36,6 @@ const DEFAULT_QUESTIONS = [
   '有哪些电子设备？',
 ];
 
-// 从 localStorage 恢复对话
 function loadChatHistory(): Message[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -48,7 +47,6 @@ function loadChatHistory(): Message[] {
   }
 }
 
-// 保存对话到 localStorage
 function saveChatHistory(messages: Message[]) {
   try {
     const toSave = messages.filter((m) => !m.isStreaming && m.content).slice(-50);
@@ -58,7 +56,6 @@ function saveChatHistory(messages: Message[]) {
   }
 }
 
-// Markdown 渲染组件
 const MarkdownContent: React.FC<{ content: string }> = React.memo(({ content }) => (
   <ReactMarkdown
     remarkPlugins={[remarkGfm]}
@@ -85,12 +82,7 @@ const MarkdownContent: React.FC<{ content: string }> = React.memo(({ content }) 
         );
       },
       a: ({ href, children }) => (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-blue-600 hover:underline"
-        >
+        <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
           {children}
         </a>
       ),
@@ -127,7 +119,6 @@ const AIGuidePage: React.FC = () => {
   const abortRef = useRef<AbortController | null>(null);
   const shouldAutoScroll = useRef(true);
 
-  // 加载 AI 配置
   useEffect(() => {
     const fetchConfig = async () => {
       try {
@@ -144,18 +135,16 @@ const AIGuidePage: React.FC = () => {
           setConfig(data.data);
         }
       } catch {
-        // 静默失败
+        // silent
       }
     };
     fetchConfig();
   }, []);
 
-  // 保存对话到 localStorage
   useEffect(() => {
     saveChatHistory(messages);
   }, [messages]);
 
-  // 智能滚动
   const handleScroll = useCallback(() => {
     const container = chatContainerRef.current;
     if (!container) return;
@@ -173,7 +162,6 @@ const AIGuidePage: React.FC = () => {
     scrollToBottom();
   }, [messages, scrollToBottom]);
 
-  // 打断
   const handleAbort = useCallback(() => {
     if (abortRef.current) {
       abortRef.current.abort();
@@ -185,14 +173,12 @@ const AIGuidePage: React.FC = () => {
     }
   }, []);
 
-  // 清空对话
   const handleClear = useCallback(() => {
     if (loading) handleAbort();
     setMessages([]);
     localStorage.removeItem(STORAGE_KEY);
   }, [loading, handleAbort]);
 
-  // 发送消息
   const handleSend = async (text?: string) => {
     const msg = text || input.trim();
     if (!msg || loading) return;
@@ -274,7 +260,7 @@ const AIGuidePage: React.FC = () => {
               const parsed = JSON.parse(data);
               handleSSEEvent(eventType, parsed, assistantMessage.id);
             } catch {
-              // 忽略解析错误
+              // ignore
             }
             eventType = '';
           }
@@ -302,7 +288,6 @@ const AIGuidePage: React.FC = () => {
     }
   };
 
-  // 处理 SSE 事件
   const handleSSEEvent = (event: string, data: any, messageId: string) => {
     switch (event) {
       case 'text':
@@ -338,7 +323,6 @@ const AIGuidePage: React.FC = () => {
     }
   };
 
-  // 重试
   const handleRetry = (msg: Message) => {
     const idx = messages.findIndex((m) => m.id === msg.id);
     if (idx > 0) {
@@ -361,40 +345,33 @@ const AIGuidePage: React.FC = () => {
     ? config.suggestedQuestions
     : DEFAULT_QUESTIONS;
 
-  // AI 服务未开启
+  // 服务未开启 - 正常文档流
   if (serviceUnavailable) {
     return (
-      <div className="fixed inset-0 z-[60] bg-white flex flex-col items-center justify-center">
-        <div className="text-center px-6">
-          <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-6">
-            <Icon name="bot" size={40} className="text-gray-400" />
-          </div>
-          <h2 className="text-xl font-semibold text-gray-800 mb-2">AI 导购服务暂未开启</h2>
-          <p className="text-gray-500 mb-6">管理员尚未启用 AI 导购功能，请稍后再试</p>
-          <a
-            href="/"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors"
-          >
-            <Icon name="home" size={18} />
-            返回首页
-          </a>
+      <div className="flex flex-col items-center justify-center py-20 px-6">
+        <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-6">
+          <Icon name="smart_toy" size={40} className="text-gray-400" />
         </div>
+        <h2 className="text-xl font-semibold text-gray-800 mb-2">AI 导购服务暂未开启</h2>
+        <p className="text-gray-500 mb-6">管理员尚未启用 AI 导购功能，请稍后再试</p>
+        <a
+          href="/"
+          className="inline-flex items-center gap-2 px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors"
+        >
+          返回首页
+        </a>
       </div>
     );
   }
 
+  // 主布局 - 使用 h-[calc(100vh-XXpx)] 填满 MainLayout 剩余空间
+  // Header ~56px, MobileTabBar ~56px (移动端), 用 dvh 更准确
   return (
-    <div className="fixed inset-0 z-[60] bg-white flex flex-col">
-      {/* Header */}
-      <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 sm:px-6 py-3 pt-[env(safe-area-inset-top,12px)]">
+    <div className="flex flex-col h-[calc(100dvh-56px)] md:h-[calc(100dvh-64px)]">
+      {/* 子标题栏 - AI 信息 + 清空按钮 */}
+      <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 sm:px-6 py-2.5">
         <div className="flex items-center justify-between max-w-4xl mx-auto">
           <div className="flex items-center gap-3">
-            <a
-              href="/"
-              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors"
-            >
-              <Icon name="arrow-left" size={18} className="text-gray-600" />
-            </a>
             {config?.avatar ? (
               <img
                 src={getImageUrl(config.avatar, { width: 72 })}
@@ -417,14 +394,14 @@ const AIGuidePage: React.FC = () => {
               className="text-xs text-gray-400 hover:text-gray-600 flex items-center gap-1 px-2 py-1 rounded hover:bg-gray-50 transition-colors"
               title="清空对话"
             >
-              <Icon name="trash-2" size={14} />
+              <Icon name="delete" size={14} />
               <span className="hidden sm:inline">清空</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Chat Area */}
+      {/* 聊天区域 - 填满中间空间 */}
       <div
         ref={chatContainerRef}
         onScroll={handleScroll}
@@ -486,12 +463,9 @@ const AIGuidePage: React.FC = () => {
                     )}
                   </div>
                   <div className="flex-grow min-w-0 max-w-[85%] sm:max-w-[80%]">
-                    {/* 文字内容 */}
                     <div
                       className={`px-4 py-3 rounded-2xl rounded-tl-md inline-block ${
-                        msg.isError
-                          ? 'bg-red-50 border border-red-100'
-                          : 'bg-gray-50'
+                        msg.isError ? 'bg-red-50 border border-red-100' : 'bg-gray-50'
                       }`}
                     >
                       {msg.content ? (
@@ -518,7 +492,7 @@ const AIGuidePage: React.FC = () => {
                           onClick={() => handleRetry(msg)}
                           className="mt-2 text-xs text-red-500 hover:text-red-700 flex items-center gap-1"
                         >
-                          <Icon name="refresh-cw" size={12} />
+                          <Icon name="autorenew" size={12} />
                           重试
                         </button>
                       )}
@@ -532,8 +506,6 @@ const AIGuidePage: React.FC = () => {
                             <a
                               key={product.id}
                               href={`/product/${product.id}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
                               className="flex-shrink-0 w-36 bg-white border border-gray-200 rounded-xl overflow-hidden hover:shadow-md transition-shadow group"
                             >
                               <div className="w-full h-28 bg-gray-50 flex items-center justify-center p-2">
@@ -569,8 +541,8 @@ const AIGuidePage: React.FC = () => {
         </div>
       </div>
 
-      {/* 输入区域 */}
-      <div className="flex-shrink-0 bg-white border-t border-gray-100 px-4 sm:px-6 py-3 pb-[env(safe-area-inset-bottom,12px)]">
+      {/* 输入区域 - 底部固定，移动端避开 TabBar */}
+      <div className="flex-shrink-0 bg-white border-t border-gray-100 px-4 sm:px-6 py-3 pb-16 md:pb-3">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center gap-3 bg-gray-50 rounded-2xl border border-gray-200 focus-within:border-gray-400 transition-colors px-4 py-2">
             <input
