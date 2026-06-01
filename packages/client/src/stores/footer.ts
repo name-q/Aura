@@ -14,6 +14,8 @@ export interface FooterCategory {
 }
 
 interface FooterStore {
+  title: string;
+  subtitle: string;
   categories: FooterCategory[];
   loaded: boolean;
   loading: boolean;
@@ -21,6 +23,8 @@ interface FooterStore {
 }
 
 export const useFooterStore = create<FooterStore>((set, get) => ({
+  title: '',
+  subtitle: '',
   categories: [],
   loaded: false,
   loading: false,
@@ -29,8 +33,20 @@ export const useFooterStore = create<FooterStore>((set, get) => ({
     set({ loading: true });
     try {
       const data: any = await api.get('/client/footer');
-      const categories = Array.isArray(data) ? data : (data?.categories || []);
-      set({ categories, loaded: true, loading: false });
+      // New format: { title, subtitle, categories }
+      if (data && data.categories) {
+        set({
+          title: data.title || '',
+          subtitle: data.subtitle || '',
+          categories: data.categories,
+          loaded: true,
+          loading: false,
+        });
+      } else {
+        // Fallback for old format (array)
+        const categories = Array.isArray(data) ? data : [];
+        set({ categories, loaded: true, loading: false });
+      }
     } catch {
       set({ loaded: true, loading: false });
     }

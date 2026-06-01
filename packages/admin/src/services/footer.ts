@@ -66,3 +66,12 @@ export function deleteFooterArticle(id: string) {
 export function sortFooterArticles(ids: string[]) {
   return request.put('/footer/articles/sort', { ids });
 }
+
+// 页脚配置（标题/副标题）
+export function getFooterConfig() {
+  return request.get('/footer/config');
+}
+
+export function updateFooterConfig(data: { title: string; subtitle: string }) {
+  return request.put('/footer/config', data);
+}

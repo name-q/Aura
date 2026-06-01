@@ -7,6 +7,7 @@ import { PrismaClient } from '@prisma/client';
 import { clientAuth } from '../../middlewares/clientAuth.js';
 import { success, fail } from '../../utils/response.js';
 import { getOssConfig, uploadToOss } from '../../services/oss.service.js';
+import { fixOriginalname } from '../../utils/filename.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.resolve(__dirname, '../../../uploads');
@@ -18,7 +19,7 @@ const prisma = new PrismaClient();
 const localStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname);
+    const ext = path.extname(fixOriginalname(file));
     cb(null, `${Date.now()}-${randomUUID().slice(0, 8)}${ext}`);
   },
 });
@@ -29,7 +30,7 @@ const memoryStorage = multer.memoryStorage();
 // 仅允许图片格式
 const imageFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowed = /\.(jpg|jpeg|png|webp)$/i;
-  if (allowed.test(path.extname(file.originalname))) {
+  if (allowed.test(path.extname(fixOriginalname(file)))) {
     cb(null, true);
   } else {
     cb(new Error('仅支持 jpg/png/webp 格式'));
@@ -71,7 +72,7 @@ router.put('/license-image', clientAuth, async (req: Request, res: Response) => 
         }
 
         try {
-          const filename = generateFilename(req.file.originalname);
+          const filename = generateFilename(fixOriginalname(req.file));
           const url = await uploadToOss(ossConfig, filename, req.file.buffer, req.file.mimetype);
 
           await prisma.enterprise.update({

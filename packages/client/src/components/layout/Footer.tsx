@@ -15,7 +15,7 @@ export interface FooterProps {
  */
 export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = '' }) => {
   const { config, loaded: configLoaded, fetchConfig } = useConfigStore();
-  const { categories, loaded: footerLoaded, fetchFooter } = useFooterStore();
+  const { title: footerTitle, subtitle: footerSubtitle, categories, loaded: footerLoaded, fetchFooter } = useFooterStore();
 
   useEffect(() => {
     if (!configLoaded) fetchConfig();
@@ -28,6 +28,8 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
   const copyrightText = config.copyright || '© 2026 Aura (灵光) 采购解决方案。保留所有权利。';
   const icpText = config.icp;
   const logoSrc = config.logo || '/logo_218x218.png';
+  const brandName = footerTitle || 'Aura (灵光)';
+  const brandDesc = footerSubtitle || '为您提供高品质、极简的办公设备与数字体验。';
 
   if (variant === 'simple') {
     // 取所有文章的前6个作为简化版链接
@@ -39,8 +41,8 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
       <footer className={`w-full border-t border-surface-variant bg-surface-container-lowest mt-auto ${className}`}>
         <div className="max-w-[1280px] mx-auto px-6 py-12 flex flex-col md:flex-row justify-between items-center gap-4">
           <Link to="/" className="flex items-center gap-2">
-            <img src={logoSrc} alt="Aura 灵光" className="h-7 w-auto object-contain" />
-            <span className="text-lg font-bold text-primary font-h3">Aura (灵光)</span>
+            <img src={logoSrc} alt={brandName} className="h-7 w-auto object-contain" />
+            <span className="text-lg font-bold text-primary font-h3">{brandName}</span>
           </Link>
           <div className="flex flex-wrap justify-center gap-6">
             {simpleLinks.length > 0 ? (
@@ -54,8 +56,7 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
                 </Link>
               ))
             ) : (
-              // Fallback when no data
-              <span className="font-caption text-caption text-outline">Aura 灵光</span>
+              <span className="font-caption text-caption text-outline">{brandName}</span>
             )}
           </div>
           <div className="font-caption text-caption text-outline">
@@ -74,11 +75,11 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
         {/* Brand */}
         <div className="flex flex-col gap-4">
           <Link to="/" className="flex items-center gap-2">
-            <img src={logoSrc} alt="Aura 灵光" className="h-8 w-auto object-contain" />
-            <span className="font-h3 text-h3 tracking-tighter text-primary font-bold">Aura (灵光)</span>
+            <img src={logoSrc} alt={brandName} className="h-8 w-auto object-contain" />
+            <span className="font-h3 text-h3 tracking-tighter text-primary font-bold">{brandName}</span>
           </Link>
           <p className="font-body-md text-on-surface-variant">
-            为您提供高品质、极简的办公设备与数字体验。
+            {brandDesc}
           </p>
         </div>
 
@@ -99,13 +100,10 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
             </div>
           ))
         ) : (
-          // Fallback: empty columns when no data loaded
-          <>
-            <div className="flex flex-col gap-4">
-              <h4 className="font-h3 text-primary font-bold">关于我们</h4>
-              <span className="font-body-md text-on-surface-variant">加载中...</span>
-            </div>
-          </>
+          <div className="flex flex-col gap-4">
+            <h4 className="font-h3 text-primary font-bold">关于我们</h4>
+            <span className="font-body-md text-on-surface-variant">加载中...</span>
+          </div>
         )}
       </div>
 

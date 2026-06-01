@@ -6,6 +6,7 @@ import { randomUUID } from 'crypto';
 import { authenticate } from '../middlewares/auth.js';
 import { success, fail } from '../utils/response.js';
 import { getOssConfig, uploadToOss } from '../services/oss.service.js';
+import { fixOriginalname } from '../utils/filename.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.resolve(__dirname, '../../uploads');
@@ -14,7 +15,7 @@ const uploadDir = path.resolve(__dirname, '../../uploads');
 const localStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname);
+    const ext = path.extname(fixOriginalname(file));
     cb(null, `${Date.now()}-${randomUUID().slice(0, 8)}${ext}`);
   },
 });
@@ -24,7 +25,7 @@ const memoryStorage = multer.memoryStorage();
 
 const fileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowed = /\.(jpg|jpeg|png|gif|webp|svg|pdf)$/i;
-  if (allowed.test(path.extname(file.originalname))) {
+  if (allowed.test(path.extname(fixOriginalname(file)))) {
     cb(null, true);
   } else {
     cb(new Error('不支持的文件格式'));
@@ -66,7 +67,7 @@ router.post('/image', async (req: Request, res: Response) => {
         }
 
         try {
-          const filename = generateFilename(req.file.originalname);
+          const filename = generateFilename(fixOriginalname(req.file));
           const url = await uploadToOss(ossConfig, filename, req.file.buffer, req.file.mimetype);
           success(res, { url, filename });
         } catch (e: any) {
@@ -112,7 +113,7 @@ router.post('/images', async (req: Request, res: Response) => {
         try {
           const results = await Promise.all(
             files.map(async (f) => {
-              const filename = generateFilename(f.originalname);
+              const filename = generateFilename(fixOriginalname(f));
               const url = await uploadToOss(ossConfig, filename, f.buffer, f.mimetype);
               return { url, filename };
             })

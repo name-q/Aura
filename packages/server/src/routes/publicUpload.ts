@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { randomUUID } from 'crypto';
 import { success, fail } from '../utils/response.js';
 import { getOssConfig, uploadToOss } from '../services/oss.service.js';
+import { fixOriginalname } from '../utils/filename.js';
 import { redisClient } from '../utils/redis.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -14,7 +15,7 @@ const uploadDir = path.resolve(__dirname, '../../uploads');
 const localStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname);
+    const ext = path.extname(fixOriginalname(file));
     cb(null, `${Date.now()}-${randomUUID().slice(0, 8)}${ext}`);
   },
 });
@@ -25,7 +26,7 @@ const memoryStorage = multer.memoryStorage();
 // 仅允许图片格式
 const imageFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowed = /\.(jpg|jpeg|png|webp)$/i;
-  if (allowed.test(path.extname(file.originalname))) {
+  if (allowed.test(path.extname(fixOriginalname(file)))) {
     cb(null, true);
   } else {
     cb(new Error('仅支持 jpg/png/webp 格式'));
@@ -87,7 +88,7 @@ router.post('/public-image', ipRateLimit as any, async (req: Request, res: Respo
         }
 
         try {
-          const filename = generateFilename(req.file.originalname);
+          const filename = generateFilename(fixOriginalname(req.file));
           const url = await uploadToOss(ossConfig, filename, req.file.buffer, req.file.mimetype);
           success(res, { url, filename });
         } catch (e: any) {
@@ -160,7 +161,7 @@ router.post('/public-image-verified', async (req: Request, res: Response) => {
       // 上传文件
       if (ossConfig) {
         try {
-          const filename = generateFilename(req.file.originalname);
+          const filename = generateFilename(fixOriginalname(req.file));
           const url = await uploadToOss(ossConfig, filename, req.file.buffer, req.file.mimetype);
           success(res, { url, filename });
         } catch (e: any) {

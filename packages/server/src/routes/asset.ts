@@ -8,6 +8,7 @@ import { PrismaClient } from '@prisma/client';
 import { authenticate, authorize } from '../middlewares/auth.js';
 import { success, paginated, fail } from '../utils/response.js';
 import { qs, qn } from '../utils/query.js';
+import { fixOriginalname } from '../utils/filename.js';
 import {
   getOssConfig,
   uploadToOss,
@@ -38,7 +39,7 @@ const diskStorage = multer.diskStorage({
     cb(null, dir);
   },
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname);
+    const ext = path.extname(fixOriginalname(file));
     cb(null, `${randomUUID().slice(0, 12)}${ext}`);
   },
 });
@@ -48,7 +49,7 @@ const memoryStorage = multer.memoryStorage();
 
 const fileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowed = /\.(jpg|jpeg|png|gif|webp|svg|pdf|mp4|mp3|doc|docx|xls|xlsx|ppt|pptx|zip)$/i;
-  if (allowed.test(path.extname(file.originalname))) {
+  if (allowed.test(path.extname(fixOriginalname(file)))) {
     cb(null, true);
   } else {
     cb(new Error('不支持的文件格式'));
@@ -61,10 +62,10 @@ const localUpload = multer({ storage: diskStorage, limits, fileFilter });
 const memoryUpload = multer({ storage: memoryStorage, limits, fileFilter });
 
 /**
- * 生成文件名
+ * 生成 OSS 文件路径
  */
 function generateFilename(originalname: string): string {
-  const dateDir = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const dateDir = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const ext = path.extname(originalname);
   return `assets/${dateDir}/${randomUUID().slice(0, 12)}${ext}`;
 }
@@ -86,13 +87,13 @@ router.post('/upload', async (req: Request, res: Response) => {
         if (!req.file) return fail(res, '请选择文件', 400);
 
         try {
-          const filename = generateFilename(req.file.originalname);
+          const filename = generateFilename(fixOriginalname(req.file));
           const url = await uploadToOss(ossConfig, filename, req.file.buffer, req.file.mimetype);
           const folderId = qs(req.body.folderId) || null;
 
           const asset = await prisma.asset.create({
             data: {
-              name: req.file.originalname,
+              name: fixOriginalname(req.file),
               url,
               ossKey: filename,
               folderId,
@@ -119,7 +120,7 @@ router.post('/upload', async (req: Request, res: Response) => {
 
           const asset = await prisma.asset.create({
             data: {
-              name: req.file.originalname,
+              name: fixOriginalname(req.file),
               url,
               ossKey: relativePath,
               folderId,
@@ -156,12 +157,12 @@ router.post('/upload/batch', async (req: Request, res: Response) => {
           const results = [];
 
           for (const file of files) {
-            const filename = generateFilename(file.originalname);
+            const filename = generateFilename(fixOriginalname(file));
             const url = await uploadToOss(ossConfig, filename, file.buffer, file.mimetype);
 
             const asset = await prisma.asset.create({
               data: {
-                name: file.originalname,
+                name: fixOriginalname(file),
                 url,
                 ossKey: filename,
                 folderId,
@@ -194,7 +195,7 @@ router.post('/upload/batch', async (req: Request, res: Response) => {
 
             const asset = await prisma.asset.create({
               data: {
-                name: file.originalname,
+                name: fixOriginalname(file),
                 url,
                 ossKey: relativePath,
                 folderId,

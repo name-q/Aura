@@ -20,6 +20,8 @@ router.get('/', async (_req: Request, res: Response) => {
             'contactPhone',
             'contactEmail',
             'site:logo',
+            'footer:title',
+            'footer:subtitle',
           ],
         },
       },

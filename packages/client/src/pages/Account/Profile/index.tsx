@@ -258,7 +258,7 @@ const ProfilePage: React.FC = () => {
             {avatarUploading ? (
               <span className="w-4 h-4 border-2 border-on-primary border-t-transparent rounded-full animate-spin" />
             ) : (
-              <Icon name="camera" size={16} />
+              <Icon name="photo_camera" size={16} />
             )}
           </button>
         </div>

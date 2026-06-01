@@ -12,6 +12,7 @@ import { qs, qn } from '../../utils/query.js';
 import { NotificationService } from '../../services/notification.service.js';
 import { emitOrderEvent } from '../../services/order-event.service.js';
 import { getOssConfig, uploadToOss } from '../../services/oss.service.js';
+import { fixOriginalname } from '../../utils/filename.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -237,7 +238,8 @@ const voucherUploadDir = path.resolve(__dirname, '../../../uploads');
 const voucherLocalStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, voucherUploadDir),
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname);
+    const originalname = fixOriginalname(file);
+    const ext = path.extname(originalname);
     cb(null, `voucher-${Date.now()}-${randomUUID().slice(0, 8)}${ext}`);
   },
 });
@@ -246,7 +248,7 @@ const voucherMemoryStorage = multer.memoryStorage();
 
 const voucherFileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
   const allowed = /\.(jpg|jpeg|png|pdf)$/i;
-  if (allowed.test(path.extname(file.originalname))) {
+  if (allowed.test(path.extname(fixOriginalname(file)))) {
     cb(null, true);
   } else {
     cb(new Error('仅支持 JPG、PNG 或 PDF 格式'));
@@ -275,7 +277,7 @@ router.post('/upload-voucher', async (req: Request, res: Response) => {
 
       if (ossConfig) {
         // OSS 上传
-        const ext = path.extname(req.file.originalname);
+        const ext = path.extname(fixOriginalname(req.file));
         const filename = `voucher/${Date.now()}-${randomUUID().slice(0, 8)}${ext}`;
         voucherUrl = await uploadToOss(ossConfig, filename, req.file.buffer, req.file.mimetype);
       } else {
