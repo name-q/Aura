@@ -16,7 +16,7 @@ interface NotificationTemplate {
   adminLink?: (e: OrderEvent) => string;
   userTitle?: string;
   userContent?: (e: OrderEvent) => string;
-  userLink?: string;
+  userLink?: string | ((e: OrderEvent) => string);
   type: NotificationType;
 }
 
@@ -40,7 +40,7 @@ const ORDER_NOTIFICATION_MAP: Partial<Record<OrderEventAction, NotificationTempl
     adminLink: (e) => `/orders/${e.orderId}`,
     userTitle: '您的订单已发货',
     userContent: (e) => `订单 ${e.orderNo} 已发货，请注意查收`,
-    userLink: '/account/orders',
+    userLink: (e) => `/account/orders/${e.orderId}`,
   },
   PAID: {
     type: 'ORDER',
@@ -49,13 +49,13 @@ const ORDER_NOTIFICATION_MAP: Partial<Record<OrderEventAction, NotificationTempl
     adminLink: (e) => `/orders/${e.orderId}`,
     userTitle: '支付成功',
     userContent: (e) => `订单 ${e.orderNo} 支付成功，商家将尽快发货`,
-    userLink: '/account/orders',
+    userLink: (e) => `/account/orders/${e.orderId}`,
   },
   VOUCHER_REJECTED: {
     type: 'ORDER',
     userTitle: '转账凭证被驳回',
     userContent: (e) => `订单 ${e.orderNo} 转账凭证审核未通过${e.extra?.remark ? '，原因：' + e.extra.remark : ''}，请重新上传`,
-    userLink: '/account/orders',
+    userLink: (e) => `/account/orders/${e.orderId}`,
     adminTitle: '凭证已驳回',
     adminContent: (e) => `订单 ${e.orderNo} 转账凭证已驳回`,
     adminLink: (e) => `/orders/${e.orderId}`,
@@ -67,7 +67,7 @@ const ORDER_NOTIFICATION_MAP: Partial<Record<OrderEventAction, NotificationTempl
     adminLink: (e) => `/orders/${e.orderId}`,
     userTitle: '订单已完成',
     userContent: (e) => `订单 ${e.orderNo} 已确认收货`,
-    userLink: '/account/orders',
+    userLink: (e) => `/account/orders/${e.orderId}`,
   },
   CANCELLED: {
     type: 'ORDER',
@@ -76,7 +76,7 @@ const ORDER_NOTIFICATION_MAP: Partial<Record<OrderEventAction, NotificationTempl
     adminLink: (e) => `/orders/${e.orderId}`,
     userTitle: '订单已取消',
     userContent: (e) => `订单 ${e.orderNo} 已取消`,
-    userLink: '/account/orders',
+    userLink: (e) => `/account/orders/${e.orderId}`,
   },
   REFUND_REQUESTED: {
     type: 'REFUND',
@@ -91,7 +91,7 @@ const ORDER_NOTIFICATION_MAP: Partial<Record<OrderEventAction, NotificationTempl
     adminLink: (e) => `/orders/${e.orderId}`,
     userTitle: '退款已通过',
     userContent: (e) => `订单 ${e.orderNo} 退款已通过，金额已退回账户余额`,
-    userLink: '/account/orders',
+    userLink: (e) => `/account/orders/${e.orderId}`,
   },
   REFUND_REJECTED: {
     type: 'REFUND',
@@ -100,7 +100,7 @@ const ORDER_NOTIFICATION_MAP: Partial<Record<OrderEventAction, NotificationTempl
     adminLink: (e) => `/orders/${e.orderId}`,
     userTitle: '退款被拒绝',
     userContent: (e) => `订单 ${e.orderNo} 退款申请被拒绝${e.extra?.remark ? '，原因：' + e.extra.remark : ''}`,
-    userLink: '/account/orders',
+    userLink: (e) => `/account/orders/${e.orderId}`,
   },
 };
 
@@ -156,7 +156,7 @@ export class NotificationConsumer extends BaseConsumer {
           template.type,
           template.userTitle,
           template.userContent(event),
-          template.userLink,
+          typeof template.userLink === "function" ? template.userLink(event) : template.userLink,
           event.orderId
         );
 

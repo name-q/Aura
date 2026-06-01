@@ -80,7 +80,7 @@ router.post('/recharge/:id/audit', async (req: Request, res: Response) => {
           'RECHARGE',
           '充值已到账',
           `您的充值¥${application.amount}已到账`,
-          '/account/recharge',
+          '/account/recharge-records',
           application.id
         ).catch(() => {});
       }
@@ -98,7 +98,7 @@ router.post('/recharge/:id/audit', async (req: Request, res: Response) => {
           'RECHARGE',
           '充值被拒绝',
           `您的充值¥${application.amount}申请被拒绝`,
-          '/account/recharge',
+          '/account/recharge-records',
           application.id
         ).catch(() => {});
       }

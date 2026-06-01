@@ -115,7 +115,7 @@ router.post('/:id/audit', async (req: Request, res: Response) => {
           'ENTERPRISE',
           '企业认证通过',
           `您的企业「${enterprise.name}」已通过认证`,
-          '/account',
+          '/account/company',
           enterprise.id
         ).catch(() => {});
       } else {
@@ -124,7 +124,7 @@ router.post('/:id/audit', async (req: Request, res: Response) => {
           'ENTERPRISE',
           '企业认证被拒绝',
           `您的企业「${enterprise.name}」认证未通过`,
-          '/account',
+          '/account/company',
           enterprise.id
         ).catch(() => {});
       }
