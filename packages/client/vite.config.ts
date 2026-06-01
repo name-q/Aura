@@ -16,10 +16,16 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:3080',
         changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('error', () => {});
+        },
       },
       '/uploads': {
         target: 'http://localhost:3080',
         changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('error', () => {});
+        },
       },
     },
   },
