@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Icon } from '../../../components/ui/Icon';
 import { Pagination } from '../../../components/ui/Pagination';
 import { balanceService, type RechargeApplication } from '../../../services/balance';
@@ -17,6 +17,39 @@ const statusOptions = [
   { value: 'APPROVED', label: '已完成' },
   { value: 'REJECTED', label: '已驳回' },
 ];
+
+/** 日期输入组件 - 点击整个区域都能触发日期选择 */
+const DateInput: React.FC<{ value: string; onChange: (v: string) => void; placeholder?: string }> = ({ value, onChange, placeholder = '选择日期' }) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const formatDisplay = (dateStr: string) => {
+    if (!dateStr) return '';
+    const [y, m, d] = dateStr.split('-');
+    return `${y}/${m}/${d}`;
+  };
+
+  return (
+    <div
+      className="relative flex-1 cursor-pointer"
+      onClick={() => inputRef.current?.showPicker?.()}
+    >
+      <input
+        ref={inputRef}
+        type="date"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+        style={{ zIndex: 1 }}
+      />
+      <div className="flex items-center h-11 px-4 rounded-lg border border-outline-variant bg-surface-bright text-body-md font-body-md">
+        <Icon name="calendar_today" size={16} className="text-on-surface-variant mr-2 shrink-0" />
+        <span className={value ? 'text-on-surface' : 'text-on-surface-variant'}>
+          {value ? formatDisplay(value) : placeholder}
+        </span>
+      </div>
+    </div>
+  );
+};
 
 const RechargeRecordsPage: React.FC = () => {
   const [records, setRecords] = useState<RechargeApplication[]>([]);
@@ -54,7 +87,7 @@ const RechargeRecordsPage: React.FC = () => {
     fetchRecords();
   };
 
-  // 按日期过滤（前端过滤，因为后端已支持 status 但不一定支持日期范围）
+  // 按日期过滤（前端过滤）
   const filteredRecords = records.filter((record) => {
     if (!startDate && !endDate) return true;
     const recordDate = new Date(record.createdAt).toISOString().split('T')[0];
@@ -72,48 +105,28 @@ const RechargeRecordsPage: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-surface-container-lowest p-6 rounded-xl border border-surface-variant">
-        <div className="flex flex-wrap items-end gap-6">
+      <div className="bg-surface-container-lowest p-4 sm:p-6 rounded-xl border border-surface-variant">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-6">
           {/* Date Range */}
-          <div className="flex-1 min-w-[280px]">
-            <label className="block font-caption text-caption text-on-surface-variant mb-2 uppercase tracking-wider">
+          <div className="flex-1">
+            <label className="block font-caption text-caption text-on-surface-variant mb-2">
               选择日期范围
             </label>
-            <div className="flex items-center gap-3">
-              <div className="relative flex-1">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">
-                  <Icon name="calendar_today" size={16} />
-                </span>
-                <input
-                  className="w-full h-11 pl-10 pr-4 rounded-lg border border-outline-variant bg-surface-bright focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-body-md text-body-md text-on-surface transition-all"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-              </div>
-              <span className="text-on-surface-variant font-caption">至</span>
-              <div className="relative flex-1">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">
-                  <Icon name="calendar_today" size={16} />
-                </span>
-                <input
-                  className="w-full h-11 pl-10 pr-4 rounded-lg border border-outline-variant bg-surface-bright focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-body-md text-body-md text-on-surface transition-all"
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
-              </div>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <DateInput value={startDate} onChange={setStartDate} placeholder="开始日期" />
+              <span className="text-on-surface-variant text-sm shrink-0">至</span>
+              <DateInput value={endDate} onChange={setEndDate} placeholder="结束日期" />
             </div>
           </div>
 
           {/* Status Filter */}
-          <div className="w-48">
-            <label className="block font-caption text-caption text-on-surface-variant mb-2 uppercase tracking-wider">
+          <div className="w-full sm:w-40">
+            <label className="block font-caption text-caption text-on-surface-variant mb-2">
               状态筛选
             </label>
             <div className="relative">
               <select
-                className="w-full h-11 px-4 rounded-lg border border-outline-variant bg-surface-bright focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-body-md text-body-md text-on-surface appearance-none transition-all"
+                className="w-full h-11 px-4 pr-9 rounded-lg border border-outline-variant bg-surface-bright focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary font-body-md text-body-md text-on-surface appearance-none cursor-pointer"
                 value={status}
                 onChange={(e) => { setStatus(e.target.value); setPage(1); }}
               >
@@ -130,7 +143,7 @@ const RechargeRecordsPage: React.FC = () => {
           {/* Filter Button */}
           <button
             onClick={handleFilter}
-            className="h-11 px-6 bg-primary text-on-primary rounded-lg font-label-sm text-label-sm hover:opacity-90 transition-opacity flex items-center gap-2"
+            className="h-11 px-6 bg-primary text-on-primary rounded-lg font-label-sm text-label-sm hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shrink-0"
           >
             <Icon name="filter_list" size={18} />
             筛选

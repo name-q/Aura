@@ -11,6 +11,7 @@ import { success, fail, paginated } from '../../utils/response.js';
 import { qs, qn } from '../../utils/query.js';
 import { NotificationService } from '../../services/notification.service.js';
 import { emitOrderEvent } from '../../services/order-event.service.js';
+import { getOssConfig, uploadToOss } from '../../services/oss.service.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -233,7 +234,7 @@ router.post('/', enterpriseCheck, async (req: Request, res: Response) => {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const voucherUploadDir = path.resolve(__dirname, '../../../uploads');
 
-const voucherStorage = multer.diskStorage({
+const voucherLocalStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, voucherUploadDir),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname);
@@ -241,57 +242,78 @@ const voucherStorage = multer.diskStorage({
   },
 });
 
-const voucherUpload = multer({
-  storage: voucherStorage,
-  limits: { fileSize: 10 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    const allowed = /\.(jpg|jpeg|png|pdf)$/i;
-    if (allowed.test(path.extname(file.originalname))) {
-      cb(null, true);
-    } else {
-      cb(new Error('仅支持 JPG、PNG 或 PDF 格式'));
-    }
-  },
-});
+const voucherMemoryStorage = multer.memoryStorage();
 
-// POST /api/client/orders/upload-voucher - 上传支付凭证
-router.post('/upload-voucher', voucherUpload.single('file'), async (req: Request, res: Response) => {
+const voucherFileFilter = (_req: Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+  const allowed = /\.(jpg|jpeg|png|pdf)$/i;
+  if (allowed.test(path.extname(file.originalname))) {
+    cb(null, true);
+  } else {
+    cb(new Error('仅支持 JPG、PNG 或 PDF 格式'));
+  }
+};
+
+const voucherLimits = { fileSize: 10 * 1024 * 1024 };
+const voucherLocalUpload = multer({ storage: voucherLocalStorage, limits: voucherLimits, fileFilter: voucherFileFilter });
+const voucherMemoryUpload = multer({ storage: voucherMemoryStorage, limits: voucherLimits, fileFilter: voucherFileFilter });
+
+// POST /api/client/orders/upload-voucher - 上传支付凭证（支持 OSS）
+router.post('/upload-voucher', async (req: Request, res: Response) => {
   try {
-    if (!req.file) {
-      return fail(res, '请上传凭证文件', 400);
-    }
+    const ossConfig = await getOssConfig();
+    const upload = ossConfig ? voucherMemoryUpload : voucherLocalUpload;
 
-    const orderId = req.body.orderId;
-    const userId = req.client!.userId;
-    const voucherUrl = `/uploads/${req.file.filename}`;
-
-    // 如果提供了 orderId，更新订单的凭证字段
-    if (orderId) {
-      const order = await prisma.order.findUnique({ where: { id: orderId } });
-      if (!order || order.userId !== userId) {
-        return fail(res, '订单不存在', 404);
+    upload.single('file')(req, res, async (err) => {
+      if (err) {
+        return fail(res, err.message, 400);
       }
-      await prisma.order.update({
-        where: { id: orderId },
-        data: {
-          paymentVoucher: voucherUrl,
-          status: 'PENDING_SHIPMENT',
-          paidAt: new Date(),
-        },
-      });
+      if (!req.file) {
+        return fail(res, '请上传凭证文件', 400);
+      }
 
-      // 发送凭证上传事件
-      emitOrderEvent({
-        action: 'VOUCHER_UPLOADED',
-        orderId: order.id,
-        orderNo: order.orderNo,
-        userId: order.userId,
-        enterpriseId: order.enterpriseId,
-        totalAmount: order.totalAmount.toString(),
-      });
-    }
+      let voucherUrl: string;
 
-    success(res, { url: voucherUrl }, '凭证上传成功');
+      if (ossConfig) {
+        // OSS 上传
+        const ext = path.extname(req.file.originalname);
+        const filename = `voucher/${Date.now()}-${randomUUID().slice(0, 8)}${ext}`;
+        voucherUrl = await uploadToOss(ossConfig, filename, req.file.buffer, req.file.mimetype);
+      } else {
+        // 本地上传
+        voucherUrl = `/uploads/${(req.file as any).filename}`;
+      }
+
+      const orderId = req.body.orderId;
+      const userId = req.client!.userId;
+
+      // 如果提供了 orderId，更新订单的凭证字段
+      if (orderId) {
+        const order = await prisma.order.findUnique({ where: { id: orderId } });
+        if (!order || order.userId !== userId) {
+          return fail(res, '订单不存在', 404);
+        }
+        await prisma.order.update({
+          where: { id: orderId },
+          data: {
+            paymentVoucher: voucherUrl,
+            status: 'PENDING_SHIPMENT',
+            paidAt: new Date(),
+          },
+        });
+
+        // 发送凭证上传事件
+        emitOrderEvent({
+          action: 'VOUCHER_UPLOADED',
+          orderId: order.id,
+          orderNo: order.orderNo,
+          userId: order.userId,
+          enterpriseId: order.enterpriseId,
+          totalAmount: order.totalAmount.toString(),
+        });
+      }
+
+      success(res, { url: voucherUrl }, '凭证上传成功');
+    });
   } catch (e: any) {
     fail(res, e.message, 500);
   }
