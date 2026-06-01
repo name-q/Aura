@@ -68,6 +68,22 @@ cleanup() {
 
 trap cleanup SIGINT SIGTERM
 
+# 等待端口就绪
+wait_for_port() {
+  local port=$1
+  local max_wait=$2
+  local waited=0
+  while ! lsof -i :$port -sTCP:LISTEN &>/dev/null; do
+    sleep 0.5
+    waited=$((waited + 1))
+    if [ $waited -ge $((max_wait * 2)) ]; then
+      echo -e "${YELLOW}⚠️  端口 $port 等待超时，继续启动${NC}"
+      return 1
+    fi
+  done
+  return 0
+}
+
 start_server() {
   echo -e "${CYAN}📦 Server${NC}  → http://localhost:3080"
   pnpm dev:server &
@@ -95,6 +111,10 @@ case $MODE in
     ;;
   all)
     start_server
+    echo -e "${CYAN}⏳ 等待 Server 就绪...${NC}"
+    wait_for_port 3080 15
+    echo -e "${GREEN}✅ Server 已就绪${NC}"
+    echo ""
     start_admin
     start_client
     echo ""
