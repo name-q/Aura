@@ -15,6 +15,8 @@ import pageConfigRouter from './pageConfig.js';
 import shippingCarrierRouter from './shippingCarrier.js';
 import enterpriseRouter from './enterprise.js';
 import aiRouter from './ai.js';
+import footerRouter from './footer.js';
+import pagesRouter from './pages.js';
 
 const router = Router();
 
@@ -34,5 +36,7 @@ router.use('/page-config', pageConfigRouter);
 router.use('/shipping-carriers', shippingCarrierRouter);
 router.use('/enterprise', enterpriseRouter);
 router.use('/ai', aiRouter);
+router.use('/footer', footerRouter);
+router.use('/pages', pagesRouter);
 
 export default router;

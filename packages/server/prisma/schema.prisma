@@ -73,6 +73,8 @@ model Enterprise {
   balanceRecords     BalanceRecord[]
   rechargeApplications RechargeApplication[]
   invoices           Invoice[]
+  footerCategories   FooterCategory[]
+  footerArticles     FooterArticle[]
 
   @@map("enterprises")
 }
@@ -629,4 +631,40 @@ model ShippingCarrier {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@map("shipping_carriers")
+}
+
+// ==================== 页脚文章 ====================
+
+model FooterCategory {
+  id           String          @id @default(cuid())
+  name         String
+  sort         Int             @default(0)
+  enterpriseId String          @map("enterprise_id")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  enterprise   Enterprise      @relation(fields: [enterpriseId], references: [id])
+  articles     FooterArticle[]
+
+  @@map("footer_categories")
+}
+
+model FooterArticle {
+  id           String         @id @default(cuid())
+  categoryId   String         @map("category_id")
+  title        String
+  slug         String         @unique
+  content      String         @db.Text
+  showInFooter Boolean        @default(true) @map("show_in_footer")
+  sort         Int            @default(0)
+  enterpriseId String         @map("enterprise_id")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  category     FooterCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  enterprise   Enterprise     @relation(fields: [enterpriseId], references: [id])
+
+  @@index([categoryId])
+  @@index([slug])
+  @@map("footer_articles")
 }

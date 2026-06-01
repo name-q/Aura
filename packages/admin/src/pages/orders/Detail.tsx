@@ -232,7 +232,7 @@ const OrderDetail: React.FC = () => {
                 确认发货
               </Button>
             )}
-            <Button icon={<PrinterOutlined />}>打印</Button>
+            <Button icon={<PrinterOutlined />} onClick={() => window.print()}>打印</Button>
           </Space>
         </div>
       </div>

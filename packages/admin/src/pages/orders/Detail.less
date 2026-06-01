@@ -357,3 +357,57 @@
     }
   }
 }
+
+// 打印样式 - 只打印订单内容
+@media print {
+  // 隐藏全局布局元素
+  .ant-layout-sider,
+  .ant-layout-header,
+  .ant-pro-sider,
+  .ant-pro-header,
+  nav,
+  header {
+    display: none !important;
+  }
+
+  // 让内容区域全宽
+  .ant-layout,
+  .ant-layout-content,
+  .ant-pro-layout-content,
+  main {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .order-detail-page {
+    // 隐藏操作按钮和不需要打印的元素
+    .page-header .header-row > div:last-child {
+      display: none !important;
+    }
+
+    .refund-alert .ant-btn,
+    .ship-form-card,
+    .voucher-review-card .review-actions {
+      display: none !important;
+    }
+
+    // 网格改为单列
+    .bento-grid {
+      display: block !important;
+
+      .left-col,
+      .right-col {
+        margin-bottom: 16px;
+      }
+    }
+
+    // 卡片去阴影
+    .detail-card {
+      box-shadow: none !important;
+      border: 1px solid #e8e8e8 !important;
+      break-inside: avoid;
+    }
+  }
+}

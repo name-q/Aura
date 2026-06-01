@@ -23,6 +23,7 @@ import cloudServiceRouter from './cloudService.js';
 import searchRouter from './search.js';
 import sseRouter from './sse.js';
 import publicUploadRouter from './publicUpload.js';
+import footerRouter from './footer.js';
 import { authenticate } from '../middlewares/auth.js';
 import { success } from '../utils/response.js';
 
@@ -51,6 +52,7 @@ router.use('/shipping-carriers', shippingCarrierRouter);
 router.use('/admin/cloud-services', cloudServiceRouter);
 router.use('/admin/search', searchRouter);
 router.use('/sse', sseRouter);
+router.use('/footer', footerRouter);
 router.use('/client', clientRouter);
 
 // GET /api/permissions - 独立的权限列表端点

@@ -30,6 +30,7 @@ const ForbiddenPage = lazy(() => import('@/pages/403'));
 const DecorationPage = lazy(() => import('@/pages/decoration'));
 const DecorationTemplates = lazy(() => import('@/pages/decoration/templates'));
 const DecorationAssets = lazy(() => import('@/pages/decoration/assets'));
+const FooterManagement = lazy(() => import('@/pages/decoration/footer'));
 
 // 登录守卫
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -141,6 +142,7 @@ const App: React.FC = () => {
                 <Route path="decoration/home" element={<PermissionRoute permission="decoration:view"><DecorationPage /></PermissionRoute>} />
                 <Route path="decoration/templates" element={<PermissionRoute permission="decoration:view"><DecorationTemplates /></PermissionRoute>} />
                 <Route path="decoration/assets" element={<PermissionRoute permission="decoration:view"><DecorationAssets /></PermissionRoute>} />
+                <Route path="decoration/footer" element={<PermissionRoute permission="decoration:view"><FooterManagement /></PermissionRoute>} />
                 <Route
                   path="settings/general"
                   element={<PermissionRoute permission="system:config"><ConfigPage /></PermissionRoute>}

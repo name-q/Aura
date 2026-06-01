@@ -29,7 +29,7 @@ const Company = lazy(() => import('../pages/Account/Company'));
 const OrderDetail = lazy(() => import('../pages/Order/Detail'));
 const Purchase = lazy(() => import('../pages/Purchase'));
 const AiGuide = lazy(() => import('../pages/AiGuide'));
-const StaticPage = lazy(() => import('../pages/Static'));
+const Article = lazy(() => import('../pages/Article'));
 const Notification = lazy(() => import('../pages/Notification'));
 const Preview = lazy(() => import('../pages/Preview'));
 const PaymentSuccess = lazy(() => import('../pages/Payment/Success'));
@@ -95,20 +95,10 @@ const router = createBrowserRouter([
     path: '/',
     element: <MainLayout />,
     children: [
-      // Public: 首页和静态页面无需登录
+      // Public pages (no login required)
       { index: true, element: withSuspense(Home) },
-      { path: 'privacy', element: withSuspense(StaticPage) },
-      { path: 'terms', element: withSuspense(StaticPage) },
-      { path: 'about', element: withSuspense(StaticPage) },
-      { path: 'careers', element: withSuspense(StaticPage) },
-      { path: 'contact', element: withSuspense(StaticPage) },
-      { path: 'disclaimer', element: withSuspense(StaticPage) },
-      { path: 'support', element: withSuspense(StaticPage) },
-      { path: 'logistics', element: withSuspense(StaticPage) },
-      { path: 'help/returns', element: withSuspense(StaticPage) },
-      { path: 'help/faq', element: withSuspense(StaticPage) },
-      { path: 'help/guide', element: withSuspense(StaticPage) },
-      // Protected: 需要登录
+      { path: 'pages/:slug', element: withSuspense(Article) },
+      // Protected pages (login required)
       { path: 'categories', element: withAuth(Categories) },
       { path: 'search', element: withAuth(Search) },
       { path: 'product/:id', element: withAuth(ProductDetail) },

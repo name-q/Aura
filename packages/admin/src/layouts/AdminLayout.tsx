@@ -80,6 +80,7 @@ const menuItems: MenuItem[] = [
       { key: '/decoration/home', label: '首页装修' },
       { key: '/decoration/templates', label: '模板管理' },
       { key: '/decoration/assets', label: '素材管理' },
+      { key: '/decoration/footer', label: '页脚管理' },
     ],
   },
   {
