@@ -203,6 +203,7 @@ const OrderDetail: React.FC = () => {
   const statusInfo = statusMap[order.status] || { text: order.status, color: 'default' };
   const timelineItems = getTimelineItems();
   const showVoucherReview = order.status === 'PENDING_PAYMENT' && order.paymentMethod === 'BANK_TRANSFER' && order.paymentVoucher;
+  const showVoucherReadonly = !showVoucherReview && order.paymentMethod === 'BANK_TRANSFER' && order.paymentVoucher;
   const showShipAction = order.status === 'PENDING_SHIPMENT';
   const showRefundAlert = order.status === 'REFUND_REQUESTED' && order.refund;
 
@@ -378,6 +379,16 @@ const OrderDetail: React.FC = () => {
                   </Button>
                 </Space>
               </div>
+            </Card>
+          )}
+          {/* 支付凭证只读展示（已审核通过的银行转账订单） */}
+          {showVoucherReadonly && (
+            <Card className="detail-card" title="支付凭证">
+              <Image
+                src={order.paymentVoucher!}
+                alt="支付凭证"
+                style={{ maxWidth: 360, maxHeight: 400, objectFit: "contain" }}
+              />
             </Card>
           )}
 

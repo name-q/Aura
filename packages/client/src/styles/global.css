@@ -117,3 +117,15 @@
     }
   }
 }
+
+/* Hide native date input calendar icon */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  display: none;
+  -webkit-appearance: none;
+}
+input[type="date"]::-webkit-inner-spin-button {
+  display: none;
+}
+input[type="date"] {
+  -moz-appearance: textfield;
+}
