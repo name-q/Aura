@@ -25,6 +25,8 @@ const statusMap: Record<string, { text: string; color: string }> = {
 };
 
 const paymentMethodMap: Record<string, string> = {
+  balance: '账户余额',
+  bank_transfer: '银行转账（企业网银）',
   BALANCE: '账户余额',
   BANK_TRANSFER: '银行转账（企业网银）',
 };
@@ -202,8 +204,8 @@ const OrderDetail: React.FC = () => {
 
   const statusInfo = statusMap[order.status] || { text: order.status, color: 'default' };
   const timelineItems = getTimelineItems();
-  const showVoucherReview = order.status === 'PENDING_PAYMENT' && order.paymentMethod === 'BANK_TRANSFER' && order.paymentVoucher;
-  const showVoucherReadonly = !showVoucherReview && order.paymentMethod === 'BANK_TRANSFER' && order.paymentVoucher;
+  const showVoucherReview = order.status === 'PENDING_PAYMENT' && order.paymentMethod?.toLowerCase() === 'bank_transfer' && order.paymentVoucher;
+  const showVoucherReadonly = !showVoucherReview && order.paymentMethod?.toLowerCase() === 'bank_transfer' && order.paymentVoucher;
   const showShipAction = order.status === 'PENDING_SHIPMENT';
   const showRefundAlert = order.status === 'REFUND_REQUESTED' && order.refund;
 
