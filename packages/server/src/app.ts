@@ -18,6 +18,9 @@ import { NotificationConsumer } from './consumers/notification.consumer.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
+// Trust proxy for correct req.ip behind reverse proxy
+app.set('trust proxy', 1);
+
 // Middlewares
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: config.cors.origins, credentials: true }));

@@ -8,6 +8,7 @@ import { SmsService } from '../../services/sms.service.js';
 import { config } from '../../config/index.js';
 import { success, fail } from '../../utils/response.js';
 import { clientAuth, ClientJwtPayload } from '../../middlewares/clientAuth.js';
+import { rateLimit } from '../../middlewares/rateLimit.js';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -91,7 +92,9 @@ router.get('/login-methods', async (_req: Request, res: Response) => {
 });
 
 // POST /api/client/auth/sms/send — 发送验证码
-router.post('/sms/send', async (req: Request, res: Response) => {
+router.post('/sms/send',
+  rateLimit({ windowMs: 3600000, max: 10, keyGenerator: req => `sms:ip:${req.ip}`, message: '发送验证码过于频繁，请稍后再试' }),
+  async (req: Request, res: Response) => {
   try {
     const parsed = smsSendSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -118,7 +121,10 @@ router.post('/sms/send', async (req: Request, res: Response) => {
 });
 
 // POST /api/client/auth/sms/login — 短信验证码登录
-router.post('/sms/login', async (req: Request, res: Response) => {
+router.post('/sms/login',
+  rateLimit({ windowMs: 300000, max: 5, keyGenerator: req => `sms-login:phone:${req.body?.phone}`, message: '登录尝试过多，请5分钟后再试' }),
+  rateLimit({ windowMs: 300000, max: 10, keyGenerator: req => `sms-login:ip:${req.ip}` }),
+  async (req: Request, res: Response) => {
   try {
     const parsed = smsLoginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -246,7 +252,9 @@ router.post('/sms/login', async (req: Request, res: Response) => {
 });
 
 // POST /api/client/auth/register
-router.post('/register', async (req: Request, res: Response) => {
+router.post('/register',
+  rateLimit({ windowMs: 3600000, max: 5, keyGenerator: req => `register:ip:${req.ip}`, message: '注册请求过于频繁，请稍后再试' }),
+  async (req: Request, res: Response) => {
   try {
     const parsed = registerWithCodeSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -368,7 +376,10 @@ router.post('/register', async (req: Request, res: Response) => {
 });
 
 // POST /api/client/auth/login
-router.post('/login', async (req: Request, res: Response) => {
+router.post('/login',
+  rateLimit({ windowMs: 300000, max: 5, keyGenerator: req => `login:phone:${req.body?.phone}`, message: '登录尝试过多，请5分钟后再试' }),
+  rateLimit({ windowMs: 300000, max: 15, keyGenerator: req => `login:ip:${req.ip}` }),
+  async (req: Request, res: Response) => {
   try {
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -591,7 +602,9 @@ router.put('/profile', clientAuth, async (req: Request, res: Response) => {
 
 
 // POST /api/client/auth/sms/send-register — 发送注册验证码
-router.post('/sms/send-register', async (req: Request, res: Response) => {
+router.post('/sms/send-register',
+  rateLimit({ windowMs: 3600000, max: 10, keyGenerator: req => `sms:ip:${req.ip}`, message: '发送验证码过于频繁，请稍后再试' }),
+  async (req: Request, res: Response) => {
   try {
     const parsed = smsSendSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -625,7 +638,9 @@ router.post('/sms/send-register', async (req: Request, res: Response) => {
 });
 
 // POST /api/client/auth/sms/send-reset — 发送重置密码验证码
-router.post('/sms/send-reset', async (req: Request, res: Response) => {
+router.post('/sms/send-reset',
+  rateLimit({ windowMs: 3600000, max: 10, keyGenerator: req => `sms:ip:${req.ip}`, message: '发送验证码过于频繁，请稍后再试' }),
+  async (req: Request, res: Response) => {
   try {
     const parsed = smsSendSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -663,7 +678,10 @@ router.post('/sms/send-reset', async (req: Request, res: Response) => {
 });
 
 // POST /api/client/auth/reset-password-by-phone — 通过手机验证码重置密码
-router.post('/reset-password-by-phone', async (req: Request, res: Response) => {
+router.post('/reset-password-by-phone',
+  rateLimit({ windowMs: 300000, max: 5, keyGenerator: req => `reset-pwd:phone:${req.body?.phone}`, message: '操作过于频繁，请5分钟后再试' }),
+  rateLimit({ windowMs: 300000, max: 10, keyGenerator: req => `reset-pwd:ip:${req.ip}` }),
+  async (req: Request, res: Response) => {
   try {
     const parsed = resetPasswordByPhoneSchema.safeParse(req.body);
     if (!parsed.success) {

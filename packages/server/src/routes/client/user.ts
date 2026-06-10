@@ -4,6 +4,7 @@ import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { clientAuth } from '../../middlewares/clientAuth.js';
 import { success, fail } from '../../utils/response.js';
+import { rateLimit } from '../../middlewares/rateLimit.js';
 import { SmsService } from '../../services/sms.service.js';
 
 const router = Router();
@@ -68,7 +69,10 @@ router.put('/password', async (req: Request, res: Response) => {
 });
 
 // POST /api/client/user/phone/send-code - 发送换绑手机验证码
-router.post('/phone/send-code', async (req: Request, res: Response) => {
+router.post('/phone/send-code',
+  rateLimit({ windowMs: 60000, max: 1, keyGenerator: req => `change-phone-code:user:${req.client!.userId}`, message: '验证码发送过于频繁，请60秒后再试' }),
+  rateLimit({ windowMs: 3600000, max: 10, keyGenerator: req => `change-phone-code:ip:${req.ip}` }),
+  async (req: Request, res: Response) => {
   try {
     const parsed = sendChangePhoneCodeSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -103,7 +107,9 @@ router.post('/phone/send-code', async (req: Request, res: Response) => {
 });
 
 // PUT /api/client/user/phone - 更换手机号（短信验证）
-router.put('/phone', async (req: Request, res: Response) => {
+router.put('/phone',
+  rateLimit({ windowMs: 86400000, max: 3, keyGenerator: req => `change-phone:user:${req.client!.userId}`, message: '更换手机号次数已达上限，请24小时后再试' }),
+  async (req: Request, res: Response) => {
   try {
     const parsed = changePhoneSchema.safeParse(req.body);
     if (!parsed.success) {
