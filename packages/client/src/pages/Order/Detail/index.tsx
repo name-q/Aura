@@ -6,6 +6,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { Tabs } from '../../../components/ui/Tabs';
 import { Button } from '../../../components/ui/Button';
 import { Modal } from '../../../components/ui/Modal';
+import { ConfirmModal } from '../../../components/ui/ConfirmModal';
 import { Loading } from '../../../components/ui/Loading';
 import { toast } from '../../../components/ui/Toast';
 import { orderService, type OrderData } from '../../../services/order';
@@ -44,6 +45,16 @@ const OrderDetailPage: React.FC = () => {
   const [refundSubmitting, setRefundSubmitting] = useState(false);
   const [cancelRefundLoading, setCancelRefundLoading] = useState(false);
 
+  // 确认弹窗
+  const [confirmModal, setConfirmModal] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    confirmText: string;
+    variant: 'primary' | 'error';
+    action: (() => Promise<void>) | null;
+  }>({ open: false, title: '', message: '', confirmText: '确认', variant: 'primary', action: null });
+
   // 凭证上传区域 ref
   const voucherSectionRef = useRef<HTMLDivElement>(null);
 
@@ -77,32 +88,50 @@ const OrderDetailPage: React.FC = () => {
     return carrier.trackingUrl.replace("{orderId}", trackingNo);
   };
 
-  const handleCancel = async () => {
-    if (!order || !window.confirm('确定要取消该订单吗？')) return;
-    setActionLoading(true);
-    try {
-      await orderService.cancelOrder(order.id);
-      toast.success('订单已取消');
-      fetchOrder();
-    } catch (err) {
-      toast.error(getErrorMessage(err, '取消订单失败'));
-    } finally {
-      setActionLoading(false);
-    }
+  const handleCancel = () => {
+    if (!order) return;
+    setConfirmModal({
+      open: true,
+      title: '取消订单',
+      message: '确定要取消该订单吗？取消后无法恢复。',
+      confirmText: '取消订单',
+      variant: 'error',
+      action: async () => {
+        setActionLoading(true);
+        try {
+          await orderService.cancelOrder(order.id);
+          toast.success('订单已取消');
+          fetchOrder();
+        } catch (err) {
+          toast.error(getErrorMessage(err, '取消订单失败'));
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
   };
 
-  const handleConfirm = async () => {
-    if (!order || !window.confirm('确认已收到商品？')) return;
-    setActionLoading(true);
-    try {
-      await orderService.confirmOrder(order.id);
-      toast.success('已确认收货');
-      fetchOrder();
-    } catch (err) {
-      toast.error(getErrorMessage(err, '确认收货失败'));
-    } finally {
-      setActionLoading(false);
-    }
+  const handleConfirm = () => {
+    if (!order) return;
+    setConfirmModal({
+      open: true,
+      title: '确认收货',
+      message: '确认已收到商品？确认后订单将完成。',
+      confirmText: '确认收货',
+      variant: 'primary',
+      action: async () => {
+        setActionLoading(true);
+        try {
+          await orderService.confirmOrder(order.id);
+          toast.success('已确认收货');
+          fetchOrder();
+        } catch (err) {
+          toast.error(getErrorMessage(err, '确认收货失败'));
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
   };
 
   const handleRefundSubmit = async () => {
@@ -124,18 +153,34 @@ const OrderDetailPage: React.FC = () => {
     }
   };
 
-  const handleCancelRefund = async () => {
-    if (!order || !window.confirm('确定要撤销退款申请吗？')) return;
-    setCancelRefundLoading(true);
-    try {
-      await orderService.cancelRefund(order.id);
-      toast.success('退款申请已撤销');
-      fetchOrder();
-    } catch (err) {
-      toast.error(getErrorMessage(err, '撤销退款失败'));
-    } finally {
-      setCancelRefundLoading(false);
+  const handleCancelRefund = () => {
+    if (!order) return;
+    setConfirmModal({
+      open: true,
+      title: '撤销退款',
+      message: '确定要撤销退款申请吗？',
+      confirmText: '撤销',
+      variant: 'error',
+      action: async () => {
+        setCancelRefundLoading(true);
+        try {
+          await orderService.cancelRefund(order.id);
+          toast.success('退款申请已撤销');
+          fetchOrder();
+        } catch (err) {
+          toast.error(getErrorMessage(err, '撤销退款失败'));
+        } finally {
+          setCancelRefundLoading(false);
+        }
+      },
+    });
+  };
+
+  const handleConfirmAction = async () => {
+    if (confirmModal.action) {
+      await confirmModal.action();
     }
+    setConfirmModal(prev => ({ ...prev, open: false }));
   };
   const handleScrollToVoucher = () => {
     voucherSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -486,6 +531,17 @@ const OrderDetailPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+    {/* Confirm Modal */}
+      <ConfirmModal
+        open={confirmModal.open}
+        onClose={() => setConfirmModal(prev => ({ ...prev, open: false }))}
+        onConfirm={handleConfirmAction}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        loading={actionLoading || cancelRefundLoading}
+      />
     </main>
   );
 };

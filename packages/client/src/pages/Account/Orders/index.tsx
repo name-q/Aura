@@ -8,6 +8,7 @@ import { Pagination } from '../../../components/ui/Pagination';
 import { Loading } from '../../../components/ui/Loading';
 import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
+import { ConfirmModal } from '../../../components/ui/ConfirmModal';
 import { toast } from '../../../components/ui/Toast';
 import { orderService, type OrderData } from '../../../services/order';
 import { getImageUrl } from '../../../utils/image';
@@ -60,6 +61,16 @@ const OrdersPage: React.FC = () => {
   const [refundReason, setRefundReason] = useState('');
   const [refundSubmitting, setRefundSubmitting] = useState(false);
 
+  // 确认弹窗
+  const [confirmModal, setConfirmModal] = useState<{
+    open: boolean;
+    title: string;
+    message: string;
+    confirmText: string;
+    variant: 'primary' | 'error';
+    action: (() => Promise<void>) | null;
+  }>({ open: false, title: '', message: '', confirmText: '确认', variant: 'primary', action: null });
+
   const fetchOrders = useCallback(async () => {
     setLoading(true);
     try {
@@ -98,32 +109,48 @@ const OrdersPage: React.FC = () => {
     setPage(newPage);
   };
 
-  const handleCancel = async (orderId: string) => {
-    if (!window.confirm('确定要取消该订单吗？')) return;
-    setActionLoading(orderId);
-    try {
-      await orderService.cancelOrder(orderId);
-      toast.success('订单已取消');
-      fetchOrders();
-    } catch (err) {
-      toast.error(getErrorMessage(err, '取消订单失败'));
-    } finally {
-      setActionLoading(null);
-    }
+  const handleCancel = (orderId: string) => {
+    setConfirmModal({
+      open: true,
+      title: '取消订单',
+      message: '确定要取消该订单吗？取消后无法恢复。',
+      confirmText: '取消订单',
+      variant: 'error',
+      action: async () => {
+        setActionLoading(orderId);
+        try {
+          await orderService.cancelOrder(orderId);
+          toast.success('订单已取消');
+          fetchOrders();
+        } catch (err) {
+          toast.error(getErrorMessage(err, '取消订单失败'));
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
   };
 
-  const handleConfirm = async (orderId: string) => {
-    if (!window.confirm('确认已收到商品？')) return;
-    setActionLoading(orderId);
-    try {
-      await orderService.confirmOrder(orderId);
-      toast.success('已确认收货');
-      fetchOrders();
-    } catch (err) {
-      toast.error(getErrorMessage(err, '确认收货失败'));
-    } finally {
-      setActionLoading(null);
-    }
+  const handleConfirm = (orderId: string) => {
+    setConfirmModal({
+      open: true,
+      title: '确认收货',
+      message: '确认已收到商品？确认后订单将完成。',
+      confirmText: '确认收货',
+      variant: 'primary',
+      action: async () => {
+        setActionLoading(orderId);
+        try {
+          await orderService.confirmOrder(orderId);
+          toast.success('已确认收货');
+          fetchOrders();
+        } catch (err) {
+          toast.error(getErrorMessage(err, '确认收货失败'));
+        } finally {
+          setActionLoading(null);
+        }
+      },
+    });
   };
 
   const openRefundModal = (orderId: string) => {
@@ -148,6 +175,13 @@ const OrdersPage: React.FC = () => {
     } finally {
       setRefundSubmitting(false);
     }
+  };
+
+  const handleConfirmAction = async () => {
+    if (confirmModal.action) {
+      await confirmModal.action();
+    }
+    setConfirmModal(prev => ({ ...prev, open: false }));
   };
 
   const getOrderActions = (order: OrderData) => {
@@ -336,6 +370,18 @@ const OrdersPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+
+      {/* Confirm Modal */}
+      <ConfirmModal
+        open={confirmModal.open}
+        onClose={() => setConfirmModal(prev => ({ ...prev, open: false }))}
+        onConfirm={handleConfirmAction}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmText={confirmModal.confirmText}
+        variant={confirmModal.variant}
+        loading={!!actionLoading}
+      />
     </div>
   );
 };
