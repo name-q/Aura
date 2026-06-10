@@ -26,7 +26,7 @@ export interface NotificationListResponse {
 export interface GetNotificationsParams {
   page?: number;
   pageSize?: number;
-  type?: NotificationType;
+  type?: string; // supports comma-separated: ORDER,REFUND
 }
 
 /**

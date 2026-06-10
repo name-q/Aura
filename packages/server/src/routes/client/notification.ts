@@ -15,13 +15,21 @@ router.get('/', async (req: Request, res: Response) => {
     const userId = req.client!.userId;
     const page = qn(req.query.page, 1);
     const pageSize = qn(req.query.pageSize, 20);
-    const type = qs(req.query.type);
+    const type = qs(req.query.type); // supports comma-separated: ORDER,REFUND
 
     const where: Prisma.NotificationWhereInput = {
       targetType: 'USER',
       targetId: userId,
     };
-    if (type) where.type = type as NotificationType;
+
+    if (type) {
+      const types = type.split(',').filter(Boolean) as NotificationType[];
+      if (types.length === 1) {
+        where.type = types[0];
+      } else if (types.length > 1) {
+        where.type = { in: types };
+      }
+    }
 
     const [total, list] = await Promise.all([
       prisma.notification.count({ where }),

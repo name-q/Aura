@@ -9,7 +9,7 @@ import {
   NotificationType,
 } from '../../services/notification';
 
-/** 通知类型对应的 Material Symbols 图标 */
+/** 通知类型对应的 lucide 图标 */
 const typeIconMap: Record<NotificationType, string> = {
   ORDER: 'local_mall',
   INVENTORY: 'inventory_2',
@@ -22,8 +22,8 @@ const typeIconMap: Record<NotificationType, string> = {
 /** 分类筛选 tabs */
 const categoryTabs: { label: string; types: NotificationType[] | null }[] = [
   { label: '全部', types: null },
-  { label: '订单通知', types: ['ORDER'] },
-  { label: '系统公告', types: ['SYSTEM'] },
+  { label: '订单通知', types: ['ORDER', 'REFUND'] },
+  { label: '系统公告', types: ['SYSTEM', 'INVENTORY'] },
   { label: '账户安全', types: ['RECHARGE', 'ENTERPRISE'] },
 ];
 
@@ -57,13 +57,13 @@ const NotificationPage: React.FC = () => {
   const fetchNotifications = useCallback(async () => {
     setLoading(true);
     try {
-      const params: { page: number; pageSize: number; type?: NotificationType } = {
+      const params: { page: number; pageSize: number; type?: string } = {
         page,
         pageSize: PAGE_SIZE,
       };
-      // 如果选了特定分类，传第一个 type（后端支持单 type 筛选）
-      if (currentTypes && currentTypes.length === 1) {
-        params.type = currentTypes[0];
+      // 传逗号分隔的 type 列表
+      if (currentTypes && currentTypes.length > 0) {
+        params.type = currentTypes.join(',');
       }
       const res = await notificationService.getNotifications(params);
       setNotifications(res.list);
