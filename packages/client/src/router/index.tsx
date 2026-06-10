@@ -80,6 +80,11 @@ const router = createBrowserRouter([
     path: '/payment/upload-voucher',
     element: withAuth(UploadVoucher),
   },
+  // AI Guide - standalone, no footer
+  {
+    path: '/ai-guide',
+    element: withAuth(AiGuide),
+  },
   // Auth pages with minimal layout
   {
     path: '/',
@@ -105,7 +110,6 @@ const router = createBrowserRouter([
       { path: 'cart', element: withAuth(Cart) },
       { path: 'checkout', element: withAuth(Checkout) },
       { path: 'purchase', element: withAuth(Purchase) },
-      { path: 'ai-guide', element: withAuth(AiGuide) },
       { path: 'notifications', element: withAuth(Notification) },
       {
         path: 'account',

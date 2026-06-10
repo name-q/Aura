@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Icon } from '../../components/ui/Icon';
+import { Header } from '../../components/layout/Header';
 import { getImageUrl } from '../../utils/image';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -365,9 +366,11 @@ const AIGuidePage: React.FC = () => {
   }
 
   // 主布局 - 使用 h-[calc(100vh-XXpx)] 填满 MainLayout 剩余空间
-  // Header ~56px, MobileTabBar ~56px (移动端), 用 dvh 更准确
+  // 使用 100dvh 填满整个视口
   return (
-    <div className="flex flex-col h-[calc(100dvh-56px)] md:h-[calc(100dvh-64px)]">
+    <div className="flex flex-col h-[100dvh]">
+      <Header />
+      <div className="flex flex-col flex-1 min-h-0">
       {/* 子标题栏 - AI 信息 + 清空按钮 */}
       <div className="flex-shrink-0 bg-white border-b border-gray-100 px-4 sm:px-6 py-2.5">
         <div className="flex items-center justify-between max-w-4xl mx-auto">
@@ -577,6 +580,7 @@ const AIGuidePage: React.FC = () => {
             AI 导购可能会犯错，请核实重要商品信息
           </p>
         </div>
+      </div>
       </div>
     </div>
   );
