@@ -371,8 +371,17 @@ router.get('/', async (req: Request, res: Response) => {
       }),
     ]);
 
+    // 批量查询已开票的订单ID
+    const orderIds = list.map(o => o.id);
+    const invoicedOrders = await prisma.invoiceOrder.findMany({
+      where: { orderId: { in: orderIds }, invoice: { status: { not: 'REJECTED' } } },
+      select: { orderId: true },
+    });
+    const invoicedOrderIds = new Set(invoicedOrders.map(io => io.orderId));
+
     // 补全 orderItem 图片：优先 item.image，其次 sku.image，最后 product 主图
     const enrichedList = list.map((order) => ({
+      hasInvoice: invoicedOrderIds.has(order.id),
       ...order,
       items: order.items.map((item) => {
         const fallbackImage = item.sku?.product?.images?.[0]?.url || null;
@@ -423,7 +432,14 @@ router.get('/:id', async (req: Request, res: Response) => {
     }
 
     // 补全图片
+
+    // 查询是否已开票
+    const invoiceRecord = await prisma.invoiceOrder.findFirst({
+      where: { orderId: order.id, invoice: { status: { not: 'REJECTED' } } },
+    });
+    const hasInvoice = !!invoiceRecord;
     const enrichedOrder = {
+      hasInvoice,
       ...order,
       items: order.items.map((item) => {
         const fallbackImage = item.sku?.product?.images?.[0]?.url || null;
@@ -577,8 +593,17 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
     if (!order || order.userId !== userId) {
       return fail(res, '订单不存在', 404);
     }
-    if (order.status !== 'PENDING_SHIPMENT' && order.status !== 'SHIPPED') {
+    if (order.status !== 'PENDING_SHIPMENT' && order.status !== 'SHIPPED' && order.status !== 'COMPLETED') {
       return fail(res, '当前订单状态不允许申请退款');
+    }
+
+    // 已开票的订单不允许退款
+    const invoiceRecord = await prisma.invoiceOrder.findFirst({
+      where: { orderId: order.id },
+      include: { invoice: { select: { status: true } } },
+    });
+    if (invoiceRecord && invoiceRecord.invoice.status !== 'REJECTED') {
+      return fail(res, '该订单已开票，无法申请退款');
     }
 
     // 退款金额默认为订单总金额，不能超过订单总金额

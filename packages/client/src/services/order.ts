@@ -50,6 +50,7 @@ export interface OrderData {
   completedAt?: string | null;
   shipment?: ShipmentData | null;
   refund?: RefundData | null;
+  hasInvoice?: boolean;
 }
 
 export interface OrderListResponse {

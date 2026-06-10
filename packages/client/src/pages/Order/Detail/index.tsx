@@ -230,17 +230,17 @@ const OrderDetailPage: React.FC = () => {
               确认收货
             </Button>
           )}
-          {order.status === 'SHIPPED' && !order.refund && (
+          {order.status === 'SHIPPED' && !order.refund && !order.hasInvoice && (
             <Button variant="outline" onClick={() => { setRefundReason(''); setRefundModalOpen(true); }}>
               申请退款
             </Button>
           )}
-          {order.status === 'COMPLETED' && !order.refund && (
+          {order.status === 'COMPLETED' && !order.refund && !order.hasInvoice && (
             <Button variant="outline" onClick={() => navigate(`/account/invoice/apply?orderIds=${order.id}`)}>
               申请开票
             </Button>
           )}
-          {order.status === 'COMPLETED' && !order.refund && (
+          {order.status === 'COMPLETED' && !order.refund && !order.hasInvoice && (
             <Button variant="outline" onClick={() => { setRefundReason(''); setRefundModalOpen(true); }}>
               申请退款
             </Button>
