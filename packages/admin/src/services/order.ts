@@ -20,7 +20,7 @@ export interface Order {
   user: { id: string; realName: string; username: string; phone?: string };
   items: OrderItem[];
   shipment?: { id: string; company: string; trackingNo: string; createdAt: string };
-  refund?: { id: string; amount: string; reason: string; status: string; remark?: string; createdAt: string; updatedAt: string };
+  refunds?: Array<{ id: string; amount: string; reason: string; status: string; remark?: string; previousStatus?: string; createdAt: string; updatedAt: string }>;
 }
 
 export interface OrderItem {

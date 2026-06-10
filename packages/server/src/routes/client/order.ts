@@ -379,9 +379,17 @@ router.get('/', async (req: Request, res: Response) => {
     });
     const invoicedOrderIds = new Set(invoicedOrders.map(io => io.orderId));
 
+    // 批量查询有进行中退款的订单
+    const pendingRefunds = await prisma.refund.findMany({
+      where: { orderId: { in: orderIds }, status: 'PENDING' },
+      select: { orderId: true },
+    });
+    const pendingRefundOrderIds = new Set(pendingRefunds.map(r => r.orderId));
+
     // 补全 orderItem 图片：优先 item.image，其次 sku.image，最后 product 主图
     const enrichedList = list.map((order) => ({
       hasInvoice: invoicedOrderIds.has(order.id),
+      hasPendingRefund: pendingRefundOrderIds.has(order.id),
       ...order,
       items: order.items.map((item) => {
         const fallbackImage = item.sku?.product?.images?.[0]?.url || null;
@@ -423,7 +431,7 @@ router.get('/:id', async (req: Request, res: Response) => {
           },
         },
         shipment: true,
-        refund: true,
+        refunds: { orderBy: { createdAt: 'desc' } },
       },
     });
 
@@ -617,27 +625,21 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
 
 
     // 如果已有进行中的退款，不允许重复提交
-    const existingRefund = await prisma.refund.findUnique({ where: { orderId: order.id } });
-    if (existingRefund && existingRefund.status === 'PENDING') {
+    const existingPending = await prisma.refund.findFirst({
+      where: { orderId: order.id, status: 'PENDING' },
+    });
+    if (existingPending) {
       return fail(res, '已有退款申请正在处理中');
     }
-    // 创建或更新退款记录（退款被拒绝后允许重新申请）
+    // 创建新的退款记录（保留历史）
     await prisma.$transaction([
-      prisma.refund.upsert({
-        where: { orderId: order.id },
-        create: {
+      prisma.refund.create({
+        data: {
           orderId: order.id,
           amount: refundAmount,
           reason,
           previousStatus: order.status,
           status: 'PENDING',
-        },
-        update: {
-          amount: refundAmount,
-          reason,
-          previousStatus: order.status,
-          status: 'PENDING',
-          remark: null,
         },
       }),
       prisma.order.update({
@@ -670,14 +672,15 @@ router.post('/:id/refund/cancel', async (req: Request, res: Response) => {
 
     const order = await prisma.order.findUnique({
       where: { id: req.params.id },
-      include: { refund: true },
+      include: { refunds: { where: { status: 'PENDING' }, take: 1 } },
     });
 
     if (!order || order.userId !== userId) {
       return fail(res, '订单不存在', 404);
     }
 
-    if (!order.refund || order.refund.status !== 'PENDING') {
+    const pendingRefund = order.refunds[0];
+    if (!pendingRefund) {
       return fail(res, '当前没有可撤销的退款申请');
     }
 
@@ -685,10 +688,10 @@ router.post('/:id/refund/cancel', async (req: Request, res: Response) => {
     await prisma.$transaction([
       prisma.order.update({
         where: { id: order.id },
-        data: { status: (order.refund.previousStatus || 'PENDING_SHIPMENT') as OrderStatus },
+        data: { status: (pendingRefund.previousStatus || 'PENDING_SHIPMENT') as OrderStatus },
       }),
       prisma.refund.delete({
-        where: { orderId: order.id },
+        where: { id: pendingRefund.id },
       }),
     ]);
 

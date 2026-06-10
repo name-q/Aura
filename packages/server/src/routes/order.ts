@@ -62,7 +62,7 @@ router.get('/:id', async (req: Request, res: Response) => {
         user: { select: { id: true, realName: true, username: true, phone: true } },
         items: true,
         shipment: true,
-        refund: true,
+        refunds: { orderBy: { createdAt: 'desc' } },
       },
     });
     if (!order) return fail(res, '订单不存在', 404);
@@ -113,10 +113,12 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
     const { action, remark } = req.body;
     const order = await prisma.order.findUnique({
       where: { id: req.params.id },
-      include: { refund: true, enterprise: true },
+      include: { refunds: { where: { status: 'PENDING' }, take: 1 }, enterprise: true },
     });
     if (!order) return fail(res, '订单不存在', 404);
     if (order.status !== 'REFUND_REQUESTED') return fail(res, '订单状态不允许退款操作');
+    const pendingRefund = order.refunds[0];
+    if (!pendingRefund) return fail(res, '没有待处理的退款申请');
 
     if (action === 'approve') {
       const newBalance = Number(order.enterprise.balance) + Number(order.totalAmount);
@@ -126,7 +128,7 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
           data: { status: 'REFUNDED' },
         }),
         prisma.refund.update({
-          where: { orderId: req.params.id },
+          where: { id: pendingRefund.id },
           data: { status: 'APPROVED', remark },
         }),
         prisma.enterprise.update({
@@ -157,10 +159,10 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
       await prisma.$transaction([
         prisma.order.update({
           where: { id: req.params.id },
-          data: { status: (order.refund?.previousStatus || 'PENDING_SHIPMENT') as OrderStatus },
+          data: { status: (pendingRefund.previousStatus || 'PENDING_SHIPMENT') as OrderStatus },
         }),
         prisma.refund.update({
-          where: { orderId: req.params.id },
+          where: { id: pendingRefund.id },
           data: { status: 'REJECTED', remark },
         }),
       ]);

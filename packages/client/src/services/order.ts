@@ -31,7 +31,9 @@ export interface RefundData {
   reason: string;
   amount: string;
   remark?: string | null;
+  previousStatus?: string | null;
   createdAt: string;
+  updatedAt?: string;
   processedAt?: string | null;
 }
 
@@ -49,7 +51,9 @@ export interface OrderData {
   paidAt?: string | null;
   completedAt?: string | null;
   shipment?: ShipmentData | null;
-  refund?: RefundData | null;
+  refunds?: RefundData[];
+  refund?: RefundData | null; // deprecated, computed
+  hasPendingRefund?: boolean;
   hasInvoice?: boolean;
 }
 

@@ -146,12 +146,14 @@ const OrderDetail: React.FC = () => {
       items.push({ time: order.completedAt, content: '订单完成', color: 'green' });
     }
 
-    if (order.refund) {
-      items.push({ time: order.refund.createdAt, content: `客户发起退款申请：${order.refund.reason}` });
-      if (order.refund.status === 'APPROVED') {
-        items.push({ time: order.refund.updatedAt, content: '退款已批准', color: 'red' });
-      } else if (order.refund.status === 'REJECTED') {
-        items.push({ time: order.refund.updatedAt, content: `退款被拒绝${order.refund.remark ? '：' + order.refund.remark : ''}` });
+    if (order.refunds && order.refunds.length > 0) {
+      for (const refund of order.refunds) {
+        items.push({ time: refund.createdAt, content: `客户发起退款申请：${refund.reason}（¥${Number(refund.amount).toFixed(2)}）` });
+        if (refund.status === 'APPROVED') {
+          items.push({ time: refund.updatedAt, content: '退款已批准', color: 'red' });
+        } else if (refund.status === 'REJECTED') {
+          items.push({ time: refund.updatedAt, content: `退款被拒绝${refund.remark ? '：' + refund.remark : ''}` });
+        }
       }
     }
 
@@ -207,7 +209,8 @@ const OrderDetail: React.FC = () => {
   const showVoucherReview = order.status === 'PENDING_PAYMENT' && order.paymentMethod?.toLowerCase() === 'bank_transfer' && order.paymentVoucher;
   const showVoucherReadonly = !showVoucherReview && order.paymentMethod?.toLowerCase() === 'bank_transfer' && order.paymentVoucher;
   const showShipAction = order.status === 'PENDING_SHIPMENT';
-  const showRefundAlert = order.status === 'REFUND_REQUESTED' && order.refund;
+  const pendingRefund = order.refunds?.find(r => r.status === 'PENDING');
+  const showRefundAlert = order.status === 'REFUND_REQUESTED' && pendingRefund;
 
   return (
     <div className="order-detail-page">
@@ -249,10 +252,10 @@ const OrderDetail: React.FC = () => {
             <div className="refund-content">
               <div className="refund-reason">
                 <span className="label">退款原因:</span>
-                {order.refund!.reason}
+                {pendingRefund!.reason}
               </div>
               <div className="refund-amount">
-                申请金额: ¥{Number(order.refund!.amount).toFixed(2)}
+                申请金额: ¥{Number(pendingRefund!.amount).toFixed(2)}
               </div>
               <Space>
                 <Button

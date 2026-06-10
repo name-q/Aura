@@ -179,7 +179,7 @@ const OrdersPage: React.FC = () => {
           确认收货
         </Button>
       );
-      if (!order.hasInvoice) actions.push(
+      if (!order.hasInvoice && !order.hasPendingRefund) actions.push(
         <Button
           key="refund"
           variant="outline"
@@ -190,7 +190,7 @@ const OrdersPage: React.FC = () => {
         </Button>
       );
     }
-    if (order.status === 'COMPLETED' && !order.hasInvoice) {
+    if (order.status === 'COMPLETED' && !order.hasInvoice && !order.hasPendingRefund) {
       actions.push(
         <Button
           key="refund"

@@ -169,7 +169,7 @@ const OrderDetailPage: React.FC = () => {
   const tabItems: Array<{ key: string; label: string }> = [
     { key: 'overview', label: '订单概览' },
     ...(order.shipment ? [{ key: 'shipping', label: '物流信息' }] : []),
-    ...(order.refund ? [{ key: 'refund', label: '退款详情' }] : []),
+    ...(order.refunds && order.refunds.length > 0 ? [{ key: 'refund', label: '退款详情' }] : []),
   ];
 
   const isBankTransfer = order.paymentMethod === 'bank_transfer';
@@ -198,12 +198,12 @@ const OrderDetailPage: React.FC = () => {
               <h1 className="font-h3 text-h3 text-primary">
                 {statusLabelMap[order.status] || order.status}
               </h1>
-              {order.refund && order.refund.status === 'PENDING' && (
+              {order.refunds?.some(r => r.status === 'PENDING') && (
                 <span className="px-2 py-0.5 rounded bg-error-container text-on-error-container font-caption text-caption">
                   退款请求中
                 </span>
               )}
-              {order.refund && order.refund.status === 'REJECTED' && (
+              {(order.refunds?.length ?? 0) > 0 && order.refunds![0].status === 'REJECTED' && !order.refunds!.some(r => r.status === 'PENDING') && (
                 <span className="px-2 py-0.5 rounded bg-error-container text-on-error-container font-caption text-caption">
                   退款已拒绝
                 </span>
@@ -230,17 +230,17 @@ const OrderDetailPage: React.FC = () => {
               确认收货
             </Button>
           )}
-          {order.status === 'SHIPPED' && !order.refund && !order.hasInvoice && (
+          {order.status === 'SHIPPED' && !order.refunds?.some(r => r.status === 'PENDING') && !order.hasInvoice && (
             <Button variant="outline" onClick={() => { setRefundReason(''); setRefundModalOpen(true); }}>
               申请退款
             </Button>
           )}
-          {order.status === 'COMPLETED' && !order.refund && !order.hasInvoice && (
+          {order.status === 'COMPLETED' && !order.refunds?.some(r => r.status === 'PENDING') && !order.hasInvoice && (
             <Button variant="outline" onClick={() => navigate(`/account/invoice/apply?orderIds=${order.id}`)}>
               申请开票
             </Button>
           )}
-          {order.status === 'COMPLETED' && !order.refund && !order.hasInvoice && (
+          {order.status === 'COMPLETED' && !order.refunds?.some(r => r.status === 'PENDING') && !order.hasInvoice && (
             <Button variant="outline" onClick={() => { setRefundReason(''); setRefundModalOpen(true); }}>
               申请退款
             </Button>
@@ -440,16 +440,17 @@ const OrderDetailPage: React.FC = () => {
         />
       )}
 
-      {activeTab === 'refund' && order.refund && (
+      {activeTab === 'refund' && order.refunds && order.refunds.length > 0 && (
         <RefundView
-          refund={{
-            status: order.refund.status === 'PENDING' ? 'pending' : order.refund.status === 'APPROVED' ? 'approved' : 'rejected',
-            reason: order.refund.reason,
-            message: order.refund.remark || '',
-            amount: parseAmount(order.refund.amount),
-            applyTime: new Date(order.refund.createdAt).toLocaleString('zh-CN'),
+          refunds={order.refunds.map(r => ({
+            status: r.status === 'PENDING' ? 'pending' : r.status === 'APPROVED' ? 'approved' : 'rejected',
+            reason: r.reason,
+            message: r.remark || '',
+            amount: parseAmount(r.amount),
+            applyTime: new Date(r.createdAt).toLocaleString('zh-CN'),
+            updatedAt: r.updatedAt ? new Date(r.updatedAt).toLocaleString('zh-CN') : undefined,
             attachments: 0,
-          }}
+          }))}
           orderItems={order.items.map((item) => ({
             name: item.productName,
             spec: Object.values(item.specsSnapshot || {}).join(' / '),

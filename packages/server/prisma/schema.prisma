@@ -195,7 +195,7 @@ model Order {
   enterprise Enterprise  @relation(fields: [enterpriseId], references: [id])
   items      OrderItem[]
   shipment   Shipment?
-  refund     Refund?
+  refunds    Refund[]
 
   @@map("orders")
 }
@@ -240,7 +240,7 @@ model Shipment {
 
 model Refund {
   id        String       @id @default(cuid())
-  orderId   String       @unique @map("order_id")
+  orderId   String       @map("order_id")
   amount    Decimal      @db.Decimal(10, 2)
   reason    String
   status    RefundStatus @default(PENDING)
