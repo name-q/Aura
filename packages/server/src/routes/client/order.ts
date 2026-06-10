@@ -615,15 +615,29 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
       return fail(res, '退款金额不能超过订单总金额');
     }
 
-    // 创建退款记录
+
+    // 如果已有进行中的退款，不允许重复提交
+    const existingRefund = await prisma.refund.findUnique({ where: { orderId: order.id } });
+    if (existingRefund && existingRefund.status === 'PENDING') {
+      return fail(res, '已有退款申请正在处理中');
+    }
+    // 创建或更新退款记录（退款被拒绝后允许重新申请）
     await prisma.$transaction([
-      prisma.refund.create({
-        data: {
+      prisma.refund.upsert({
+        where: { orderId: order.id },
+        create: {
           orderId: order.id,
           amount: refundAmount,
           reason,
           previousStatus: order.status,
           status: 'PENDING',
+        },
+        update: {
+          amount: refundAmount,
+          reason,
+          previousStatus: order.status,
+          status: 'PENDING',
+          remark: null,
         },
       }),
       prisma.order.update({
@@ -631,7 +645,6 @@ router.post('/:id/refund', async (req: Request, res: Response) => {
         data: { status: 'REFUND_REQUESTED' },
       }),
     ]);
-
     // 发送退款申请事件
     emitOrderEvent({
       action: 'REFUND_REQUESTED',
