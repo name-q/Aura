@@ -81,7 +81,7 @@ router.get('/orders/available', async (req: Request, res: Response) => {
     const orders = await prisma.order.findMany({
       where: {
         userId,
-        status: { in: ['COMPLETED', 'PENDING_SHIPMENT', 'SHIPPED'] },
+        status: 'COMPLETED',
       },
       include: {
         items: {
@@ -166,7 +166,7 @@ router.post('/', async (req: Request, res: Response) => {
       where: {
         id: { in: orderIds },
         userId,
-        status: { in: ['COMPLETED', 'PENDING_SHIPMENT', 'SHIPPED'] },
+        status: 'COMPLETED',
       },
       include: {
         items: {
