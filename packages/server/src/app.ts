@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import fs from 'fs';
 
 import { config } from './config/index.js';
 import { logger } from './utils/logger.js';
@@ -39,6 +40,33 @@ app.use('/api', apiRouter);
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
+
+// Production: serve static frontend files
+if (config.nodeEnv === 'production') {
+  const publicDir = path.resolve(__dirname, '../public');
+  const adminDir = path.join(publicDir, 'admin');
+  const clientDir = path.join(publicDir, 'client');
+
+  // Admin SPA: /admin/*
+  if (fs.existsSync(adminDir)) {
+    app.use('/admin', express.static(adminDir));
+    app.get('/admin/{*splat}', (_req, res) => {
+      res.sendFile(path.join(adminDir, 'index.html'));
+    });
+  }
+
+  // Client SPA: /* (fallback for non-api, non-uploads, non-admin)
+  if (fs.existsSync(clientDir)) {
+    app.use(express.static(clientDir));
+    app.get('{*splat}', (req, res, next) => {
+      // Skip API, uploads, admin, health paths
+      if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path.startsWith('/admin') || req.path === '/health') {
+        return next();
+      }
+      res.sendFile(path.join(clientDir, 'index.html'));
+    });
+  }
+}
 
 // Error handler
 app.use(errorHandler);

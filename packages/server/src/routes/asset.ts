@@ -154,7 +154,7 @@ router.post('/upload/batch', async (req: Request, res: Response) => {
 
         try {
           const folderId = qs(req.body.folderId) || null;
-          const results = [];
+          const results: any[] = [];
 
           for (const file of files) {
             const filename = generateFilename(fixOriginalname(file));
@@ -187,7 +187,7 @@ router.post('/upload/batch', async (req: Request, res: Response) => {
 
         try {
           const folderId = qs(req.body.folderId) || null;
-          const results = [];
+          const results: any[] = [];
 
           for (const file of files) {
             const relativePath = path.relative(path.resolve(__dirname, '../../'), file.path).replace(/\\/g, '/');

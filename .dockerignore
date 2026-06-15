@@ -1,0 +1,14 @@
+node_modules
+dist
+.git
+*.md
+docker-compose.yml
+docker-compose.production.yml
+.env
+.env.*
+uploads
+packages/server/data
+logs
+design
+.vscode
+.idea
