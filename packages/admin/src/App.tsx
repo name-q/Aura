@@ -109,7 +109,7 @@ const App: React.FC = () => {
       }}
     >
       <AntApp>
-        <BrowserRouter>
+        <BrowserRouter basename="/admin">
           <Suspense fallback={<PageLoading />}>
             <SetupGuard>
               <Routes>
