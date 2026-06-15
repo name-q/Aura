@@ -1,0 +1,157 @@
+@import '../../styles/variables.less';
+
+.setup-page {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: @color-surface;
+}
+
+.setup-container {
+  display: flex;
+  width: 920px;
+  min-height: 580px;
+  background: @color-background;
+  border-radius: @radius-xl;
+  box-shadow: @shadow-modal;
+  overflow: hidden;
+}
+
+.setup-left {
+  flex: 1;
+  background: linear-gradient(135deg, @color-primary 0%, #333333 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: @spacing-xl;
+
+  .brand-content {
+    color: white;
+  }
+
+  .brand-title {
+    font-family: @font-headline;
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: @spacing-xs;
+  }
+
+  .brand-subtitle {
+    font-family: @font-headline;
+    font-size: 20px;
+    font-weight: 600;
+    opacity: 0.9;
+    margin-bottom: @spacing-lg;
+  }
+
+  .brand-desc {
+    font-size: 15px;
+    line-height: 1.6;
+    opacity: 0.7;
+    margin-bottom: 32px;
+  }
+
+  .setup-features {
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      opacity: 0.85;
+
+      .feature-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: white;
+        opacity: 0.8;
+      }
+    }
+  }
+}
+
+.setup-right {
+  flex: 1.2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: @spacing-xl;
+}
+
+.setup-form-wrapper {
+  width: 100%;
+  max-width: 380px;
+
+  .setup-steps {
+    margin-bottom: 32px;
+  }
+
+  .welcome-section,
+  .complete-section {
+    text-align: center;
+    padding: @spacing-lg 0;
+
+    .welcome-icon {
+      font-size: 48px;
+      margin-bottom: @spacing-md;
+    }
+
+    h2 {
+      font-family: @font-headline;
+      font-size: 22px;
+      font-weight: 600;
+      color: @color-text-primary;
+      margin-bottom: @spacing-sm;
+    }
+
+    p {
+      font-size: 14px;
+      color: @color-text-secondary;
+      line-height: 1.6;
+      margin-bottom: @spacing-lg;
+    }
+  }
+
+  .form-section {
+    h2 {
+      font-family: @font-headline;
+      font-size: 20px;
+      font-weight: 600;
+      color: @color-text-primary;
+      margin-bottom: @spacing-xs;
+    }
+
+    p {
+      font-size: 14px;
+      color: @color-text-secondary;
+      margin-bottom: @spacing-lg;
+    }
+
+    .ant-form-item-label > label {
+      font-weight: 500;
+    }
+
+    .ant-input-affix-wrapper {
+      border-radius: @radius-default;
+      border-color: @color-border;
+      height: 42px;
+
+      &:hover, &:focus, &-focused {
+        border-color: @color-primary;
+      }
+    }
+
+    .ant-btn-primary {
+      height: 44px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .ant-btn-link {
+      color: @color-text-tertiary;
+    }
+  }
+}

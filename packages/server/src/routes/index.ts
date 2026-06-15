@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import authRouter from './auth.js';
+import setupRouter from './setup.js';
 import productRouter from './product.js';
 import categoryRouter from './category.js';
 import uploadRouter from './upload.js';
@@ -30,6 +31,7 @@ import { success } from '../utils/response.js';
 const router = Router();
 
 router.use('/auth', authRouter);
+router.use('/setup', setupRouter);
 router.use('/products', productRouter);
 router.use('/categories', categoryRouter);
 router.use('/upload', publicUploadRouter);
