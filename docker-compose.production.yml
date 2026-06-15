@@ -41,7 +41,7 @@ services:
       retries: 10
       start_period: 30s
   kafka:
-    image: apache/kafka:4.0.0
+    image: apache/kafka:4.3.0
     restart: unless-stopped
     environment:
       KAFKA_NODE_ID: 1
@@ -62,6 +62,7 @@ services:
       retries: 10
       start_period: 30s
   app:
+    image: nameq/aura:latest
     build: .
     restart: unless-stopped
     ports:

@@ -141,13 +141,31 @@ docker compose -f docker-compose.production.yml exec postgres pg_dump -U postgre
 cat backup.sql | docker compose -f docker-compose.production.yml exec -T postgres psql -U postgres aura
 ```
 
+### Docker 镜像
+
+镜像已发布到 Docker Hub，可直接拉取：
+
+```bash
+docker pull nameq/aura:latest
+```
+
+`docker-compose.production.yml` 默认使用此镜像，无需本地构建即可部署。如需本地构建可执行：
+
+```bash
+docker compose -f docker-compose.production.yml build
+```
+
 ### 更新部署
 
 ```bash
+# 拉取最新镜像并重启
+docker compose -f docker-compose.production.yml pull app
+docker compose -f docker-compose.production.yml up -d
+
+# 或从源码重新构建
 git pull
 docker compose -f docker-compose.production.yml up -d --build
 ```
-
 ### 1Panel 兼容
 
 本方案使用单端口（3080）对外，在 1Panel 中只需：
