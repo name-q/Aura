@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Form, Input, Button, message, Steps } from 'antd';
-import { UserOutlined, LockOutlined, SmileOutlined, RocketOutlined, SafetyOutlined } from '@ant-design/icons';
+import { UserOutlined, LockOutlined, SmileOutlined, SafetyOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/stores/useAuthStore';
 import request from '@/services/request';
@@ -35,8 +35,12 @@ const SetupPage: React.FC = () => {
     }
   };
 
+  const LogoIcon = () => (
+    <img src="/logo.png" alt="Aura" style={{ width: 18, height: 18, objectFit: 'contain' }} />
+  );
+
   const steps = [
-    { title: '欢迎', icon: <RocketOutlined /> },
+    { title: '欢迎', icon: <LogoIcon /> },
     { title: '设置账号', icon: <SafetyOutlined /> },
     { title: '完成', icon: <SmileOutlined /> },
   ];
@@ -79,7 +83,9 @@ const SetupPage: React.FC = () => {
 
             {currentStep === 0 && (
               <div className="welcome-section">
-                <div className="welcome-icon">🚀</div>
+                <div className="welcome-icon">
+                  <img src="/logo.png" alt="Aura" style={{ width: 64, height: 64, objectFit: 'contain' }} />
+                </div>
                 <h2>欢迎使用 Aura</h2>
                 <p>这是首次部署，需要创建超级管理员账号。<br />该账号拥有系统所有权限。</p>
                 <Button type="primary" size="large" block onClick={() => setCurrentStep(1)}>
@@ -157,7 +163,9 @@ const SetupPage: React.FC = () => {
 
             {currentStep === 2 && (
               <div className="complete-section">
-                <div className="welcome-icon">⏳</div>
+                <div className="welcome-icon">
+                  <img src="/logo.png" alt="Aura" style={{ width: 64, height: 64, objectFit: 'contain' }} />
+                </div>
                 <h2>正在初始化...</h2>
                 <p>请稍候，正在创建管理员账号</p>
               </div>
