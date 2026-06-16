@@ -29,7 +29,7 @@ request.interceptors.response.use(
   (error: AxiosError<{ message?: string }>) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('aura_token');
-      window.location.href = '/login';
+      window.location.href = '/admin/login';
     }
     const message = error.response?.data?.message || error.message || '网络错误';
     return Promise.reject(new Error(message));

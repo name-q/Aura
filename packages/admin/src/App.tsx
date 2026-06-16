@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ConfigProvider, App as AntApp, Spin } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import AdminLayout from '@/layouts/AdminLayout';
@@ -36,32 +36,27 @@ const FooterManagement = lazy(() => import('@/pages/decoration/footer'));
 
 // 初始化状态守卫：未初始化时跳转到 /setup
 const SetupGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [checking, setChecking] = useState(true);
-  const [, setInitialized] = useState(true);
-  const navigate = useNavigate();
+  const [status, setStatus] = useState<'checking' | 'not_initialized' | 'initialized'>('checking');
   const location = useLocation();
 
   useEffect(() => {
     // 如果已经在 setup 页面就不检查
     if (location.pathname === '/setup') {
-      setChecking(false);
+      setStatus('initialized');
       return;
     }
     request.get<unknown, { data: { initialized: boolean } }>('/setup/status')
       .then(res => {
-        setInitialized(res.data.initialized);
-        if (!res.data.initialized) {
-          navigate('/setup', { replace: true });
-        }
+        setStatus(res.data.initialized ? 'initialized' : 'not_initialized');
       })
       .catch(() => {
         // 接口异常时假设已初始化，不阻塞正常使用
-        setInitialized(true);
-      })
-      .finally(() => setChecking(false));
+        setStatus('initialized');
+      });
   }, []);
 
-  if (checking) return <PageLoading />;
+  if (status === 'checking') return <PageLoading />;
+  if (status === 'not_initialized') return <Navigate to="/setup" replace />;
   return <>{children}</>;
 };
 
