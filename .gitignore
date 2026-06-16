@@ -146,3 +146,6 @@ vite.config.ts.timestamp-*
 design
 # Server data directory (setup lock file etc.)
 packages/server/data/
+-e 
+# Database backups
+backups/
