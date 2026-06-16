@@ -65,9 +65,11 @@ const ProductForm: React.FC = () => {
         status: product.status,
       });
       setDetail(product.detail || '');
-      setSpuPrice(product.price != null ? Number(product.price) : null);
-      setSpuStock(product.stock ?? 0);
-      setSpuTaxRate(product.taxRate != null ? Number(product.taxRate) : null);
+      // 单规格时从 SKU 读取 price/stock/taxRate
+      const singleSku = (product.skus?.length === 1 && Object.keys(product.skus[0].specs || {}).length === 0) ? product.skus[0] : null;
+      setSpuPrice(product.price != null ? Number(product.price) : singleSku ? Number(singleSku.price) : null);
+      setSpuStock(product.stock ?? (singleSku ? singleSku.stock : 0));
+      setSpuTaxRate(product.taxRate != null ? Number(product.taxRate) : singleSku ? Number(singleSku.taxRate) : null);
       setSpuStatus(product.status !== false);
       setSpuTechParams(Array.isArray(product.techParams) ? product.techParams : []);
       setTags(Array.isArray(product.tags) ? product.tags : []);

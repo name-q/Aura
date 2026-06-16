@@ -313,8 +313,68 @@ export const productService = {
     });
 
     // 2. SKU 更新：diff 策略
-    if (skus) {
+    if (skus && skus.length > 0) {
+      // 多规格模式：按 diff 策略更新
       await this.updateSkus(id, skus);
+    } else if (skus && skus.length === 0) {
+      // 单规格模式：用顶层 price/stock/taxRate 更新默认 SKU
+      const { price, stock, taxRate } = rest;
+      const existingSkus = await prisma.productSku.findMany({ where: { productId: id } });
+      if (existingSkus.length === 1) {
+        // 更新唯一的 SKU
+        await prisma.productSku.update({
+          where: { id: existingSkus[0].id },
+          data: {
+            ...(price !== undefined && { price }),
+            ...(stock !== undefined && { stock }),
+            ...(taxRate !== undefined && { taxRate }),
+          },
+        });
+      } else if (existingSkus.length === 0) {
+        // 没有 SKU，创建默认的
+        await prisma.productSku.create({
+          data: {
+            productId: id,
+            specs: {},
+            price: price ?? 0,
+            stock: stock ?? 0,
+            taxRate: taxRate ?? 13,
+          },
+        });
+      } else {
+        // 多个 SKU 变成单规格：删除所有旧 SKU，创建新默认 SKU
+        const ossUrlsToDelete: string[] = [];
+        for (const sku of existingSkus) {
+          if ((sku as any).image) ossUrlsToDelete.push((sku as any).image);
+          if (Array.isArray((sku as any).images)) {
+            for (const img of (sku as any).images as string[]) {
+              if (img) ossUrlsToDelete.push(img);
+            }
+          }
+        }
+        // 检查被订单引用的 SKU
+        const referencedSkus = await prisma.orderItem.findMany({
+          where: { skuId: { in: existingSkus.map(s => s.id) } },
+          select: { skuId: true },
+        });
+        const referencedIds = new Set(referencedSkus.map(r => r.skuId));
+        const canDelete = existingSkus.filter(s => !referencedIds.has(s.id)).map(s => s.id);
+        const mustSoftDelete = existingSkus.filter(s => referencedIds.has(s.id)).map(s => s.id);
+        const ops: Prisma.PrismaPromise<any>[] = [];
+        if (canDelete.length > 0) {
+          ops.push(prisma.cart.deleteMany({ where: { skuId: { in: canDelete } } }));
+          ops.push(prisma.productSku.deleteMany({ where: { id: { in: canDelete } } }));
+        }
+        if (mustSoftDelete.length > 0) {
+          ops.push(prisma.productSku.updateMany({ where: { id: { in: mustSoftDelete } }, data: { status: false } }));
+          ops.push(prisma.cart.deleteMany({ where: { skuId: { in: mustSoftDelete } } }));
+        }
+        ops.push(prisma.productSku.create({
+          data: { productId: id, specs: {}, price: price ?? 0, stock: stock ?? 0, taxRate: taxRate ?? 13 },
+        }));
+        await prisma.$transaction(ops);
+        if (ossUrlsToDelete.length > 0) tryBatchDeleteOssObjects(ossUrlsToDelete);
+      }
     }
 
     // 3. 图片更新：删除旧图 OSS 对象
