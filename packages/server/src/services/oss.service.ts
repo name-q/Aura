@@ -31,29 +31,38 @@ export async function getOssConfig(): Promise<OssConfig | null> {
  * 创建 OSS 客户端
  */
 export function createOssClient(config: OssConfig): OSS {
+  // 规范化 endpoint: trim + 确保 https 协议
+  let endpoint = (config.endpoint || '').trim();
+
   // 如果开启内网访问，替换 endpoint
-  let endpoint = config.endpoint;
   if (config.internal) {
     // oss-cn-hangzhou.aliyuncs.com -> oss-cn-hangzhou-internal.aliyuncs.com
     endpoint = endpoint.replace('.aliyuncs.com', '-internal.aliyuncs.com');
   }
 
+  if (!endpoint.startsWith('http')) {
+    endpoint = `https://${endpoint}`;
+  }
+
+  // 当 endpoint 明确指定时，不传 region 参数以避免海外节点格式校验问题
   return new OSS({
-    region: extractRegion(endpoint),
     accessKeyId: config.accessKeyId,
     accessKeySecret: config.accessKeySecret,
     bucket: config.bucket,
-    endpoint: endpoint.startsWith('http') ? endpoint : `https://${endpoint}`,
+    endpoint,
     secure: true,
+    timeout: '120s',
   });
 }
 
 /**
- * 从 endpoint 提取 region
+ * 从 endpoint 提取 region（兼容国内和海外节点）
  * oss-cn-hangzhou.aliyuncs.com -> oss-cn-hangzhou
+ * oss-us-west-1.aliyuncs.com -> oss-us-west-1
+ * oss-ap-southeast-1.aliyuncs.com -> oss-ap-southeast-1
  */
 function extractRegion(endpoint: string): string {
-  const match = endpoint.match(/(oss-[a-z]+-[a-z0-9]+)/);
+  const match = endpoint.match(/(oss-[a-z0-9-]+?)\.aliyuncs/);
   return match ? match[1] : 'oss-cn-hangzhou';
 }
 
