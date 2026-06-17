@@ -119,9 +119,11 @@ const ProductDetailPage: React.FC = () => {
 
   // 当前匹配的 SKU
   const matchedSku = useMemo(() => {
-    if (!product?.skus) return null;
+    if (!product?.skus?.length) return null;
+    // 无规格商品（单SKU，specs为空）→ 直接取第一个SKU
+    if (specDimensions.length === 0) return product.skus[0];
     return findMatchedSku(product.skus, selectedSpecs);
-  }, [product?.skus, selectedSpecs]);
+  }, [product?.skus, selectedSpecs, specDimensions]);
 
   // SPU 图片列表
   const spuImages = useMemo(() => {
@@ -478,8 +480,6 @@ const ProductDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
-
-
       {/* 商品图文详情 */}
       {product.detail && (
         <section className="mt-16 border-t border-surface-variant pt-8">
