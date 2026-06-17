@@ -8,7 +8,7 @@ const request = axios.create({
 // 请求拦截器
 request.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('aura_token');
+    const token = localStorage.getItem('aura_admin_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -28,7 +28,7 @@ request.interceptors.response.use(
   },
   (error: AxiosError<{ message?: string }>) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('aura_token');
+      localStorage.removeItem('aura_admin_token');
       window.location.href = '/admin/login';
     }
     const message = error.response?.data?.message || error.message || '网络错误';
