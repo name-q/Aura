@@ -10,32 +10,6 @@ const router = Router();
 const PRODUCTS_INDEX = 'aura_products';
 const RATE_LIMIT_PREFIX = 'ai:ratelimit:';
 
-// Function calling tool 定义
-const tools: any[] = [
-  {
-    type: 'function',
-    function: {
-      name: 'search_products',
-      description: '搜索商城中的商品，根据用户需求查找匹配的商品',
-      parameters: {
-        type: 'object',
-        properties: {
-          keyword: { type: 'string', description: '搜索关键词' },
-          category: { type: 'string', description: '商品分类名称' },
-          minPrice: { type: 'number', description: '最低价格' },
-          maxPrice: { type: 'number', description: '最高价格' },
-          sortBy: {
-            type: 'string',
-            enum: ['price_asc', 'price_desc', 'sales', 'newest'],
-            description: '排序方式',
-          },
-        },
-        required: ['keyword'],
-      },
-    },
-  },
-];
-
 // 获取限流配置
 async function getRateLimitConfig(): Promise<{ max: number; window: number }> {
   try {
@@ -151,8 +125,8 @@ async function executeProductSearch(params: {
 }
 
 // 从文本中解析 tool_call（MiMo 模型以文本形式输出 function calling）
-function parseTextToolCalls(text: string): Array<{ name: string; arguments: string }> {
-  const results: Array<{ name: string; arguments: string }> = [];
+function parseTextToolCalls(text: string): Array<{ name: string; arguments: Record<string, any> }> {
+  const results: Array<{ name: string; arguments: Record<string, any> }> = [];
   const toolCallRegex = /<tool_call>\s*<function=(\w+)>([\s\S]*?)<\/function>\s*<\/tool_call>/g;
   let match;
   while ((match = toolCallRegex.exec(text)) !== null) {
@@ -164,16 +138,22 @@ function parseTextToolCalls(text: string): Array<{ name: string; arguments: stri
     while ((pm = paramRegex.exec(body)) !== null) {
       const val = pm[2].trim();
       const num = Number(val);
-      params[pm[1]] = isNaN(num) ? val : num;
+      params[pm[1]] = isNaN(num) || val === '' ? val : num;
     }
-    results.push({ name: fnName, arguments: JSON.stringify(params) });
+    results.push({ name: fnName, arguments: params });
   }
   return results;
 }
 
-// 检测文本中是否包含 tool_call 标签
-function containsToolCall(text: string): boolean {
-  return text.includes('<tool_call>');
+// 清理文本中的 tool_call 标签残留
+function stripToolCallTags(text: string): string {
+  return text
+    .replace(/<tool_call>[\s\S]*?<\/tool_call>/g, '')
+    .replace(/<tool_call>/g, '')
+    .replace(/<\/tool_call>/g, '')
+    .replace(/<function[\s\S]*?<\/function>/g, '')
+    .replace(/<parameter[\s\S]*?<\/parameter>/g, '')
+    .trim();
 }
 
 // GET /api/client/ai/config — 获取C端AI展示配置
@@ -256,9 +236,41 @@ router.post('/chat', clientAuth, async (req: Request, res: Response) => {
     const { default: OpenAI } = await import('openai');
     const client = new OpenAI({ apiKey, baseURL: baseUrl, timeout: 60000 });
 
+    // === 核心策略 ===
+    // MiMo 模型不支持标准 OpenAI function calling 协议。
+    // 它的 "tool calling" 是在 content 中输出 <tool_call> 标签文本。
+    // 因此：
+    // 1. 不传 tools 参数（传了也不走标准协议，反而可能干扰模型行为）
+    // 2. 在 system prompt 中用自然语言描述可用工具和调用格式
+    // 3. 第一轮：非流式调用，快速拿到完整响应，判断是否有 tool_call
+    //    - 有 tool_call → 解析执行搜索 → 第二轮流式输出推荐
+    //    - 无 tool_call → 直接流式重新请求（保证用户感知到流式打字效果）
+
+    // 构建 system prompt，包含工具描述
+    const toolInstructions = `
+
+你有以下工具可以使用：
+
+## search_products
+搜索商城中的商品。调用格式：
+<tool_call>
+<function=search_products>
+<parameter=keyword>搜索关键词</parameter>
+</function>
+</tool_call>
+
+可选参数：category（分类名）、minPrice（最低价）、maxPrice（最高价）、sortBy（排序：price_asc/price_desc/sales/newest）
+
+规则：
+- 当用户询问、查找、推荐商品时，使用此工具搜索
+- 可以同时发起多个搜索（输出多个 <tool_call> 块）
+- 如果不需要搜索商品，直接用自然语言回复即可，不要输出 <tool_call>`;
+
+    const fullSystemPrompt = systemPrompt + toolInstructions;
+
     // 构建消息列表
     const messages: any[] = [
-      { role: 'system', content: systemPrompt },
+      { role: 'system', content: fullSystemPrompt },
     ];
 
     if (Array.isArray(history)) {
@@ -272,164 +284,139 @@ router.post('/chat', clientAuth, async (req: Request, res: Response) => {
 
     messages.push({ role: 'user', content: message });
 
-    // 策略：一次流式调用，累积 content，检测到 <tool_call> 就中断并执行
-    // 如果模型走标准 tool_calls 字段，也能处理
-    const stream = await client.chat.completions.create({
+    // ========== 第一轮：非流式调用，判断意图 ==========
+    logger.info(`[AI] First call (non-streaming) for user ${userId}`);
+    const firstResponse = await client.chat.completions.create({
       model,
       messages,
-      tools,
-      stream: true,
+      stream: false,
     });
 
-    let accumulatedContent = '';
-    let standardToolCalls: Array<{ id: string; function: { name: string; arguments: string } }> = [];
-    let currentToolCall: { id: string; function: { name: string; arguments: string } } | null = null;
-    let hasStandardToolCalls = false;
-    let sentText = false;
+    const firstContent = firstResponse.choices[0]?.message?.content || '';
+    logger.info(`[AI] First response length: ${firstContent.length}, contains tool_call: ${firstContent.includes('<tool_call>')}`);
 
-    for await (const chunk of stream) {
-      const delta = chunk.choices[0]?.delta;
-      const finishReason = chunk.choices[0]?.finish_reason;
+    // 检查是否包含 tool_call
+    if (firstContent.includes('<tool_call>')) {
+      // ========== 有 tool_call：解析并执行搜索 ==========
+      const toolCalls = parseTextToolCalls(firstContent);
+      logger.info(`[AI] Parsed ${toolCalls.length} tool calls`);
 
-      // 处理标准 tool_calls 增量
-      if (delta?.tool_calls && delta.tool_calls.length > 0) {
-        hasStandardToolCalls = true;
-        for (const tc of delta.tool_calls) {
-          if (tc.index !== undefined && tc.id) {
-            // 新的 tool call
-            if (currentToolCall) {
-              standardToolCalls.push(currentToolCall);
-            }
-            currentToolCall = { id: tc.id, function: { name: tc.function?.name || '', arguments: '' } };
-          }
-          if (currentToolCall && tc.function?.arguments) {
-            currentToolCall.function.arguments += tc.function.arguments;
-          }
-          if (currentToolCall && tc.function?.name) {
-            currentToolCall.function.name = tc.function.name;
-          }
-        }
-      }
-
-      // 处理 content 增量
-      if (delta?.content) {
-        accumulatedContent += delta.content;
-        // 不立即发送，等流结束后判断
-      }
-
-      // 流结束
-      if (finishReason === 'stop' || finishReason === 'tool_calls') {
-        if (currentToolCall) {
-          standardToolCalls.push(currentToolCall);
-          currentToolCall = null;
-        }
-        break;
-      }
-    }
-
-    // 判断是否有 tool calls 需要执行
-    let toolCallsToExecute: Array<{ name: string; arguments: string }> = [];
-
-    if (hasStandardToolCalls && standardToolCalls.length > 0) {
-      // 标准 tool_calls
-      toolCallsToExecute = standardToolCalls.map(tc => ({
-        name: tc.function.name,
-        arguments: tc.function.arguments,
-      }));
-      logger.info(`[AI] Standard tool_calls detected: ${toolCallsToExecute.length}`);
-    } else if (accumulatedContent && containsToolCall(accumulatedContent)) {
-      // 文本格式 tool_calls（MiMo 兜底）
-      toolCallsToExecute = parseTextToolCalls(accumulatedContent);
-      logger.info(`[AI] Text tool_calls detected: ${toolCallsToExecute.length}`);
-    }
-
-    if (toolCallsToExecute.length > 0) {
-      // 执行搜索
       const allProducts: any[] = [];
       let totalFound = 0;
 
-      for (const tc of toolCallsToExecute) {
+      for (const tc of toolCalls) {
         if (tc.name !== 'search_products') continue;
         try {
-          const args = JSON.parse(tc.arguments);
-          logger.info(`[AI] Executing search_products(${JSON.stringify(args)})`);
-          const searchResult = await executeProductSearch(args);
+          logger.info(`[AI] Executing search: ${JSON.stringify(tc.arguments)}`);
+          const searchResult = await executeProductSearch(tc.arguments as any);
           allProducts.push(...searchResult.products);
           totalFound += searchResult.total;
         } catch (e) {
-          logger.error(`[AI] Failed to parse/execute tool call: ${e}`);
+          logger.error(`[AI] Search execution failed: ${e}`);
         }
       }
 
       // 去重
-      const uniqueProducts = allProducts.filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i).slice(0, 6);
+      const uniqueProducts = allProducts
+        .filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i)
+        .slice(0, 6);
 
+      // 发送商品卡片
       if (uniqueProducts.length > 0) {
         sendEvent('products', uniqueProducts);
       }
 
-      // 构建第二轮消息：把搜索结果喂回模型生成推荐话术
-      if (hasStandardToolCalls && standardToolCalls.length > 0) {
-        // 标准格式：用 tool role 回传
-        messages.push({
-          role: 'assistant',
-          tool_calls: standardToolCalls.map(tc => ({
-            id: tc.id,
-            type: 'function',
-            function: { name: tc.function.name, arguments: tc.function.arguments },
-          })),
-        });
-        for (const tc of standardToolCalls) {
-          if (tc.function.name !== 'search_products') continue;
-          try {
-            const args = JSON.parse(tc.function.arguments);
-            const result = await executeProductSearch(args);
-            messages.push({
-              role: 'tool',
-              tool_call_id: tc.id,
-              content: JSON.stringify({ products: result.products, total: result.total }),
-            });
-          } catch (e) {
-            messages.push({
-              role: 'tool',
-              tool_call_id: tc.id,
-              content: JSON.stringify({ products: [], total: 0 }),
-            });
+      // ========== 第二轮：流式生成推荐话术 ==========
+      const recommendMessages: any[] = [
+        {
+          role: 'system',
+          content: systemPrompt + '\n\n重要：现在请根据搜索结果为用户推荐商品。直接用自然语言回复，不要输出任何 <tool_call> 标签。',
+        },
+      ];
+
+      // 保留历史上下文
+      if (Array.isArray(history)) {
+        const historyLimit = Math.min(maxRounds * 2, 40);
+        for (const h of history.slice(-historyLimit)) {
+          if (h.role === 'user' || h.role === 'assistant') {
+            recommendMessages.push({ role: h.role, content: h.content });
           }
         }
-      } else {
-        // 文本格式 tool_calls：以 user 消息形式喂回搜索结果
-        messages.push({
-          role: 'assistant',
-          content: '我来帮你搜索相关商品...',
-        });
-        messages.push({
-          role: 'user',
-          content: `[系统：以下是搜索到的商品结果，请基于这些结果为用户推荐商品，不要再调用工具，直接用自然语言回复]\n${JSON.stringify({ products: uniqueProducts, total: totalFound })}`,
-        });
       }
 
-      // 第二轮流式生成推荐话术
+      recommendMessages.push({ role: 'user', content: message });
+      recommendMessages.push({
+        role: 'assistant',
+        content: '我来帮你搜索相关商品。',
+      });
+
+      // 把搜索结果作为上下文喂给模型
+      const searchSummary = uniqueProducts.length > 0
+        ? `搜索到 ${totalFound} 件相关商品，以下是精选结果：\n${uniqueProducts.map((p, i) => `${i + 1}. ${p.name} - ¥${p.price}${p.categoryName ? ` [${p.categoryName}]` : ''}`).join('\n')}`
+        : '没有搜索到相关商品。';
+
+      recommendMessages.push({
+        role: 'user',
+        content: `[搜索结果如下，请基于这些信息为我推荐，用自然语言回复]\n${searchSummary}`,
+      });
+
+      logger.info(`[AI] Second call (streaming) for recommendation`);
       const stream2 = await client.chat.completions.create({
         model,
-        messages,
+        messages: recommendMessages,
         stream: true,
       });
+
+      // 流式输出，带缓冲区过滤残留标签
+      let buffer = '';
+      const BUFFER_THRESHOLD = 50; // 缓冲字符数，用于检测跨 chunk 的标签
 
       for await (const chunk of stream2) {
         const delta = chunk.choices[0]?.delta;
         if (delta?.content) {
-          // 再次过滤：如果模型又输出了 tool_call 标签，不发送
-          if (!containsToolCall(delta.content)) {
-            sendEvent('text', delta.content);
+          buffer += delta.content;
+
+          // 检测缓冲区中是否可能有未完成的标签
+          const lastOpenBracket = buffer.lastIndexOf('<');
+          if (lastOpenBracket >= 0 && buffer.indexOf('>', lastOpenBracket) < 0 && buffer.length - lastOpenBracket < BUFFER_THRESHOLD) {
+            // 可能有未闭合的标签，等更多数据
+            continue;
           }
+
+          // 清理完整的 tool_call 标签
+          const cleaned = stripToolCallTags(buffer);
+          if (cleaned) {
+            sendEvent('text', cleaned);
+          }
+          buffer = '';
         }
       }
-    } else if (accumulatedContent) {
-      // 没有 tool calls，纯文本回复，直接发送累积内容
-      sendEvent('text', accumulatedContent);
+
+      // 刷新剩余缓冲
+      if (buffer) {
+        const cleaned = stripToolCallTags(buffer);
+        if (cleaned) {
+          sendEvent('text', cleaned);
+        }
+      }
+
     } else {
-      sendEvent('text', '抱歉，我暂时无法回答这个问题，请换个方式描述您的需求。');
+      // ========== 无 tool_call：直接流式输出 ==========
+      // 第一轮已经拿到了完整回复，但为了用户体验（流式打字效果），
+      // 我们模拟流式发送已有的内容
+      logger.info(`[AI] No tool call, simulating stream from first response`);
+
+      const cleanedContent = stripToolCallTags(firstContent);
+      if (cleanedContent) {
+        // 按自然段落分块发送，模拟流式效果
+        const chunkSize = 4; // 每次发送几个字符
+        for (let i = 0; i < cleanedContent.length; i += chunkSize) {
+          const slice = cleanedContent.slice(i, i + chunkSize);
+          sendEvent('text', slice);
+        }
+      } else {
+        sendEvent('text', '抱歉，我暂时无法回答这个问题，请换个方式描述您的需求。');
+      }
     }
 
     sendEvent('done', {});
