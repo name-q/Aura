@@ -253,17 +253,24 @@ export const productService = {
     });
   },
 
-  async create(data: CreateProductDto) {
-    const { skus, images, categoryId, ...rest } = data;
+  async create(data: CreateProductDto & { price?: number; stock?: number; taxRate?: number }) {
+    const { skus, images, categoryId, price, stock, taxRate, ...rest } = data;
     const productData = pickProductFields(rest) as any;
 
+    // 当 skus 为空时，创建默认 SKU（单规格商品）
+    const skusToCreate = skus.length > 0 ? skus : [{
+      specs: {} as Record<string, string>,
+      price: price ?? 0,
+      stock: stock ?? 0,
+      taxRate: taxRate ?? 13,
+    }];
     const product = await prisma.product.create({
       data: {
         ...productData,
         status: productData.status || 'DRAFT',
         category: { connect: { id: categoryId } },
         skus: {
-          create: skus.map((sku) => ({
+          create: skusToCreate.map((sku) => ({
             specs: sku.specs,
             price: sku.price,
             stock: sku.stock,
