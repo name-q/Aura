@@ -40,26 +40,52 @@ const ProductForm: React.FC = () => {
   const [detail, setDetail] = useState('');
 
   useEffect(() => {
-    fetchCategoryTree();
-    if (isEdit) fetchProduct();
+    const init = async () => {
+      const tree = await fetchCategoryTree();
+      if (isEdit) fetchProduct(tree);
+    };
+    init();
   }, [id]);
 
-  const fetchCategoryTree = async () => {
+  const fetchCategoryTree = async (): Promise<Category[]> => {
     try {
       const res: any = await getCategoryTree();
-      setCategoryTree(res.data || []);
+      const tree = res.data || [];
+      setCategoryTree(tree);
+      return tree;
     } catch (e: any) {
       message.error(e.message);
+      return [];
     }
   };
 
-  const fetchProduct = async () => {
+  // 在分类树中根据叶子ID找到完整路径
+  const findCategoryPath = (tree: Category[], targetId: string, path: string[] = []): string[] | null => {
+    for (const node of tree) {
+      const currentPath = [...path, node.id];
+      if (node.id === targetId) return currentPath;
+      if (node.children?.length) {
+        const found = findCategoryPath(node.children, targetId, currentPath);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+
+
+  const fetchProduct = async (tree?: Category[]) => {
     try {
       const res: any = await getProduct(id!);
       const product = res.data;
+      // 用分类树找到完整路径（Cascader 需要从根到叶的 ID 数组）
+      const catTree = tree || categoryTree;
+      let categoryPath: string[] | undefined;
+      if (product.categoryId) {
+        categoryPath = findCategoryPath(catTree, product.categoryId) || [product.categoryId];
+      }
       form.setFieldsValue({
         name: product.name,
-        categoryId: product.categoryId ? [product.categoryId] : undefined,
+        categoryId: categoryPath,
         brand: product.brand,
         description: product.description,
         status: product.status,
@@ -197,6 +223,7 @@ const ProductForm: React.FC = () => {
     }
     setTagInput('');
   };
+
 
   const convertCategoryTree = (list: Category[]): any[] => {
     return list.map((c) => ({
