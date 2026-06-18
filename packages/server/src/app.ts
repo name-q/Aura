@@ -14,6 +14,7 @@ import apiRouter from './routes/index.js';
 import { checkESHealth, ensureIndex } from './services/elasticsearch.js';
 import { initKafka, shutdownKafka, checkKafkaHealth, registerConsumer } from './services/kafka.js';
 import { SearchSyncConsumer } from './consumers/search-sync.consumer.js';
+import { autoSeed } from './services/seed.js';
 import { NotificationConsumer } from './consumers/notification.consumer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -80,6 +81,8 @@ app.listen(config.port, () => {
 });
 
 async function initInfrastructure() {
+  // Auto-seed essential data (regions, etc.)
+  await autoSeed();
   // Elasticsearch
   try {
     const esHealthy = await checkESHealth();
