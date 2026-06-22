@@ -140,6 +140,8 @@ export const useCartStore = create<CartState>()(
             quantity: item.quantity || 1,
             stock: item.sku?.stock ?? item.stock ?? 999,
             checked: true,
+            unit: item.product?.unit || item.unit || '件',
+            minOrder: item.product?.minOrder || item.minOrder || 1,
           }));
           set({ items });
         } catch {

@@ -81,7 +81,7 @@ const ProductDetailPage: React.FC = () => {
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(1); // will be reset by minOrder effect
   const [addingToCart, setAddingToCart] = useState(false);
   const [selectedSpecs, setSelectedSpecs] = useState<Record<string, string>>({});
   const { addItem, fetchCart, toggleCheck } = useCartStore();
@@ -108,6 +108,13 @@ const ProductDetailPage: React.FC = () => {
       if (Object.keys(defaultSpecs).length > 0) {
         setSelectedSpecs(defaultSpecs);
       }
+    }
+  }, [product]);
+
+  // 设置默认数量为起订量
+  useEffect(() => {
+    if (product && product.minOrder > 1) {
+      setQuantity(product.minOrder);
     }
   }, [product]);
 
@@ -234,6 +241,8 @@ const ProductDetailPage: React.FC = () => {
         price: currentPrice,
         quantity,
         stock: currentStock,
+        unit: product.unit || '件',
+        minOrder: product.minOrder || 1,
       });
       toast.success('已加入购物车');
     } catch (err) {
@@ -262,6 +271,8 @@ const ProductDetailPage: React.FC = () => {
         price: currentPrice,
         quantity,
         stock: currentStock,
+        unit: product.unit || '件',
+        minOrder: product.minOrder || 1,
       });
       await fetchCart();
       const updatedItems = useCartStore.getState().items;
@@ -341,7 +352,7 @@ const ProductDetailPage: React.FC = () => {
           {/* Price */}
           <div className="flex items-baseline gap-3">
             <span className="font-h2 text-h2 text-primary">
-              ¥ {currentPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+              ¥ {currentPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}/{product.unit || '件'}
             </span>
             {product.originalPrice && !matchedSku && (
               <span className="font-body-md text-body-md text-on-surface-variant line-through">
@@ -352,8 +363,16 @@ const ProductDetailPage: React.FC = () => {
 
           {/* Stock info */}
           <div className="font-caption text-caption text-on-surface-variant">
-            库存：{currentStock > 0 ? `${currentStock} 件` : '暂无库存'}
+            库存：{currentStock > 0 ? `${currentStock} ${product.unit || '件'}` : '暂无库存'}
           </div>
+
+          {/* 起订量提示 */}
+          {product.minOrder > 1 && (
+            <div className="inline-flex items-center gap-1 px-3 py-1.5 bg-primary-fixed/50 rounded font-caption text-caption text-primary">
+              <Icon name="info" size={14} />
+              <span>{product.minOrder}{product.unit || '件'}起订</span>
+            </div>
+          )}
 
           {/* SKU Selector */}
           {specDimensions.length > 0 && (
@@ -422,7 +441,7 @@ const ProductDetailPage: React.FC = () => {
             <div className="flex items-center border border-surface-variant rounded h-12 w-36">
               <button
                 className="w-10 h-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
-                onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                onClick={() => setQuantity(Math.max(product.minOrder || 1, quantity - 1))}
               >
                 <Icon name="remove" size={18} />
               </button>
@@ -464,9 +483,9 @@ const ProductDetailPage: React.FC = () => {
               size="lg"
               className="flex-1"
               onClick={handleAddToCart}
-              disabled={addingToCart || currentStock === 0}
+              disabled={addingToCart || currentStock === 0 || quantity < (product.minOrder || 1)}
             >
-              {addingToCart ? '添加中...' : currentStock === 0 ? '暂无库存' : '加入购物车'}
+              {addingToCart ? '添加中...' : currentStock === 0 ? '暂无库存' : quantity < (product.minOrder || 1) ? `最少${product.minOrder}${product.unit || '件'}起订` : '加入购物车'}
             </Button>
             <Button
               variant="primary"

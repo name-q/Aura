@@ -37,6 +37,8 @@ router.get('/', async (req: Request, res: Response) => {
             id: true,
             name: true,
             status: true,
+            unit: true,
+            minOrder: true,
             images: {
               where: { type: 'MAIN' },
               select: { url: true },
@@ -68,6 +70,8 @@ router.get('/', async (req: Request, res: Response) => {
         name: item.product.name,
         status: item.product.status,
         image: item.product.images[0]?.url || item.sku.image || '',
+        unit: item.product.unit || '件',
+        minOrder: item.product.minOrder || 1,
       },
       sku: {
         id: item.sku.id,

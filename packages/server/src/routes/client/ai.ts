@@ -118,6 +118,8 @@ async function executeProductSearch(params: {
       image: s.image || '',
       salesCount: s.salesCount || 0,
       categoryName: s.categoryName || '',
+      unit: s.unit || '件',
+      minOrder: s.minOrder || 1,
     };
   });
 

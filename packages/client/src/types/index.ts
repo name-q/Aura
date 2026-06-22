@@ -11,6 +11,8 @@ export interface Product {
   tags: string[];
   sales: number;
   stock: number;
+  unit: string;
+  minOrder: number;
   skus: ProductSku[];
   specs: ProductSpec[];
   details: string;
@@ -68,6 +70,8 @@ export interface CartItem {
   quantity: number;
   stock: number;
   checked: boolean;
+  unit?: string;
+  minOrder?: number;
 }
 
 // Banner types
@@ -140,6 +144,7 @@ export interface OrderItem {
   specs: Record<string, string>;
   price: number;
   quantity: number;
+  unit?: string;
 }
 
 export interface Order {

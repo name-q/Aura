@@ -10,6 +10,8 @@ interface ProductCardProps {
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product, className = '' }) => {
+  const unit = product.unit || '件';
+
   return (
     <Link to={`/product/${product.id}`} className={`group flex flex-col cursor-pointer ${className}`}>
       <div className="relative aspect-square bg-surface-container-low rounded overflow-hidden flex items-center justify-center p-6 mb-4">
@@ -49,14 +51,19 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, className = '' }) =>
         </h3>
         <div className="mt-2 flex items-baseline gap-2">
           <span className="font-body-md text-body-md font-semibold text-primary">
-            ¥ {product.price.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+            ¥{product.price.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}/{unit}
           </span>
           {product.originalPrice && (
             <span className="font-caption text-caption text-on-surface-variant line-through">
-              ¥ {product.originalPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+              ¥{product.originalPrice.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
             </span>
           )}
         </div>
+        {product.minOrder > 1 && (
+          <span className="font-caption text-caption text-on-surface-variant">
+            {product.minOrder}{unit}起订
+          </span>
+        )}
       </div>
     </Link>
   );

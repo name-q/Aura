@@ -64,6 +64,8 @@ const mockProducts: Product[] = [
     categoryId: '1',
     tags: ['新品'],
     sales: 500,
+  unit: '件',
+  minOrder: 1,
     stock: 50,
     skus: [
       { id: 'sku-1', name: '黑色 M', specs: { 颜色: '黑色', 尺码: 'M' }, price: 1299, stock: 30 },
@@ -85,6 +87,8 @@ const mockProducts: Product[] = [
     categoryId: '1',
     tags: ['热卖'],
     sales: 1200,
+  unit: '件',
+  minOrder: 1,
     stock: 100,
     skus: [
       { id: 'sku-2', name: '白色 L', specs: { 颜色: '白色', 尺码: 'L' }, price: 599, stock: 60 },

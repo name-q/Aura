@@ -192,7 +192,7 @@ const CheckoutPage: React.FC = () => {
                   </div>
                   <div className="flex-grow">
                     <h4 className="font-label-sm text-label-sm text-primary">{item.name || ''}</h4>
-                    <p className="font-caption text-caption text-on-surface-variant">x{item.quantity || 1}</p>
+                    <p className="font-caption text-caption text-on-surface-variant">×{item.quantity || 1} {item.unit || '件'}</p>
                   </div>
                   <span className="font-body-md text-body-md text-primary font-medium">
                     ¥ {((item.price ?? 0) * (item.quantity || 1)).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}

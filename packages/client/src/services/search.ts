@@ -12,6 +12,8 @@ export interface SearchResult {
   salesCount: number;
   image: string;
   createdAt: string;
+  unit?: string;
+  minOrder?: number;
   _highlight: Record<string, string[]>;
 }
 

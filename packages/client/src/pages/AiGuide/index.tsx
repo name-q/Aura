@@ -12,6 +12,8 @@ interface Product {
   image: string;
   salesCount?: number;
   categoryName?: string;
+  unit?: string;
+  minOrder?: number;
 }
 
 interface Message {
@@ -527,8 +529,13 @@ const AIGuidePage: React.FC = () => {
                                   {product.name}
                                 </p>
                                 <span className="text-sm font-bold text-red-600">
-                                  ¥{product.price?.toFixed(2)}
+                                  ¥{product.price?.toFixed(2)}/{product.unit || '件'}
                                 </span>
+                                {product.minOrder && product.minOrder > 1 && (
+                                  <span className="text-[10px] text-gray-500 block mt-0.5">
+                                    {product.minOrder}{product.unit || '件'}起订
+                                  </span>
+                                )}
                               </div>
                             </a>
                           ))}

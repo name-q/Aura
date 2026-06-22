@@ -166,7 +166,7 @@ const PurchasePage: React.FC = () => {
                     </div>
                     <div className="text-right">
                       <p className="font-body-md text-body-md">¥{Number(item.price).toLocaleString()}</p>
-                      <p className="text-caption font-caption text-secondary mt-1">x {item.quantity}</p>
+                      <p className="text-caption font-caption text-secondary mt-1">×{item.quantity} {(item as any).unit || '件'}</p>
                     </div>
                   </div>
                 ))}

@@ -234,6 +234,8 @@ async function searchFromPG(options: SearchOptions) {
       salesCount: p.salesCount,
       image: p.images[0]?.url || '',
       createdAt: p.createdAt,
+      unit: p.unit || '件',
+      minOrder: p.minOrder || 1,
       _highlight: {} as Record<string, string[]>,
     };
   });

@@ -67,6 +67,7 @@ const ProductGrid: React.FC<Props> = ({ config }) => {
     }
 
     try {
+      const minOrder = (product as any).minOrder || 1;
       await addItem({
         productId: product.id,
         skuId: (product as any).skuId || product.id,
@@ -74,8 +75,10 @@ const ProductGrid: React.FC<Props> = ({ config }) => {
         image: product.images?.[0] || '',
         specs: {},
         price: Number(product.price) || 0,
-        quantity: 1,
+        quantity: minOrder,
         stock: (product as any).stock ?? product.stock ?? 999,
+        unit: (product as any).unit || '件',
+        minOrder,
       });
       toast.success('已加入购物车');
     } catch (err: any) {
@@ -160,7 +163,7 @@ const ProductGrid: React.FC<Props> = ({ config }) => {
               </h3>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="font-body-md text-body-md font-semibold text-primary">
-                  ¥{Number(product.price)?.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                  ¥{Number(product.price)?.toLocaleString('zh-CN', { minimumFractionDigits: 2 })}/{(product as any).unit || '件'}
                 </span>
                 {product.originalPrice && (
                   <span className="font-caption text-caption text-on-surface-variant line-through">

@@ -385,7 +385,7 @@ const SearchProductCard: React.FC<{ item: SearchResult }> = ({ item }) => {
         <p className="text-xs text-on-surface-variant mb-1">{item.brand}</p>
       )}
       <div className="flex items-baseline gap-1 mt-auto">
-        <span className="text-base font-bold text-primary">¥{item.price}</span>
+        <span className="text-base font-bold text-primary">¥{item.price}/{item.unit || '件'}</span>
         {item.maxPrice > item.price && (
           <span className="text-xs text-on-surface-variant">- ¥{item.maxPrice}</span>
         )}

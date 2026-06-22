@@ -437,7 +437,7 @@ const OrderDetailPage: React.FC = () => {
                       {Object.values(item.specsSnapshot || {}).join(' / ')}
                     </p>
                     <p className="font-caption text-caption text-on-surface-variant">
-                      x{item.quantity}
+                      ×{item.quantity} {(item as any).unit || '件'}
                     </p>
                   </div>
                   <span className="font-body-md text-body-md text-primary font-medium">

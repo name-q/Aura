@@ -15,6 +15,7 @@ export interface OrderItem {
   price: string;
   quantity: number;
   image: string | null;
+  unit?: string;
 }
 
 export interface ShipmentData {

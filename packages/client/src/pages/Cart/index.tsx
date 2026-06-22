@@ -4,10 +4,13 @@ import { Icon } from '../../components/ui/Icon';
 import { getImageUrl } from '../../utils/image';
 import { useCartStore } from '../../stores/cart';
 import { useUserStore } from '../../stores/user';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
 
 const CartPage: React.FC = () => {
   const { items, loading, removeItem, updateQuantity, totalCount, totalPrice, fetchCart } = useCartStore();
   const isLoggedIn = useUserStore((s) => s.isLoggedIn);
+
+  const [confirmDelete, setConfirmDelete] = React.useState<string | null>(null);
 
   useEffect(() => {
     if (isLoggedIn()) {
@@ -100,13 +103,21 @@ const CartPage: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-6 px-2 align-middle font-body-md text-body-md text-primary">
-                      ¥ {(item.price ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}
+                      ¥ {(item.price ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2 })}/{item.unit || '件'}
                     </td>
                     <td className="py-6 px-2 align-middle">
                       <div className="flex items-center justify-center border border-surface-variant rounded h-10 w-28 mx-auto">
                         <button
                           className="w-8 h-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
-                          onClick={() => updateQuantity(item.id, Math.max(1, (item.quantity || 1) - 1))}
+                          onClick={() => {
+                            const minQty = item.minOrder || 1;
+                            const newQty = (item.quantity || 1) - 1;
+                            if (newQty < minQty) {
+                              setConfirmDelete(item.id);
+                            } else {
+                              updateQuantity(item.id, newQty);
+                            }
+                          }}
                         >
                           <Icon name="remove" size={18} />
                         </button>
@@ -174,6 +185,27 @@ const CartPage: React.FC = () => {
           </div>
         </div>
       </div>
+      {/* 删除确认弹窗 */}
+      <ConfirmModal
+        open={!!confirmDelete}
+        title="移除商品"
+        message={(() => {
+          const item = safeItems.find(i => i.id === confirmDelete);
+          const minQty = item?.minOrder || 1;
+          return minQty > 1
+            ? `该商品起订量为 ${minQty}${item?.unit || '件'}，是否从购物车移除？`
+            : '确定要从购物车移除该商品吗？';
+        })()}
+        confirmText="移除"
+        variant="error"
+        onClose={() => setConfirmDelete(null)}
+        onConfirm={() => {
+          if (confirmDelete) {
+            removeItem(confirmDelete);
+            setConfirmDelete(null);
+          }
+        }}
+      />
     </main>
   );
 };
