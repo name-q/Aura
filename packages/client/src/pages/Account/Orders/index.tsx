@@ -317,7 +317,7 @@ const OrdersPage: React.FC = () => {
                       </div>
                       <div className="text-right flex-shrink-0">
                         <p className="font-label-sm text-label-sm text-on-surface">¥{formatPrice(item.price)}</p>
-                        <p className="font-caption text-caption text-secondary">×{item.quantity} {(item as any).unit || '件'}</p>
+                        <p className="font-caption text-caption text-secondary">×{item.quantity} {item.unit || '件'}</p>
                       </div>
                     </div>
                   ))}

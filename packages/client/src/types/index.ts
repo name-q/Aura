@@ -31,8 +31,9 @@ export interface ProductSku {
   image?: string;
   images?: string[];
   techParams?: { key: string; value: string }[];
+  unit?: string;
+  minOrder?: number;
 }
-
 export interface ProductSpec {
   name: string;
   values: SpecValue[];
