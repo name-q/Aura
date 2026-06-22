@@ -112,6 +112,11 @@ router.post('/', enterpriseCheck, async (req: Request, res: Response) => {
       return fail(res, 'SKU 不存在或已失效');
     }
 
+    // 校验起订量
+    if (product.minOrder && quantity < product.minOrder) {
+      return fail(res, `该商品最低起订量为 ${product.minOrder} ${product.unit || '件'}`);
+    }
+
     // 检查库存
     if (sku.stock < quantity) {
       return fail(res, '库存不足');

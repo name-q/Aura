@@ -116,6 +116,8 @@ model Product {
   salesCount  Int           @default(0) @map("sales_count")
   techParams  Json?         @map("tech_params")
   tags        Json?
+  unit        String?       @default("件")
+  minOrder    Int           @default(1) @map("min_order")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Form, Input, Button, Cascader, Upload, message, Select, Tag, InputNumber, Switch, Modal,
+  Form, Input, Button, Cascader, Upload, message, Select, Tag, InputNumber, Switch, Modal, AutoComplete,
 } from 'antd';
 import {
   ArrowLeftOutlined, PlusOutlined, VideoCameraOutlined,
@@ -89,6 +89,8 @@ const ProductForm: React.FC = () => {
         brand: product.brand,
         description: product.description,
         status: product.status,
+        unit: product.unit || '件',
+        minOrder: product.minOrder || 1,
       });
       setDetail(product.detail || '');
       // 单规格时从 SKU 读取 price/stock/taxRate
@@ -178,6 +180,8 @@ const ProductForm: React.FC = () => {
       const payload = {
         ...values,
         categoryId,
+        unit: values.unit || '件',
+        minOrder: values.minOrder || 1,
         detail,
         tags,
         price: spuPrice || 0,
@@ -287,6 +291,22 @@ const ProductForm: React.FC = () => {
               <Form.Item name="description" label="商品简介">
                 <Input.TextArea rows={3} placeholder="简短描述商品特点" />
               </Form.Item>
+
+              <div className="form-row">
+                <Form.Item name="unit" label="计量单位" initialValue="件">
+                  <AutoComplete
+                    options={[
+                      { value: '件' }, { value: '箱' }, { value: '台' }, { value: '套' },
+                      { value: '米' }, { value: 'kg' }, { value: '桶' }, { value: '卷' },
+                      { value: '盒' }, { value: '包' },
+                    ]}
+                    placeholder="选择或输入单位"
+                  />
+                </Form.Item>
+                <Form.Item name="minOrder" label="最低起订量" initialValue={1}>
+                  <InputNumber min={1} placeholder="最低起订量" style={{ width: '100%' }} />
+                </Form.Item>
+              </div>
 
               <div className="tags-field">
                 <label className="field-label">商品标签 (Tags)</label>

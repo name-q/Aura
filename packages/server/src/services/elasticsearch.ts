@@ -67,6 +67,8 @@ export async function ensureIndex(): Promise<void> {
     maxPrice: { type: 'float' },
     stock: { type: 'integer' },
     salesCount: { type: 'integer' },
+    unit: { type: 'keyword' },
+    minOrder: { type: 'integer' },
     image: { type: 'keyword' },
     createdAt: { type: 'date' },
     updatedAt: { type: 'date' },

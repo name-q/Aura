@@ -21,6 +21,8 @@ export interface CreateProductDto {
   detail?: string;
   status?: ProductStatus;
   sort?: number;
+  unit?: string;
+  minOrder?: number;
   skus: {
     specs: Record<string, string>;
     price: number;
@@ -47,6 +49,8 @@ export interface UpdateProductDto {
   detail?: string;
   status?: ProductStatus | boolean;
   sort?: number;
+  unit?: string;
+  minOrder?: number;
   skus?: {
     id?: string;
     specs: Record<string, string>;
@@ -88,6 +92,8 @@ function pickProductFields(data: Record<string, any>) {
   if (data.sort !== undefined) allowed.sort = data.sort;
   if (data.techParams !== undefined) allowed.techParams = data.techParams;
   if (data.tags !== undefined) allowed.tags = data.tags;
+  if (data.unit !== undefined) allowed.unit = data.unit;
+  if (data.minOrder !== undefined) allowed.minOrder = data.minOrder;
   return allowed;
 }
 
@@ -157,6 +163,8 @@ async function buildESDocument(product: any): Promise<Record<string, unknown>> {
     image,
     createdAt: product.createdAt,
     updatedAt: product.updatedAt,
+    unit: product.unit || '件',
+    minOrder: product.minOrder || 1,
     suggest: { input: suggestInput },
   };
 }

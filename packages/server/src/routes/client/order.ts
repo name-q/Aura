@@ -79,6 +79,8 @@ router.post('/', enterpriseCheck, async (req: Request, res: Response) => {
               id: true,
               name: true,
               status: true,
+              unit: true,
+              minOrder: true,
               images: { where: { type: 'MAIN' }, orderBy: { sort: 'asc' }, take: 1 },
             },
           },
@@ -104,6 +106,11 @@ router.post('/', enterpriseCheck, async (req: Request, res: Response) => {
         if (item.sku.stock < item.quantity) {
           throw new Error(
             `商品「${item.product.name}」库存不足，当前库存 ${item.sku.stock}`
+          );
+        }
+        if (item.product.minOrder && item.quantity < item.product.minOrder) {
+          throw new Error(
+            `商品「${item.product.name}」最低起订量为 ${item.product.minOrder} ${item.product.unit || '件'}`
           );
         }
       }

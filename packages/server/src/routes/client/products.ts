@@ -167,6 +167,8 @@ router.get('/', async (req: Request, res: Response) => {
       category: p.category?.name || '',
       categoryId: p.categoryId,
       tags: p.tags || [],
+    unit: p.unit || '件',
+      minOrder: p.minOrder || 1,
     }));
 
     // 价格排序（应用层）
@@ -208,7 +210,8 @@ router.post("/by-ids", async (req: Request, res: Response) => {
         originalPrice: p.originalPrice?.toString() || null,
         images: p.images.map((img: any) => img.url),
         tags: p.tags || [],
-        description: p.description || "",
+    unit: p.unit || '件',
+    minOrder: p.minOrder || 1,        description: p.description || "",
         stock: p.skus[0]?.stock ?? 0,
       }))
     );
@@ -242,7 +245,8 @@ router.get('/:id', async (req: Request, res: Response) => {
       techParams: product.techParams,
       tags: product.tags,
       salesCount: product.salesCount,
-      category: product.category,
+      unit: product.unit || '件',
+      minOrder: product.minOrder || 1,      category: product.category,
       images: product.images.map((img) => ({
         id: img.id,
         url: img.url,
@@ -278,6 +282,8 @@ function formatProduct(p: any) {
     category: p.category?.name || '',
     categoryId: p.categoryId,
     tags: p.tags || [],
+    unit: p.unit || '件',
+    minOrder: p.minOrder || 1,
   };
 }
 
