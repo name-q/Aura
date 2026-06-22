@@ -119,8 +119,8 @@ router.post('/', enterpriseCheck, async (req: Request, res: Response) => {
     }
 
     // 校验起订量（SKU级优先，否则继承商品级）
-    const effectiveMinOrder = (sku as any).minOrder ?? product.minOrder;
-    const effectiveUnit = (sku as any).unit ?? product.unit ?? '件';
+    const effectiveMinOrder = sku.minOrder ?? product.minOrder;
+    const effectiveUnit = sku.unit ?? product.unit ?? '件';
     if (effectiveMinOrder && quantity < effectiveMinOrder) {
       return fail(res, `该商品最低起订量为 ${effectiveMinOrder} ${effectiveUnit}`);
     }

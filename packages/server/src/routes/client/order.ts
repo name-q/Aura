@@ -368,6 +368,7 @@ router.get('/', async (req: Request, res: Response) => {
               sku: {
                 select: {
                   image: true,
+                  unit: true,
                   product: { select: { unit: true, images: { where: { type: 'MAIN' }, orderBy: { sort: 'asc' }, take: 1 } } },
                 },
               },
@@ -411,7 +412,7 @@ router.get('/', async (req: Request, res: Response) => {
           price: item.price,
           quantity: item.quantity,
           image: item.image || item.sku?.image || fallbackImage,
-          unit: (item.sku as any)?.product?.unit || '件',
+          unit: item.sku?.unit ?? item.sku?.product?.unit ?? '件',
         };
       }),
     }));
@@ -435,6 +436,7 @@ router.get('/:id', async (req: Request, res: Response) => {
             sku: {
               select: {
                 image: true,
+                unit: true,
                 product: { select: { unit: true, images: { where: { type: 'MAIN' }, orderBy: { sort: 'asc' }, take: 1 } } },
               },
             },
@@ -470,7 +472,7 @@ router.get('/:id', async (req: Request, res: Response) => {
           price: item.price,
           quantity: item.quantity,
           image: item.image || item.sku?.image || fallbackImage,
-          unit: (item.sku as any)?.product?.unit || '件',
+          unit: item.sku?.unit ?? item.sku?.product?.unit ?? '件',
         };
       }),
     };
