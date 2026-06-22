@@ -260,6 +260,8 @@ router.get('/:id', async (req: Request, res: Response) => {
         image: sku.image,
         images: sku.images,
         techParams: sku.techParams,
+        unit: sku.unit ?? product.unit ?? '件',
+        minOrder: sku.minOrder ?? product.minOrder ?? 1,
       })),
     });
   } catch (e: any) {

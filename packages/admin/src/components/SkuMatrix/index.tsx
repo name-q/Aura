@@ -27,6 +27,8 @@ export interface SkuRow {
   taxRate?: number | null;
   status: boolean;
   techParams?: TechParam[];
+  unit?: string | null;
+  minOrder?: number | null;
 }
 
 export interface SkuMatrixProps {
@@ -123,6 +125,8 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
             taxRate: null,
             status: true,
             techParams: [],
+            unit: null,
+            minOrder: null,
           };
         });
         emitChange(newSpecs, newSkus);
@@ -285,6 +289,30 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
         const taxRate = Number(taxStr);
         if (isNaN(taxRate)) { message.error('请输入有效数字'); return; }
         const newSkus = skus.map((s) => ({ ...s, taxRate }));
+        setSkus(newSkus);
+        emitChange(specs, newSkus);
+      },
+    },
+    {
+      key: 'unit',
+      label: '批量设置单位',
+      onClick: () => {
+        const unitStr = window.prompt('批量设置单位（如：件、箱、台）');
+        if (unitStr === null) return;
+        const newSkus = skus.map((s) => ({ ...s, unit: unitStr || null }));
+        setSkus(newSkus);
+        emitChange(specs, newSkus);
+      },
+    },
+    {
+      key: 'minOrder',
+      label: '批量设置起订量',
+      onClick: () => {
+        const moStr = window.prompt('批量设置起订量');
+        if (moStr === null) return;
+        const minOrder = Number(moStr);
+        if (isNaN(minOrder) || minOrder < 1) { message.error('请输入有效正整数'); return; }
+        const newSkus = skus.map((s) => ({ ...s, minOrder }));
         setSkus(newSkus);
         emitChange(specs, newSkus);
       },
@@ -489,6 +517,8 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
                 <th className="col-price">价格 (¥)</th>
                 <th className="col-stock">库存</th>
                 <th className="col-tax">税点 (%)</th>
+                <th className="col-unit">单位</th>
+                <th className="col-minorder">起订量</th>
                 <th className="col-status">状态</th>
                 <th className="col-expand"></th>
               </tr>
@@ -584,6 +614,27 @@ const SkuMatrix: React.FC<SkuMatrixProps> = ({
                         value={sku.taxRate}
                         onChange={(v) => updateSkuField(sku.key, 'taxRate', v)}
                         placeholder="税点"
+                        style={{ width: '100%' }}
+                        controls={false}
+                      />
+                    </td>
+                    <td className="col-unit">
+                      <Input
+                        size="small"
+                        value={sku.unit || ''}
+                        onChange={(e) => updateSkuField(sku.key, 'unit', e.target.value || null)}
+                        placeholder="继承商品"
+                        style={{ width: '100%' }}
+                      />
+                    </td>
+                    <td className="col-minorder">
+                      <InputNumber
+                        size="small"
+                        min={1}
+                        precision={0}
+                        value={sku.minOrder}
+                        onChange={(v) => updateSkuField(sku.key, 'minOrder', v)}
+                        placeholder="继承"
                         style={{ width: '100%' }}
                         controls={false}
                       />

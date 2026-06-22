@@ -33,6 +33,8 @@ export interface CreateProductDto {
     status?: boolean;
     techParams?: any;
     images?: string[];
+    unit?: string;
+    minOrder?: number;
   }[];
   images?: {
     url: string;
@@ -62,6 +64,8 @@ export interface UpdateProductDto {
     status?: boolean;
     techParams?: any;
     images?: string[];
+    unit?: string;
+    minOrder?: number;
   }[];
   images?: {
     url: string;
@@ -288,6 +292,8 @@ export const productService = {
             status: sku.status !== false,
             techParams: sku.techParams || null,
             images: sku.images?.length ? sku.images : Prisma.DbNull,
+            unit: sku.unit || null,
+            minOrder: sku.minOrder ?? null,
           })),
         },
         images: images
@@ -518,6 +524,8 @@ export const productService = {
             status: sku.status !== false,
             techParams: sku.techParams !== undefined ? sku.techParams : undefined,
             images: sku.images !== undefined ? (sku.images?.length ? sku.images : Prisma.DbNull) : undefined,
+            unit: sku.unit !== undefined ? (sku.unit || null) : undefined,
+            minOrder: sku.minOrder !== undefined ? (sku.minOrder ?? null) : undefined,
           },
         })
       );
@@ -537,6 +545,8 @@ export const productService = {
             status: sku.status !== false,
             techParams: sku.techParams || null,
             images: sku.images?.length ? sku.images : Prisma.DbNull,
+            unit: sku.unit || null,
+            minOrder: sku.minOrder ?? null,
           })),
         })
       );

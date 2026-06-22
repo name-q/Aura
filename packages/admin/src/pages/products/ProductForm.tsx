@@ -136,6 +136,8 @@ const ProductForm: React.FC = () => {
             status: sku.status !== false,
             techParams: sku.techParams || [],
             images: sku.images || (sku.image ? [sku.image] : []),
+            unit: sku.unit || null,
+            minOrder: sku.minOrder != null ? Number(sku.minOrder) : null,
           })),
         });
       }
@@ -199,6 +201,8 @@ const ProductForm: React.FC = () => {
           taxRate: s.taxRate,
           status: s.status,
           techParams: s.techParams?.length ? s.techParams.filter((p: any) => p.key || p.value) : null,
+          unit: s.unit || null,
+          minOrder: s.minOrder ?? null,
           images: s.images?.length ? s.images : null,
         })),
         images,

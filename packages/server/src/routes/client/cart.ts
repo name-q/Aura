@@ -54,6 +54,8 @@ router.get('/', async (req: Request, res: Response) => {
             stock: true,
             image: true,
             status: true,
+            unit: true,
+            minOrder: true,
           },
         },
       },
@@ -70,8 +72,8 @@ router.get('/', async (req: Request, res: Response) => {
         name: item.product.name,
         status: item.product.status,
         image: item.product.images[0]?.url || item.sku.image || '',
-        unit: item.product.unit || '件',
-        minOrder: item.product.minOrder || 1,
+        unit: item.sku.unit ?? item.product.unit ?? '件',
+        minOrder: item.sku.minOrder ?? item.product.minOrder ?? 1,
       },
       sku: {
         id: item.sku.id,
@@ -116,9 +118,11 @@ router.post('/', enterpriseCheck, async (req: Request, res: Response) => {
       return fail(res, 'SKU 不存在或已失效');
     }
 
-    // 校验起订量
-    if (product.minOrder && quantity < product.minOrder) {
-      return fail(res, `该商品最低起订量为 ${product.minOrder} ${product.unit || '件'}`);
+    // 校验起订量（SKU级优先，否则继承商品级）
+    const effectiveMinOrder = (sku as any).minOrder ?? product.minOrder;
+    const effectiveUnit = (sku as any).unit ?? product.unit ?? '件';
+    if (effectiveMinOrder && quantity < effectiveMinOrder) {
+      return fail(res, `该商品最低起订量为 ${effectiveMinOrder} ${effectiveUnit}`);
     }
 
     // 检查库存
