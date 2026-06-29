@@ -16,6 +16,7 @@ import { initKafka, shutdownKafka, checkKafkaHealth, registerConsumer } from './
 import { SearchSyncConsumer } from './consumers/search-sync.consumer.js';
 import { autoSeed } from './services/seed.js';
 import { NotificationConsumer } from './consumers/notification.consumer.js';
+import { ImageTransferConsumer } from './consumers/image-transfer.consumer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -114,6 +115,12 @@ async function initInfrastructure() {
       registerConsumer(notificationConsumer);
       await notificationConsumer.start();
       logger.info('✅ NotificationConsumer started');
+
+      // 启动 ImageTransferConsumer
+      const imageTransferConsumer = new ImageTransferConsumer();
+      registerConsumer(imageTransferConsumer);
+      await imageTransferConsumer.start();
+      logger.info('✅ ImageTransferConsumer started');
     } else {
       logger.warn('⚠️  Kafka not healthy, consumers will not start');
     }

@@ -10,6 +10,9 @@ export interface Product {
   status: 'DRAFT' | 'ON_SALE' | 'OFF_SALE';
   sort: number;
   salesCount: number;
+  sourceUrl?: string;
+  sourcePlatform?: string;
+  imageTransferStatus?: string;
   createdAt: string;
   updatedAt: string;
   category: { id: string; name: string };
@@ -42,6 +45,8 @@ export interface ProductListParams {
   keyword?: string;
   categoryId?: string;
   status?: string;
+  imageTransferStatus?: string;
+  sourcePlatform?: string;
 }
 
 export function getProducts(params: ProductListParams) {
@@ -116,4 +121,9 @@ export function uploadImage(file: File) {
 
 export function deleteImage(url: string) {
   return request.delete('/upload/image', { data: { url } });
+}
+
+// 重试图片转存
+export function retryImageTransfer(id: string) {
+  return request.post(`/products/${id}/retry-transfer`);
 }

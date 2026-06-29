@@ -11,6 +11,8 @@ export interface ProductListQuery {
   keyword?: string;
   categoryId?: string;
   status?: ProductStatus;
+  imageTransferStatus?: string;
+  sourcePlatform?: string;
 }
 
 export interface CreateProductDto {
@@ -20,6 +22,8 @@ export interface CreateProductDto {
   description?: string;
   detail?: string;
   status?: ProductStatus;
+  imageTransferStatus?: string;
+  sourcePlatform?: string;
   sort?: number;
   unit?: string;
   minOrder?: number;
@@ -98,6 +102,9 @@ function pickProductFields(data: Record<string, any>) {
   if (data.tags !== undefined) allowed.tags = data.tags;
   if (data.unit !== undefined) allowed.unit = data.unit;
   if (data.minOrder !== undefined) allowed.minOrder = data.minOrder;
+  if (data.sourceUrl !== undefined) allowed.sourceUrl = data.sourceUrl;
+  if (data.sourcePlatform !== undefined) allowed.sourcePlatform = data.sourcePlatform;
+  if (data.imageTransferStatus !== undefined) allowed.imageTransferStatus = data.imageTransferStatus;
   return allowed;
 }
 
@@ -223,7 +230,7 @@ function collectProductImageUrls(product: any): string[] {
 
 export const productService = {
   async list(query: ProductListQuery) {
-    const { page = 1, pageSize = 20, keyword, categoryId, status } = query;
+    const { page = 1, pageSize = 20, keyword, categoryId, status, imageTransferStatus, sourcePlatform } = query;
     const where: Prisma.ProductWhereInput = {};
 
     if (keyword) {
@@ -235,6 +242,8 @@ export const productService = {
     }
     if (categoryId) where.categoryId = categoryId;
     if (status) where.status = status;
+    if (imageTransferStatus) where.imageTransferStatus = imageTransferStatus;
+    if (sourcePlatform) where.sourcePlatform = sourcePlatform;
 
     const [total, items] = await Promise.all([
       prisma.product.count({ where }),
@@ -667,3 +676,131 @@ export const productService = {
 
 // 导出 buildESDocument 供 reindex 使用
 export { buildESDocument };
+
+// ============ 商品导入草稿 ============
+
+export interface ImportDraftDto {
+  title: string;
+  images: string[];
+  price: number;
+  variants?: {
+    name: string;
+    values: { value: string; image?: string }[];
+  }[];
+  description?: string; // HTML
+  source: 'jd' | 'taobao' | 'tmall';
+  sourceUrl: string;
+  categoryId?: string;
+}
+
+export async function createImportDraft(data: ImportDraftDto) {
+  const { title, images, price, variants, description, source, sourceUrl, categoryId } = data;
+
+  // 查找或使用默认分类
+  let catId = categoryId;
+  if (!catId) {
+    // 使用"未分类"或第一个分类
+    const defaultCat = await prisma.category.findFirst({
+      where: { parentId: null },
+      orderBy: { sort: 'asc' },
+    });
+    if (!defaultCat) {
+      throw new Error('请先创建商品分类');
+    }
+    catId = defaultCat.id;
+  }
+
+  // 构建 SKU 数据
+  let skusData: Array<{
+    specs: Record<string, string>;
+    price: number;
+    stock: number;
+    image?: string;
+    status: boolean;
+  }> = [];
+
+  if (variants && variants.length > 0) {
+    // 有规格变体：生成 SKU 组合
+    // 例如 [{name:"颜色", values:[{value:"红"},{value:"蓝"}]}, {name:"尺码", values:[{value:"M"},{value:"L"}]}]
+    // 生成笛卡尔积
+    const specArrays = variants.map((v) =>
+      v.values.map((val) => ({ specName: v.name, specValue: val.value, image: val.image }))
+    );
+
+    const combinations = cartesianProduct(specArrays);
+    skusData = combinations.map((combo) => {
+      const specs: Record<string, string> = {};
+      let skuImage: string | undefined;
+      for (const item of combo) {
+        specs[item.specName] = item.specValue;
+        if (item.image && !skuImage) skuImage = item.image;
+      }
+      return {
+        specs,
+        price,
+        stock: 0,
+        image: skuImage,
+        status: true,
+      };
+    });
+  } else {
+    // 无规格：单 SKU
+    skusData = [{
+      specs: {},
+      price,
+      stock: 0,
+      status: true,
+    }];
+  }
+
+  // 构建商品图片数据
+  const imagesData = images.map((url, idx) => ({
+    url,
+    sort: idx,
+    type: 'MAIN' as const,
+  }));
+
+  // 创建草稿
+  const product = await prisma.product.create({
+    data: {
+      name: title,
+      categoryId: catId,
+      description: '',
+      detail: description || '',
+      status: 'DRAFT',
+      sourceUrl,
+      sourcePlatform: source,
+      imageTransferStatus: 'pending',
+      skus: {
+        create: skusData.map((sku) => ({
+          specs: sku.specs,
+          price: sku.price,
+          stock: sku.stock,
+          image: sku.image,
+          status: sku.status,
+          taxRate: 13,
+        })),
+      },
+      images: {
+        create: imagesData,
+      },
+    },
+    include: {
+      skus: true,
+      images: true,
+    },
+  });
+
+  return product;
+}
+
+/**
+ * 笛卡尔积
+ */
+function cartesianProduct<T>(arrays: T[][]): T[][] {
+  if (arrays.length === 0) return [[]];
+  return arrays.reduce<T[][]>(
+    (acc, arr) => acc.flatMap((combo) => arr.map((item) => [...combo, item])),
+    [[]]
+  );
+}

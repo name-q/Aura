@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Table, Button, Space, Input, Select, Tag, message, Card, Image, Popconfirm, TreeSelect,
+  Table, Button, Space, Input, Select, Tag, message, Card, Image, Popconfirm, TreeSelect, Tooltip,
 } from 'antd';
 import {
   PlusOutlined, SearchOutlined, EditOutlined, DeleteOutlined, PictureOutlined,
+  CloudSyncOutlined, ReloadOutlined, LinkOutlined,
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import { getProducts, deleteProduct, batchUpdateStatus, getCategoryTree, type Product, type Category } from '@/services/product';
+import { getProducts, deleteProduct, batchUpdateStatus, getCategoryTree, retryImageTransfer, type Product, type Category } from '@/services/product';
 import type { ColumnsType } from 'antd/es/table';
 import './index.less';
 
@@ -14,6 +15,20 @@ const statusMap: Record<string, { text: string; color: string }> = {
   DRAFT: { text: '草稿', color: 'default' },
   ON_SALE: { text: '在售', color: 'success' },
   OFF_SALE: { text: '已下架', color: 'warning' },
+};
+
+const transferStatusMap: Record<string, { text: string; color: string }> = {
+  pending: { text: '待转存', color: 'default' },
+  transferring: { text: '转存中', color: 'processing' },
+  done: { text: '已完成', color: 'success' },
+  partial_failed: { text: '部分失败', color: 'error' },
+  failed: { text: '转存失败', color: 'error' },
+};
+
+const platformMap: Record<string, { text: string; color: string }> = {
+  jd: { text: '京东', color: '#e4393c' },
+  taobao: { text: '淘宝', color: '#ff5000' },
+  tmall: { text: '天猫', color: '#d4237a' },
 };
 
 const ProductList: React.FC = () => {
@@ -28,11 +43,13 @@ const ProductList: React.FC = () => {
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [categoryId, setCategoryId] = useState<string | undefined>();
   const [categories, setCategories] = useState<Category[]>([]);
+  const [imageTransferStatus, setImageTransferStatus] = useState<string | undefined>();
+  const [sourcePlatform, setSourcePlatform] = useState<string | undefined>();
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res: any = await getProducts({ page, pageSize, keyword, status, categoryId });
+      const res: any = await getProducts({ page, pageSize, keyword, status, categoryId, imageTransferStatus, sourcePlatform });
       setData(res.data.items);
       setTotal(res.data.total);
     } catch (e: any) {
@@ -44,7 +61,7 @@ const ProductList: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-  }, [page, pageSize, status, categoryId]);
+  }, [page, pageSize, status, categoryId, imageTransferStatus, sourcePlatform]);
 
   useEffect(() => {
     getCategoryTree().then((res: any) => {
@@ -82,6 +99,16 @@ const ProductList: React.FC = () => {
     }
   };
 
+  const handleRetryTransfer = async (id: string) => {
+    try {
+      await retryImageTransfer(id);
+      message.success('已重新提交转存任务');
+      fetchData();
+    } catch (e: any) {
+      message.error(e.message);
+    }
+  };
+
   const columns: ColumnsType<Product> = [
     {
       title: '商品图片',
@@ -104,6 +131,25 @@ const ProductList: React.FC = () => {
       title: '商品名称',
       dataIndex: 'name',
       ellipsis: true,
+      render: (name: string, record: Product) => (
+        <div>
+          <div>{name}</div>
+          {record.sourcePlatform && (
+            <Space size={4} style={{ marginTop: 4 }}>
+              <Tag color={platformMap[record.sourcePlatform]?.color} style={{ fontSize: 11, lineHeight: '18px', padding: '0 4px' }}>
+                {platformMap[record.sourcePlatform]?.text || record.sourcePlatform}
+              </Tag>
+              {record.sourceUrl && (
+                <Tooltip title="查看来源">
+                  <a href={record.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12 }}>
+                    <LinkOutlined />
+                  </a>
+                </Tooltip>
+              )}
+            </Space>
+          )}
+        </div>
+      ),
     },
     {
       title: '分类',
@@ -145,15 +191,25 @@ const ProductList: React.FC = () => {
     {
       title: '状态',
       dataIndex: 'status',
-      width: 80,
-      render: (s: string) => {
-        const item = statusMap[s];
-        return <Tag color={item?.color}>{item?.text || s}</Tag>;
-      },
+      width: 100,
+      render: (s: string, record: Product) => (
+        <Space direction="vertical" size={2}>
+          <Tag color={statusMap[s]?.color}>{statusMap[s]?.text || s}</Tag>
+          {record.imageTransferStatus && (
+            <Tag
+              color={transferStatusMap[record.imageTransferStatus]?.color}
+              icon={record.imageTransferStatus === 'transferring' ? <CloudSyncOutlined spin /> : undefined}
+              style={{ fontSize: 11, lineHeight: '18px', padding: '0 4px' }}
+            >
+              {transferStatusMap[record.imageTransferStatus]?.text || record.imageTransferStatus}
+            </Tag>
+          )}
+        </Space>
+      ),
     },
     {
       title: '操作',
-      width: 150,
+      width: 170,
       render: (_, record) => (
         <Space size="small">
           <Button
@@ -164,6 +220,16 @@ const ProductList: React.FC = () => {
           >
             编辑
           </Button>
+          {record.imageTransferStatus && ['partial_failed', 'failed'].includes(record.imageTransferStatus) && (
+            <Tooltip title="重试图片转存">
+              <Button
+                type="link"
+                size="small"
+                icon={<ReloadOutlined />}
+                onClick={() => handleRetryTransfer(record.id)}
+              />
+            </Tooltip>
+          )}
           <Popconfirm title="确定删除？" onConfirm={() => handleDelete(record.id)}>
             <Button type="link" size="small" danger icon={<DeleteOutlined />}>
               删除
@@ -198,6 +264,32 @@ const ProductList: React.FC = () => {
                 { value: 'DRAFT', label: '草稿' },
                 { value: 'ON_SALE', label: '在售' },
                 { value: 'OFF_SALE', label: '已下架' },
+              ]}
+            />
+            <Select
+              placeholder="图片转存"
+              value={imageTransferStatus}
+              onChange={(val) => { setImageTransferStatus(val); setPage(1); }}
+              allowClear
+              style={{ width: 120 }}
+              options={[
+                { value: 'pending', label: '待转存' },
+                { value: 'transferring', label: '转存中' },
+                { value: 'done', label: '已完成' },
+                { value: 'partial_failed', label: '部分失败' },
+                { value: 'failed', label: '转存失败' },
+              ]}
+            />
+            <Select
+              placeholder="来源平台"
+              value={sourcePlatform}
+              onChange={(val) => { setSourcePlatform(val); setPage(1); }}
+              allowClear
+              style={{ width: 120 }}
+              options={[
+                { value: 'jd', label: '京东' },
+                { value: 'taobao', label: '淘宝' },
+                { value: 'tmall', label: '天猫' },
               ]}
             />
             <TreeSelect

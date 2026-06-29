@@ -118,6 +118,9 @@ model Product {
   tags        Json?
   unit        String?       @default("件")
   minOrder    Int           @default(1) @map("min_order")
+  sourceUrl           String?       @map("source_url")
+  sourcePlatform      String?       @map("source_platform")
+  imageTransferStatus String?       @map("image_transfer_status")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
