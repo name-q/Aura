@@ -40,20 +40,30 @@ router.post('/import-draft', async (req: Request, res: Response) => {
     if (!sourceUrl || typeof sourceUrl !== 'string') return fail(res, 'sourceUrl 为必填项', 400);
 
     const dto: ImportDraftDto = { title, images, price, variants, description, source, sourceUrl, categoryId };
-    const product = await createImportDraft(dto);
 
-    // 发送图片转存事件
-    try {
-      const producer = getProducer();
-      await producer.send(TOPICS.PRODUCT_EVENTS, [
-        { key: product.id, value: { action: 'IMPORT_IMAGES', productId: product.id } },
-      ]);
-      logger.info(`[ImportDraft] Image transfer event sent for product ${product.id}`);
-    } catch (kafkaErr) {
-      logger.error(`[ImportDraft] Failed to send Kafka event: ${(kafkaErr as Error).message}`);
+    // 判断图片是否已经是 OSS URL（扩展端已完成转存）
+    const allImagesOnOss = images.every((url: string) => url.includes('aliyuncs.com') || url.startsWith('/'));
+    if (allImagesOnOss) {
+      dto.imageTransferStatus = 'completed';
     }
 
-    success(res, { id: product.id, name: product.name, status: product.status, imageTransferStatus: 'pending' }, '草稿创建成功');
+    const product = await createImportDraft(dto);
+
+    // 仅当图片还需要转存时才发送 Kafka 事件
+    if (!allImagesOnOss) {
+      try {
+        const producer = getProducer();
+        await producer.send(TOPICS.PRODUCT_EVENTS, [
+          { key: product.id, value: { action: 'IMPORT_IMAGES', productId: product.id } },
+        ]);
+        logger.info(`[ImportDraft] Image transfer event sent for product ${product.id}`);
+      } catch (kafkaErr) {
+        logger.error(`[ImportDraft] Failed to send Kafka event: ${(kafkaErr as Error).message}`);
+      }
+    }
+
+    const transferStatus = allImagesOnOss ? 'completed' : 'pending';
+    success(res, { id: product.id, name: product.name, status: product.status, imageTransferStatus: transferStatus }, '草稿创建成功');
   } catch (e: any) {
     fail(res, e.message, 500);
   }

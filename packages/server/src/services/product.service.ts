@@ -680,6 +680,7 @@ export { buildESDocument };
 // ============ 商品导入草稿 ============
 
 export interface ImportDraftDto {
+  imageTransferStatus?: string;
   title: string;
   images: string[];
   price: number;
@@ -770,7 +771,7 @@ export async function createImportDraft(data: ImportDraftDto) {
       status: 'DRAFT',
       sourceUrl,
       sourcePlatform: source,
-      imageTransferStatus: 'pending',
+      imageTransferStatus: data.imageTransferStatus || 'pending',
       skus: {
         create: skusData.map((sku) => ({
           specs: sku.specs,
