@@ -149,3 +149,6 @@ packages/server/data/
 -e 
 # Database backups
 backups/
+-e 
+# Chrome extension (not published to GitHub)
+packages/chrome-extension/
