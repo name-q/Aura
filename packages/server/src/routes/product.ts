@@ -31,7 +31,7 @@ router.get('/', async (req: Request, res: Response) => {
 // 导入草稿（浏览器插件提交）
 router.post('/import-draft', async (req: Request, res: Response) => {
   try {
-    const { title, images, price, variants, description, source, sourceUrl, categoryId } = req.body;
+    const { title, images, price, variants, description, source, sourceUrl, categoryId, unit, minOrder, stock } = req.body;
 
     if (!title || typeof title !== 'string') return fail(res, 'title 为必填项', 400);
     if (!images || !Array.isArray(images) || images.length === 0) return fail(res, 'images 为必填项且不能为空', 400);
@@ -39,7 +39,7 @@ router.post('/import-draft', async (req: Request, res: Response) => {
     if (!source || !['jd', 'taobao', 'tmall'].includes(source)) return fail(res, 'source 必须为 jd/taobao/tmall', 400);
     if (!sourceUrl || typeof sourceUrl !== 'string') return fail(res, 'sourceUrl 为必填项', 400);
 
-    const dto: ImportDraftDto = { title, images, price, variants, description, source, sourceUrl, categoryId };
+    const dto: ImportDraftDto = { title, images, price, variants, description, source, sourceUrl, categoryId, unit, minOrder, stock };
 
     // 判断图片是否已经是 OSS URL（扩展端已完成转存）
     const allImagesOnOss = images.every((url: string) => url.includes('aliyuncs.com') || url.startsWith('/'));

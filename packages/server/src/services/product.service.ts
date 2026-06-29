@@ -680,6 +680,9 @@ export { buildESDocument };
 // ============ 商品导入草稿 ============
 
 export interface ImportDraftDto {
+  unit?: string;
+  minOrder?: number;
+  stock?: number;
   imageTransferStatus?: string;
   title: string;
   images: string[];
@@ -695,7 +698,7 @@ export interface ImportDraftDto {
 }
 
 export async function createImportDraft(data: ImportDraftDto) {
-  const { title, images, price, variants, description, source, sourceUrl, categoryId } = data;
+  const { title, images, price, variants, description, source, sourceUrl, categoryId, unit, minOrder, stock } = data;
 
   // 查找或使用默认分类
   let catId = categoryId;
@@ -739,7 +742,7 @@ export async function createImportDraft(data: ImportDraftDto) {
       return {
         specs,
         price,
-        stock: 0,
+        stock: stock || 99999,
         image: skuImage,
         status: true,
       };
@@ -772,6 +775,8 @@ export async function createImportDraft(data: ImportDraftDto) {
       sourceUrl,
       sourcePlatform: source,
       imageTransferStatus: data.imageTransferStatus || 'pending',
+      unit: unit || '件',
+      minOrder: minOrder || 1,
       skus: {
         create: skusData.map((sku) => ({
           specs: sku.specs,
@@ -780,6 +785,8 @@ export async function createImportDraft(data: ImportDraftDto) {
           image: sku.image,
           status: sku.status,
           taxRate: 13,
+          unit: unit || '件',
+          minOrder: minOrder || 1,
         })),
       },
       images: {

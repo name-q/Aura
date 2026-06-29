@@ -152,3 +152,4 @@ backups/
 -e 
 # Chrome extension (not published to GitHub)
 packages/chrome-extension/
+packages/server/uploads/
