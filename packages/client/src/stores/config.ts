@@ -15,6 +15,7 @@ interface SiteConfig {
 interface ConfigStore {
   config: SiteConfig;
   loaded: boolean;
+  loading: boolean;
   fetchConfig: () => Promise<void>;
 }
 
@@ -29,10 +30,14 @@ const defaultConfig: SiteConfig = {
   logo: '',
 };
 
-export const useConfigStore = create<ConfigStore>((set) => ({
+export const useConfigStore = create<ConfigStore>((set, get) => ({
   config: defaultConfig,
   loaded: false,
+  loading: false,
   fetchConfig: async () => {
+    // 多个组件可能同时触发，去重避免重复请求
+    if (get().loaded || get().loading) return;
+    set({ loading: true });
     try {
       const data: any = await api.get('/client/config');
       set({
@@ -47,9 +52,10 @@ export const useConfigStore = create<ConfigStore>((set) => ({
           logo: data['site:logo'] || '',
         },
         loaded: true,
+        loading: false,
       });
     } catch {
-      set({ loaded: true });
+      set({ loaded: true, loading: false });
     }
   },
 }));

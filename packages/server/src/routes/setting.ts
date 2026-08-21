@@ -78,6 +78,19 @@ router.put("/logo", async (req: Request, res: Response) => {
   }
 });
 
+// GET /api/settings/brand - 获取品牌信息（Logo + 商城名称），供后台顶部展示
+router.get("/brand", async (_req: Request, res: Response) => {
+  try {
+    const [logo, siteName] = await Promise.all([
+      settingService.get("site:logo"),
+      settingService.get("siteName"),
+    ]);
+    success(res, { logo: logo || "", siteName: siteName || "" });
+  } catch (e: any) {
+    fail(res, e.message, 500);
+  }
+});
+
 // GET /api/settings/:key - 获取单个配置
 router.get('/:key', async (req: Request, res: Response) => {
   try {

@@ -25,10 +25,11 @@ export const Footer: React.FC<FooterProps> = ({ variant = 'full', className = ''
     if (!footerLoaded) fetchFooter();
   }, [footerLoaded, fetchFooter]);
 
-  const copyrightText = config.copyright || '© 2026 Aura (灵光) 采购解决方案。保留所有权利。';
+  const copyrightText = config.copyright || `© ${new Date().getFullYear()} ${config.siteName}`;
   const icpText = config.icp;
   const logoSrc = config.logo || '/logo_218x218.png';
-  const brandName = footerTitle || 'Aura (灵光)';
+  // 页脚品牌名优先取「页脚管理」里单独配置的标题，未配置则回落到商城名称
+  const brandName = footerTitle || config.siteName;
   const brandDesc = footerSubtitle || '为您提供高品质、极简的办公设备与数字体验。';
 
   if (variant === 'simple') {

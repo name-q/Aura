@@ -25,6 +25,7 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
   const navigate = useNavigate();
   const totalCount = useCartStore((s) => (Array.isArray(s.items) ? s.items : []).reduce((sum, i) => sum + (i.quantity || 0), 0));
   const logo = useConfigStore((s) => s.config.logo);
+  const siteName = useConfigStore((s) => s.config.siteName);
   const [unreadCount, setUnreadCount] = useState(0);
   const userAvatar = useUserStore((s) => s.user?.avatar);
 
@@ -67,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({ className = '' }) => {
         <Link to="/" className="flex items-center">
           <img
             src={logo || '/logo_218x218.png'}
-            alt="Aura 灵光"
+            alt={siteName}
             className="h-9 w-auto object-contain"
           />
         </Link>

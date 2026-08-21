@@ -1,9 +1,11 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Lock, CheckCircle, Wallet } from 'lucide-react';
+import { useConfigStore } from '@/stores/config';
 
 export default function PaymentSuccess() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const siteName = useConfigStore((s) => s.config.siteName);
 
   const orderId = searchParams.get('orderId') || '';
   const amount = searchParams.get('amount') || '0.00';
@@ -17,7 +19,7 @@ export default function PaymentSuccess() {
       {/* Simple Transactional Header */}
       <header className="w-full bg-surface-container-lowest border-b border-surface-variant h-16 flex items-center px-8 z-50">
         <div className="font-semibold text-2xl text-primary tracking-tighter font-[Manrope]">
-          Aura (灵光)
+          {siteName}
         </div>
         <div className="ml-auto text-sm font-medium text-on-surface-variant flex items-center space-x-2">
           <Lock size={16} className="text-on-surface-variant" />

@@ -168,16 +168,18 @@ const AdminLayout: React.FC = () => {
   const [popoverOpen, setPopoverOpen] = useState(false);
 
 
-  // Logo 配置状态
+  // 品牌配置状态（Logo + 商城名称）
   const [siteLogoUrl, setSiteLogoUrl] = useState("");
+  const [siteName, setSiteName] = useState("");
 
-  const fetchSiteLogo = useCallback(async () => {
+  const fetchSiteBrand = useCallback(async () => {
     try {
-      const res: any = await request.get("/settings/logo");
+      const res: any = await request.get("/settings/brand");
       const data = res?.data || {};
-      if (data.url) setSiteLogoUrl(data.url);
+      if (data.logo) setSiteLogoUrl(data.logo);
+      if (data.siteName) setSiteName(data.siteName);
     } catch {
-      // Logo not configured
+      // 未配置时保持默认展示
     }
   }, []);
   const fetchUnreadCount = useCallback(async () => {
@@ -218,8 +220,8 @@ const AdminLayout: React.FC = () => {
   // 初始加载未读数
   useEffect(() => {
     fetchUnreadCount();
-    fetchSiteLogo();
-  }, [fetchUnreadCount]);
+    fetchSiteBrand();
+  }, [fetchUnreadCount, fetchSiteBrand]);
 
   const handlePopoverOpen = (open: boolean) => {
     setPopoverOpen(open);
@@ -356,8 +358,8 @@ const AdminLayout: React.FC = () => {
         theme="light"
       >
         <div className="admin-logo">
-          <img src={siteLogoUrl || "/logo.png"} alt="Aura" className="logo-img" />
-          {!collapsed && <span className="logo-text">Aura 灵光</span>}
+          <img src={siteLogoUrl || "/logo.png"} alt={siteName || "Aura 灵光"} className="logo-img" />
+          {!collapsed && <span className="logo-text">{siteName || "Aura 灵光"}</span>}
         </div>
         <Menu
           mode="inline"

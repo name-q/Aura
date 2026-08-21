@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { ChevronRight } from 'lucide-react';
 import api from '@/services/api';
+import { useConfigStore } from '@/stores/config';
 
 interface ArticleData {
   id: string;
@@ -22,6 +23,7 @@ const Article: React.FC = () => {
   const [article, setArticle] = useState<ArticleData | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const siteName = useConfigStore((s) => s.config.siteName);
 
   useEffect(() => {
     if (!slug) return;
@@ -55,7 +57,7 @@ const Article: React.FC = () => {
     return (
       <main className="max-w-[1280px] mx-auto px-6 py-stack-lg">
         <Helmet>
-          <title>页面未找到 - Aura 灵光</title>
+          <title>页面未找到</title>
         </Helmet>
         <div className="flex flex-col items-center justify-center min-h-[40vh] text-center">
           <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-4">
@@ -86,14 +88,14 @@ const Article: React.FC = () => {
     url: currentUrl,
     publisher: {
       '@type': 'Organization',
-      name: 'Aura 灵光',
+      name: siteName,
     },
   };
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 py-stack-lg">
       <Helmet>
-        <title>{article.title} - Aura 灵光</title>
+        <title>{article.title}</title>
         <meta name="description" content={description} />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>

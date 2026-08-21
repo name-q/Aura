@@ -1,10 +1,12 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import VoucherUploadContent from './VoucherUploadContent';
+import { useConfigStore } from '@/stores/config';
 
 export default function UploadVoucher() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const siteName = useConfigStore((s) => s.config.siteName);
 
   const orderId = searchParams.get('orderId') || '';
   const orderNo = searchParams.get('orderNo') || '';
@@ -25,7 +27,7 @@ export default function UploadVoucher() {
       <header className="fixed top-0 w-full z-50 bg-surface-container-lowest border-b border-surface-container-highest flex justify-between items-center h-16 px-8">
         <div className="flex items-center gap-4">
           <span className="font-['Manrope'] text-2xl font-bold text-primary tracking-tight cursor-pointer">
-            Aura (灵光)
+            {siteName}
           </span>
         </div>
         <div className="flex items-center gap-4">

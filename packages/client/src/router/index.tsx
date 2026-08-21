@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 import AuthLayout from '../components/layout/AuthLayout';
 import AuthGuard from '../components/AuthGuard';
 import MainLayout from '../layouts/MainLayout';
+import RootLayout from '../layouts/RootLayout';
 import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
 import ForgotPassword from '../pages/auth/ForgotPassword';
@@ -58,78 +59,84 @@ const withAuth = (Component: React.LazyExoticComponent<React.ComponentType>) => 
 );
 
 const router = createBrowserRouter([
-  // Preview page - standalone, no layout (for admin iframe embedding)
   {
-    path: '/preview/product',
-    element: withSuspense(Preview),
-  },
-  // Payment status pages - standalone, no layout (transactional screens)
-  {
-    path: '/payment/success',
-    element: withAuth(PaymentSuccess),
-  },
-  {
-    path: '/payment/failed',
-    element: withAuth(PaymentFailed),
-  },
-  {
-    path: '/payment/pending',
-    element: withAuth(PaymentPending),
-  },
-  {
-    path: '/payment/upload-voucher',
-    element: withAuth(UploadVoucher),
-  },
-  // AI Guide - standalone, no footer
-  {
-    path: '/ai-guide',
-    element: withAuth(AiGuide),
-  },
-  // Auth pages with minimal layout
-  {
-    path: '/',
-    element: <AuthLayout />,
+    // 无路径根布局：加载站点配置并同步 title / favicon，不影响下层路径
+    element: <RootLayout />,
     children: [
-      { path: 'login', element: <Login /> },
-      { path: 'register', element: <Register /> },
-      { path: 'forgot-password', element: <ForgotPassword /> },
-    ],
-  },
-  // Main app pages with full layout
-  {
-    path: '/',
-    element: <MainLayout />,
-    children: [
-      // Public pages (no login required)
-      { index: true, element: withSuspense(Home) },
-      { path: 'pages/:slug', element: withSuspense(Article) },
-      // Protected pages (login required)
-      { path: 'categories', element: withAuth(Categories) },
-      { path: 'search', element: withAuth(Search) },
-      { path: 'product/:id', element: withAuth(ProductDetail) },
-      { path: 'cart', element: withAuth(Cart) },
-      { path: 'checkout', element: withAuth(Checkout) },
-      { path: 'purchase', element: withAuth(Purchase) },
-      { path: 'notifications', element: withAuth(Notification) },
+      // Preview page - standalone, no layout (for admin iframe embedding)
       {
-        path: 'account',
-        element: withAuth(Account),
+        path: '/preview/product',
+        element: withSuspense(Preview),
+      },
+      // Payment status pages - standalone, no layout (transactional screens)
+      {
+        path: '/payment/success',
+        element: withAuth(PaymentSuccess),
+      },
+      {
+        path: '/payment/failed',
+        element: withAuth(PaymentFailed),
+      },
+      {
+        path: '/payment/pending',
+        element: withAuth(PaymentPending),
+      },
+      {
+        path: '/payment/upload-voucher',
+        element: withAuth(UploadVoucher),
+      },
+      // AI Guide - standalone, no footer
+      {
+        path: '/ai-guide',
+        element: withAuth(AiGuide),
+      },
+      // Auth pages with minimal layout
+      {
+        path: '/',
+        element: <AuthLayout />,
         children: [
-          { index: true, element: withSuspense(AccountDashboard) },
-          { path: 'profile', element: withSuspense(Profile) },
-          { path: 'address', element: withSuspense(Address) },
-          { path: 'fund', element: withSuspense(Fund) },
-          { path: 'recharge', element: withSuspense(Recharge) },
-          { path: 'recharge-records', element: withSuspense(RechargeRecords) },
-          { path: 'orders', element: withSuspense(Orders) },
-          { path: 'invoice', element: withSuspense(Invoice) },
-          { path: 'invoice/apply', element: withSuspense(InvoiceApply) },
-          { path: 'invoice/:id', element: withSuspense(InvoiceDetail) },
-          { path: 'security', element: withSuspense(Security) },
-          { path: 'company', element: withSuspense(Company) },
+          { path: 'login', element: <Login /> },
+          { path: 'register', element: <Register /> },
+          { path: 'forgot-password', element: <ForgotPassword /> },
         ],
       },
-      { path: 'order/detail/:id', element: withAuth(OrderDetail) },
+      // Main app pages with full layout
+      {
+        path: '/',
+        element: <MainLayout />,
+        children: [
+          // Public pages (no login required)
+          { index: true, element: withSuspense(Home) },
+          { path: 'pages/:slug', element: withSuspense(Article) },
+          // Protected pages (login required)
+          { path: 'categories', element: withAuth(Categories) },
+          { path: 'search', element: withAuth(Search) },
+          { path: 'product/:id', element: withAuth(ProductDetail) },
+          { path: 'cart', element: withAuth(Cart) },
+          { path: 'checkout', element: withAuth(Checkout) },
+          { path: 'purchase', element: withAuth(Purchase) },
+          { path: 'notifications', element: withAuth(Notification) },
+          {
+            path: 'account',
+            element: withAuth(Account),
+            children: [
+              { index: true, element: withSuspense(AccountDashboard) },
+              { path: 'profile', element: withSuspense(Profile) },
+              { path: 'address', element: withSuspense(Address) },
+              { path: 'fund', element: withSuspense(Fund) },
+              { path: 'recharge', element: withSuspense(Recharge) },
+              { path: 'recharge-records', element: withSuspense(RechargeRecords) },
+              { path: 'orders', element: withSuspense(Orders) },
+              { path: 'invoice', element: withSuspense(Invoice) },
+              { path: 'invoice/apply', element: withSuspense(InvoiceApply) },
+              { path: 'invoice/:id', element: withSuspense(InvoiceDetail) },
+              { path: 'security', element: withSuspense(Security) },
+              { path: 'company', element: withSuspense(Company) },
+            ],
+          },
+          { path: 'order/detail/:id', element: withAuth(OrderDetail) },
+        ],
+      },
     ],
   },
 ]);

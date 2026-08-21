@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/ui/Icon';
 import { toast } from '../../components/ui/Toast';
 import { useUserStore } from '../../stores/user';
+import { useConfigStore } from '../../stores/config';
 import api from '../../services/api';
 
 type LoginTab = 'password' | 'sms';
@@ -23,6 +24,7 @@ const Login: React.FC = () => {
   const login = useUserStore((s) => s.login);
   const setUser = useUserStore((s) => s.setUser);
   const setToken = useUserStore((s) => s.setToken);
+  const siteName = useConfigStore((s) => s.config.siteName);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // 如果是被 401 踢出来的，显示提示
@@ -170,7 +172,7 @@ const Login: React.FC = () => {
         <div className="text-center mb-8">
           <h1 className="font-h2 text-h2 text-primary mb-2">欢迎回来</h1>
           <p className="font-body-md text-body-md text-on-surface-variant">
-            登录以继续访问 Aura (灵光) 商城。
+            登录以继续访问 {siteName}。
           </p>
         </div>
 
