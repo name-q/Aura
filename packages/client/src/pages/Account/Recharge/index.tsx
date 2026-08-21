@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
-import { balanceService, type FinanceConfig } from '../../../services/balance';
+import { balanceService } from '../../../services/balance';
+import { useFinanceConfig } from '../../../hooks/useFinanceConfig';
 import { toast } from '../../../components/ui/Toast';
 import { formatMoney } from '../../../utils/money';
 
@@ -12,16 +13,7 @@ const RechargePage: React.FC = () => {
   const [proofImage, setProofImage] = useState('');
   const [remark, setRemark] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [financeConfig, setFinanceConfig] = useState<FinanceConfig | null>(null);
-  const [configLoading, setConfigLoading] = useState(true);
-
-  useEffect(() => {
-    setConfigLoading(true);
-    balanceService.getFinanceConfig()
-      .then(setFinanceConfig)
-      .catch(() => {})
-      .finally(() => setConfigLoading(false));
-  }, []);
+  const { config: financeConfig, loading: configLoading } = useFinanceConfig();
 
   const handleCopy = useCallback((text: string, label: string) => {
     navigator.clipboard.writeText(text).then(() => {

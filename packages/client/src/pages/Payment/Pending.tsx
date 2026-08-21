@@ -1,14 +1,18 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Clock } from 'lucide-react';
+import { useFinanceConfig } from '@/hooks/useFinanceConfig';
 
 export default function PaymentPending() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { config: financeConfig, loading: financeLoading } = useFinanceConfig();
 
   const amount = searchParams.get('amount') || '0.00';
   const receiptId = searchParams.get('receiptId') || '';
-  const bankName = searchParams.get('bankName') || '招商银行';
-  const accountName = searchParams.get('accountName') || 'Aura 采购商城';
+  // 收款信息以后台「财务配置」为准，query 参数仅作为跳转方显式传入时的覆盖
+  const bankName = searchParams.get('bankName') || financeConfig?.bankName || '';
+  const accountName = searchParams.get('accountName') || financeConfig?.bankAccountName || '';
+  const placeholder = financeLoading ? '加载中...' : '-';
 
   return (
     <div className="bg-background text-on-background antialiased min-h-screen flex flex-col items-center justify-center">
@@ -40,11 +44,15 @@ export default function PaymentPending() {
           <div className="space-y-2">
             <div className="flex justify-between items-center py-2 border-b border-surface-container">
               <span className="text-base text-on-surface-variant">收款账户</span>
-              <span className="text-base text-on-background font-medium">{accountName}</span>
+              <span className="text-base text-on-background font-medium">
+                {accountName || placeholder}
+              </span>
             </div>
             <div className="flex justify-between items-center py-2 border-b border-surface-container">
               <span className="text-base text-on-surface-variant">收款银行</span>
-              <span className="text-base text-on-background font-medium">{bankName}</span>
+              <span className="text-base text-on-background font-medium">
+                {bankName || placeholder}
+              </span>
             </div>
             <div className="flex justify-between items-center py-2 border-b border-surface-container">
               <span className="text-base text-on-surface-variant">转账金额</span>

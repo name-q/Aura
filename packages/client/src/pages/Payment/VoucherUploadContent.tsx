@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Landmark, Copy, Info, Upload, FileText, CloudUpload } from 'lucide-react';
 import { toast } from '../../components/ui/Toast';
 import api from '../../services/api';
+import { useFinanceConfig } from '../../hooks/useFinanceConfig';
 
 export interface VoucherUploadContentProps {
   orderId: string;
@@ -22,6 +23,7 @@ export default function VoucherUploadContent({
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { config: financeConfig, loading: financeLoading } = useFinanceConfig();
 
   const handleFileSelect = (selectedFile: File) => {
     const validTypes = ['image/jpeg', 'image/png', 'application/pdf'];
@@ -100,28 +102,44 @@ export default function VoucherUploadContent({
             <Landmark size={24} className="text-primary" />
             收款方账户信息
           </h3>
-          <div className="space-y-4">
-            <div className="flex justify-between items-center pb-3 border-b border-surface-container-highest">
-              <span className="text-sm font-medium text-on-surface-variant">账户名称</span>
-              <span className="text-sm font-bold text-primary">Aura 灵光集采商城</span>
-            </div>
-            <div className="flex justify-between items-center pb-3 border-b border-surface-container-highest">
-              <span className="text-sm font-medium text-on-surface-variant">开户银行</span>
-              <span className="text-sm font-bold text-primary">招商银行上海分行</span>
-            </div>
-            <div className="flex justify-between items-center pb-3 border-b border-surface-container-highest">
-              <span className="text-sm font-medium text-on-surface-variant">银行账号</span>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-primary tracking-widest">6222 8888 9999 1234</span>
-                <Copy
-                  size={14}
-                  className="text-on-surface-variant cursor-pointer hover:text-primary transition-colors"
-
-                  onClick={() => handleCopy('6222888899991234')}
-                />
+          {/* 收款账户信息来自后台「财务配置」，未配置时不展示任何默认账号 */}
+          {financeLoading ? (
+            <div className="py-8 text-center text-sm text-on-surface-variant">加载中...</div>
+          ) : financeConfig?.bankAccountName || financeConfig?.bankName || financeConfig?.bankAccountNo ? (
+            <div className="space-y-4">
+              <div className="flex justify-between items-center pb-3 border-b border-surface-container-highest">
+                <span className="text-sm font-medium text-on-surface-variant">账户名称</span>
+                <span className="text-sm font-bold text-primary">
+                  {financeConfig.bankAccountName || '-'}
+                </span>
+              </div>
+              <div className="flex justify-between items-center pb-3 border-b border-surface-container-highest">
+                <span className="text-sm font-medium text-on-surface-variant">开户银行</span>
+                <span className="text-sm font-bold text-primary">{financeConfig.bankName || '-'}</span>
+              </div>
+              <div className="flex justify-between items-center pb-3 border-b border-surface-container-highest">
+                <span className="text-sm font-medium text-on-surface-variant">银行账号</span>
+                {financeConfig.bankAccountNo ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-primary tracking-widest">
+                      {financeConfig.bankAccountNo}
+                    </span>
+                    <Copy
+                      size={14}
+                      className="text-on-surface-variant cursor-pointer hover:text-primary transition-colors"
+                      onClick={() => handleCopy(financeConfig.bankAccountNo.replace(/\s/g, ''))}
+                    />
+                  </div>
+                ) : (
+                  <span className="text-sm font-bold text-primary">-</span>
+                )}
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="py-4 text-sm text-on-surface-variant">
+              暂无收款账户信息，请联系客服获取转账账号。
+            </div>
+          )}
         </div>
 
         {/* Order Info */}

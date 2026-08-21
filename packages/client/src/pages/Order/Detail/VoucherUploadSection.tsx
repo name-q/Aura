@@ -4,6 +4,7 @@ import { Icon } from '../../../components/ui/Icon';
 import { toast } from '../../../components/ui/Toast';
 import api from '../../../services/api';
 import type { OrderData } from '../../../services/order';
+import { useFinanceConfig } from '../../../hooks/useFinanceConfig';
 
 interface VoucherUploadSectionProps {
   order: OrderData;
@@ -23,6 +24,7 @@ export default function VoucherUploadSection({
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { config: financeConfig, loading: financeLoading } = useFinanceConfig();
 
   const handleFileSelect = (selectedFile: File) => {
     const validTypes = ['image/jpeg', 'image/png', 'application/pdf'];
@@ -92,50 +94,70 @@ export default function VoucherUploadSection({
     navigator.clipboard.writeText(text).then(() => toast.success('已复制'));
   };
 
+  /**
+   * 收款账户信息卡片（上传前 / 已上传两种状态共用）
+   * 数据来自后台「财务配置」，未配置或拉取失败时展示占位，不显示任何默认账号
+   */
+  const renderBankInfo = () => (
+    <div className="bg-surface-container-low p-6 rounded-lg border border-surface-variant">
+      <h3 className="text-lg font-medium text-primary mb-4 flex items-center gap-2">
+        <Icon name="account_balance" size={20} className="text-on-surface-variant" />
+        收款账户信息
+      </h3>
+      {financeLoading ? (
+        <div className="py-8 text-center text-on-surface-variant font-body-md">加载中...</div>
+      ) : financeConfig?.bankAccountName || financeConfig?.bankName || financeConfig?.bankAccountNo ? (
+        <div className="space-y-4">
+          <div className="flex flex-col">
+            <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
+              收款账户名称
+            </span>
+            <span className="font-medium text-primary">{financeConfig.bankAccountName || '-'}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
+              开户银行
+            </span>
+            <span className="font-medium text-primary">{financeConfig.bankName || '-'}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
+              银行账号
+            </span>
+            {financeConfig.bankAccountNo ? (
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-primary font-mono text-lg tracking-wider">
+                  {financeConfig.bankAccountNo}
+                </span>
+                <button
+                  className="text-on-surface-variant hover:text-primary transition-colors"
+                  title="复制银行账号"
+                  onClick={() => handleCopy(financeConfig.bankAccountNo.replace(/\s/g, ''))}
+                >
+                  <Icon name="content_copy" size={18} />
+                </button>
+              </div>
+            ) : (
+              <span className="font-medium text-primary">-</span>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="py-4 text-on-surface-variant font-body-md">
+          暂无收款账户信息，请联系客服获取转账账号。
+        </div>
+      )}
+    </div>
+  );
+
   // 已上传凭证 → 回显（按设计稿两栏布局，右侧为凭证预览）
   if (hasVoucher) {
     return (
       <section className="border border-surface-variant rounded-lg p-6 bg-surface-container-lowest">
         <h2 className="font-h3 text-h3 text-primary mb-6">支付凭证</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* 左侧：收款账户信息（保持不变） */}
-          <div className="bg-surface-container-low p-6 rounded-lg border border-surface-variant">
-            <h3 className="text-lg font-medium text-primary mb-4 flex items-center gap-2">
-              <Icon name="account_balance" size={20} className="text-on-surface-variant" />
-              收款账户信息
-            </h3>
-            <div className="space-y-4">
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
-                  收款账户名称
-                </span>
-                <span className="font-medium text-primary">Aura 灵光集采商城</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
-                  开户银行
-                </span>
-                <span className="font-medium text-primary">招商银行上海分行</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
-                  银行账号
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-primary font-mono text-lg tracking-wider">
-                    6222 8888 9999 1234
-                  </span>
-                  <button
-                    className="text-on-surface-variant hover:text-primary transition-colors"
-                    title="复制银行账号"
-                    onClick={() => handleCopy('6222888899991234')}
-                  >
-                    <Icon name="content_copy" size={18} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* 左侧：收款账户信息 */}
+          {renderBankInfo()}
 
           {/* 右侧：支付凭证预览 */}
           <div className="flex flex-col">
@@ -199,43 +221,7 @@ export default function VoucherUploadSection({
       <h2 className="font-h3 text-h3 text-primary mb-6">支付凭证</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {/* 左侧：收款账户信息 */}
-        <div className="bg-surface-container-low p-6 rounded-lg border border-surface-variant">
-          <h3 className="text-lg font-medium text-primary mb-4 flex items-center gap-2">
-            <Icon name="account_balance" size={20} className="text-on-surface-variant" />
-            收款账户信息
-          </h3>
-          <div className="space-y-4">
-            <div className="flex flex-col">
-              <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
-                收款账户名称
-              </span>
-              <span className="font-medium text-primary">Aura 灵光集采商城</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
-                开户银行
-              </span>
-              <span className="font-medium text-primary">招商银行上海分行</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-label-sm text-label-sm text-on-surface-variant mb-1">
-                银行账号
-              </span>
-              <div className="flex items-center gap-2">
-                <span className="font-medium text-primary font-mono text-lg tracking-wider">
-                  6222 8888 9999 1234
-                </span>
-                <button
-                  className="text-on-surface-variant hover:text-primary transition-colors"
-                  title="复制银行账号"
-                  onClick={() => handleCopy('6222888899991234')}
-                >
-                  <Icon name="content_copy" size={18} />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        {renderBankInfo()}
 
         {/* 右侧：拖拽上传区域 */}
         <div className="flex flex-col">

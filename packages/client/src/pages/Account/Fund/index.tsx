@@ -5,7 +5,8 @@ import { Icon } from '../../../components/ui/Icon';
 import { Loading } from '../../../components/ui/Loading';
 import { Pagination } from '../../../components/ui/Pagination';
 import { toast } from '../../../components/ui/Toast';
-import { balanceService, type BalanceInfo, type BalanceRecord, type FinanceConfig } from '../../../services/balance';
+import { balanceService, type BalanceInfo, type BalanceRecord } from '../../../services/balance';
+import { useFinanceConfig } from '../../../hooks/useFinanceConfig';
 import { parseAmount, formatMoney } from '../../../utils/money';
 
 const typeLabels: Record<string, string> = {
@@ -16,7 +17,7 @@ const typeLabels: Record<string, string> = {
 
 const FundPage: React.FC = () => {
   const [balanceInfo, setBalanceInfo] = useState<BalanceInfo | null>(null);
-  const [financeConfig, setFinanceConfig] = useState<FinanceConfig | null>(null);
+  const { config: financeConfig } = useFinanceConfig();
   const [records, setRecords] = useState<BalanceRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -31,16 +32,7 @@ const FundPage: React.FC = () => {
         // 余额接口失败时静默处理
       }
     };
-    const fetchFinanceConfig = async () => {
-      try {
-        const config = await balanceService.getFinanceConfig();
-        setFinanceConfig(config);
-      } catch {
-        // 静默处理
-      }
-    };
     fetchBalance();
-    fetchFinanceConfig();
   }, []);
 
   useEffect(() => {
