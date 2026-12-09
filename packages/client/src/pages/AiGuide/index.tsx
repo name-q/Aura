@@ -4,6 +4,7 @@ import { Header } from '../../components/layout/Header';
 import { getImageUrl } from '../../utils/image';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { clearAuthStorage } from '../../services/api';
 
 interface Product {
   id: string;
@@ -110,6 +111,12 @@ const MarkdownContent: React.FC<{ content: string }> = React.memo(({ content }) 
 ));
 MarkdownContent.displayName = 'MarkdownContent';
 
+// 登录失效：清除登录态并跳转登录页
+function handleUnauthorized() {
+  clearAuthStorage();
+  window.location.href = '/login?expired=1';
+}
+
 const AIGuidePage: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>(loadChatHistory);
   const [input, setInput] = useState('');
@@ -129,6 +136,10 @@ const AIGuidePage: React.FC = () => {
         const resp = await fetch('/api/client/ai/config', {
           headers: { Authorization: `Bearer ${token}` },
         });
+        if (resp.status === 401) {
+          handleUnauthorized();
+          return;
+        }
         if (resp.status === 503) {
           setServiceUnavailable(true);
           return;
@@ -227,6 +238,10 @@ const AIGuidePage: React.FC = () => {
         const errorData = await response.json().catch(() => ({}));
         let errorMsg = errorData.message || '请求失败';
 
+        if (response.status === 401) {
+          handleUnauthorized();
+          return;
+        }
         if (response.status === 503) {
           setServiceUnavailable(true);
           return;

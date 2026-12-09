@@ -99,6 +99,11 @@ export const useUserStore = create<UserState>()(
           if (state.token && typeof state.token !== 'string') {
             state.token = null;
           }
+          // aura_token 被清除（如 401）时，同步清掉持久化的登录态
+          if (state.token && !localStorage.getItem('aura_token')) {
+            state.token = null;
+            state.user = null;
+          }
         }
       },
     }

@@ -11,6 +11,12 @@ const api = axios.create({
 // Auth 路由前缀列表（这些页面不需要 token，不应触发 401 跳转）
 const AUTH_ROUTES = ['/login', '/register', '/forgot-password'];
 
+/** 清除登录态（token + zustand 持久化的用户信息），避免两者不一致 */
+export function clearAuthStorage(): void {
+  localStorage.removeItem('aura_token');
+  localStorage.removeItem('aura-user');
+}
+
 // Request interceptor
 api.interceptors.request.use(
   (config) => {
@@ -36,7 +42,7 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     if (status === 401) {
-      localStorage.removeItem('aura_token');
+      clearAuthStorage();
       // 如果当前已在 auth 页面，不跳转，避免死循环
       const isAuthPage = AUTH_ROUTES.some((route) =>
         window.location.pathname.startsWith(route)
